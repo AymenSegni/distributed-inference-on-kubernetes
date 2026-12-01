@@ -1,0 +1,41 @@
+# Part 7, Step 5: priorities (objectives.yaml)
+# https://aymensegni.com/posts/distributed-inference-07-disaggregation-autoscaling#step-5-priorities
+#
+# Form: as published in the article, unchanged.
+# Schema: llm-d-router v0.10.0 manifests.yaml, CRD inferenceobjectives.llm-d.ai,
+# version v1alpha2 (spec.poolRef required, spec.priority int32), the CRDs
+# KServe v0.21.0 installs. Names and priorities are the article's own.
+# Status and validation evidence: docs/validation-status.md
+#
+# The pool named below is created by KServe once router.scheduler is set
+# (Part 6 cells B and D, or the Part 7 manifest). Router v1.0.0 moves this
+# resource to llm-d.ai/v1 with a poolRefs list; do not apply this file there.
+apiVersion: llm-d.ai/v1alpha2
+kind: InferenceObjective
+metadata:
+  name: support-chat
+  namespace: support
+spec:
+  priority: 100
+  poolRef:
+    name: support-assistant-inference-pool
+---
+apiVersion: llm-d.ai/v1alpha2
+kind: InferenceObjective
+metadata:
+  name: support-documents
+  namespace: support
+spec:
+  priority: 50
+  poolRef:
+    name: support-assistant-inference-pool
+---
+apiVersion: llm-d.ai/v1alpha2
+kind: InferenceObjective
+metadata:
+  name: support-batch
+  namespace: support
+spec:
+  priority: -10                       # negative: sheddable when the pool is saturated
+  poolRef:
+    name: support-assistant-inference-pool

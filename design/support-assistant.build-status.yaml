@@ -1,0 +1,19 @@
+# Part 7, The design, built (design-sheet.yaml, build status)
+# https://aymensegni.com/posts/distributed-inference-07-disaggregation-autoscaling#the-design-built
+#
+# Form: as published in the article, unchanged.
+# The design sheet from Part 4 with the build status of each line after Part 7.
+# A worksheet for people, not a Kubernetes manifest.
+runtime_layout:
+  parallelism: Qwen3.6-27B-FP8, TP=1, 1 GPU per pod       # built: Part 5
+  kv_cache:
+    prefix_caching: on, block size 64                      # built: vLLM defaults
+    cpu_tier: 100 GiB per decode pod                       # built: MultiConnector (Part 7)
+  topology:
+    pool: one InferencePool, roles prefill + decode        # built: spec.prefill
+    decider: always-disagg today                           # next: prefix-based-pd-decider on router v1.0
+    kv_transfer: NixlConnector                             # TCP in the lab, RDMA in production
+production_controls:
+  routing: llm-d Router, prefix-cache-aware                # built: Part 6
+  admission: InferenceObjective, chat 100 / docs 50 / batch -10   # built: 429 shedding; flow control on v1.0
+  autoscaling: KEDA per role on vLLM metrics               # built: spec.scaling.keda

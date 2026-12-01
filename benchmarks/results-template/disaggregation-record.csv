@@ -1,0 +1,9 @@
+question,where_to_look,part5_or_part6_value,part7_value
+Chat TPOT p99 in the mixed run (s),inference-perf mixed run,,
+Prefill queue peak,vllm:num_requests_waiting on prefill pods,,
+Document TTFT p99 (s),inference-perf documents run,,
+Chat TTFT p99 (s),inference-perf chat run,,
+NIXL transfer time p99 (s),vllm:nixl_xfer_time_seconds,,
+NIXL failed transfers,vllm:nixl_num_failed_transfers,,
+Prefill to decode time ratio,benchmarks/queries/prefill-decode-ratio.promql,,
+Batch 429 rate at peak,support-batch client logs,,

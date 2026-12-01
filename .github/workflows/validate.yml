@@ -1,0 +1,114 @@
+# Static validation for the companion repository.
+# Unprivileged: read-only token, no secrets, no cloud credentials, no GPU jobs.
+# Every action is pinned to a commit SHA and every downloaded tool to a version
+# and a SHA-256 checksum. See docs/validation-status.md for what each check covers.
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"   # weekly, to catch link rot and upstream URL changes
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SHELLCHECK_VERSION: v0.11.0
+  SHELLCHECK_SHA256: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
+  KUBECONFORM_VERSION: v0.8.0
+  KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+  ACTIONLINT_VERSION: 1.7.12
+  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  PROMETHEUS_VERSION: 3.16.0
+  PROMETHEUS_SHA256: 68727009472a2c02e1ff7f062fd5b3e637285bffc8fc2d340c76fb449d6e0f34
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0          # full history for the secret scan
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned tools
+        run: |
+          set -euo pipefail
+          BIN="${RUNNER_TEMP}/bin"
+          DL="${RUNNER_TEMP}/downloads"
+          mkdir -p "${BIN}" "${DL}"
+          fetch() { curl --fail --silent --show-error --location --retry 3 --output "$1" "$2"; echo "$3  $1" | sha256sum --check --strict; }
+
+          fetch "${DL}/shellcheck.tar.xz" "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz" "${SHELLCHECK_SHA256}"
+          tar -xJf "${DL}/shellcheck.tar.xz" -C "${DL}"
+          install "${DL}/shellcheck-${SHELLCHECK_VERSION}/shellcheck" "${BIN}/"
+
+          fetch "${DL}/kubeconform.tar.gz" "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" "${KUBECONFORM_SHA256}"
+          tar -xzf "${DL}/kubeconform.tar.gz" -C "${BIN}" kubeconform
+
+          fetch "${DL}/actionlint.tar.gz" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" "${ACTIONLINT_SHA256}"
+          tar -xzf "${DL}/actionlint.tar.gz" -C "${BIN}" actionlint
+
+          fetch "${DL}/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" "${GITLEAKS_SHA256}"
+          tar -xzf "${DL}/gitleaks.tar.gz" -C "${BIN}" gitleaks
+
+          fetch "${DL}/prometheus.tar.gz" "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz" "${PROMETHEUS_SHA256}"
+          tar -xzf "${DL}/prometheus.tar.gz" -C "${DL}"
+          install "${DL}/prometheus-${PROMETHEUS_VERSION}.linux-amd64/promtool" "${BIN}/"
+
+          echo "${BIN}" >> "${GITHUB_PATH}"
+
+      - name: Install pinned Python packages
+        run: |
+          set -euo pipefail
+          python -m pip install --require-hashes --no-deps -r tests/requirements-lint.txt
+          python -m venv "${RUNNER_TEMP}/inference-perf"
+          "${RUNNER_TEMP}/inference-perf/bin/python" -m pip install --require-hashes -r tests/requirements-inference-perf.txt
+
+      - name: Tool versions
+        run: |
+          shellcheck --version | sed -n 2p
+          kubeconform -v
+          actionlint -version | head -1
+          gitleaks version
+          promtool --version | head -1
+          yamllint --version
+          "${RUNNER_TEMP}/inference-perf/bin/python" -m pip show inference-perf | grep -i '^version'
+
+      - name: Static checks (scripts/validate.sh --strict)
+        env:
+          INFERENCE_PERF_PYTHON: ${{ runner.temp }}/inference-perf/bin/python
+          MARKDOWNLINT_DELEGATED: "1"
+          LYCHEE_DELEGATED: "1"
+        run: scripts/validate.sh --strict
+
+      - name: Markdown lint (markdownlint-cli2 0.24.2)
+        if: ${{ !cancelled() }}
+        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
+        with:
+          globs: "**/*.md"
+
+      - name: External links (lychee v0.24.2)
+        if: ${{ !cancelled() }}
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          lycheeVersion: v0.24.2
+          args: --config lychee.toml --no-progress './**/*.md'
+          fail: true
+          jobSummary: true

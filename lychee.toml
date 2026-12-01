@@ -1,0 +1,14 @@
+# Link checking for Markdown files. External links are checked too; a 429 from
+# a rate-limited host is accepted so that CI does not fail on throttling alone.
+max_retries = 3
+retry_wait_time = 5
+timeout = 30
+accept = ["200..=299", "429"]
+include_fragments = "full"
+exclude_path = ["(^|/)\\.schemas", "(^|/)node_modules/"]
+
+# developers.redhat.com answers automated clients with 403 (bot protection).
+# The article URLs below were opened in a browser on 1 December 2026 and load.
+exclude = [
+  "^https://developers\\.redhat\\.com/articles/",
+]

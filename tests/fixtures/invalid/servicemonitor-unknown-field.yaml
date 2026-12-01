@@ -1,0 +1,12 @@
+# Expected: rejected. "intervall" is not a ServiceMonitor endpoint field.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: negative-test
+spec:
+  endpoints:
+  - intervall: 15s
+    port: metrics
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: llminferenceservice

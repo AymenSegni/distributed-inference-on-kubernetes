@@ -1,0 +1,7 @@
+# Part 7, Step 1: measure the imbalance (prefill-decode-ratio.promql)
+# https://aymensegni.com/posts/distributed-inference-07-disaggregation-autoscaling#step-1-measure-the-imbalance
+# Form: as published. Metric names from vLLM v0.34.0 docs/design/metrics.md.
+# Seconds spent in prefill per second spent in decode, last hour
+sum(rate(vllm:request_prefill_time_seconds_sum{namespace="support"}[1h]))
+  /
+sum(rate(vllm:request_decode_time_seconds_sum{namespace="support"}[1h]))

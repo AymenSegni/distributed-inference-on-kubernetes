@@ -1,0 +1,39 @@
+# Part 6, Measure what each change bought: cell A (routing off, CPU tier off)
+# https://aymensegni.com/posts/distributed-inference-06-routing-kv-cache#measure-what-each-change-bought
+#
+# Form: composed for this repository from the article's cell table. The article
+# describes cell A as "Part 5's baseline with replicas: 2"; this file is
+# manifests/05-baseline/support-assistant-baseline.yaml with replicas set to 2.
+# Status and validation evidence: docs/validation-status.md
+#
+# All four cell files define the same LLMInferenceService. Apply one at a time.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: support-assistant
+  namespace: support
+spec:
+  model:
+    uri: hf://Qwen/Qwen3.6-27B-FP8
+    name: support-assistant
+  replicas: 2
+  router:
+    route: {}                         # no scheduler: the route targets a plain Service
+  template:
+    nodeSelector:
+      cloud.google.com/gke-accelerator: nvidia-h100-80gb
+    containers:
+      - name: main
+        env:
+          - name: VLLM_ADDITIONAL_ARGS
+            value: >-
+              --max-model-len=131072
+        resources:
+          limits:
+            cpu: "16"
+            memory: 120Gi
+            nvidia.com/gpu: "1"
+          requests:
+            cpu: "8"
+            memory: 64Gi
+            nvidia.com/gpu: "1"

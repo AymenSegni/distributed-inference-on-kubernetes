@@ -1,0 +1,74 @@
+# Part 6, Changing the policy (scheduler-config-override)
+# https://aymensegni.com/posts/distributed-inference-06-routing-kv-cache#changing-the-policy
+#
+# Form: composed for this repository. The article publishes the override as an
+# excerpt of spec.router; this file places that excerpt, unchanged, into cell D
+# (cells/cell-d-routing-cpu-tier.yaml) so it is a complete resource.
+# Field path spec.router.scheduler.config.inline from KServe v0.21.0
+# pkg/apis/serving/v1alpha2/llm_inference_service_types.go. Plugins and
+# apiVersion match the stock default KServe v0.21.0 generates for router
+# v0.10.0 (pkg/controller/v1alpha2/llmisvc/scheduler.go, schedulerConfigText).
+# The weights are the article's example.
+# Status and validation evidence: docs/validation-status.md
+#
+# Apply instead of cell D, never alongside it: both define the same resource.
+# The EndpointPickerConfig inside "inline" has no published schema, so CI checks
+# only that it parses; see docs/validation-status.md.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: support-assistant
+  namespace: support
+spec:
+  model:
+    uri: hf://Qwen/Qwen3.6-27B-FP8
+    name: support-assistant
+  replicas: 2
+  router:
+    scheduler:
+      config:
+        inline:
+          apiVersion: llm-d.ai/v1alpha1
+          kind: EndpointPickerConfig
+          plugins:
+          - type: single-profile-handler
+          - type: queue-scorer
+          - type: kv-cache-utilization-scorer
+          - type: prefix-cache-scorer
+          - type: no-hit-lru-scorer
+          - type: max-score-picker
+          schedulingProfiles:
+          - name: default
+            plugins:
+            - pluginRef: prefix-cache-scorer
+              weight: 5
+            - pluginRef: queue-scorer
+              weight: 2
+            - pluginRef: kv-cache-utilization-scorer
+              weight: 2
+            - pluginRef: no-hit-lru-scorer
+              weight: 2
+            - pluginRef: max-score-picker
+    route: {}
+    gateway: {}
+  template:
+    nodeSelector:
+      cloud.google.com/gke-accelerator: nvidia-h100-80gb
+    containers:
+      - name: main
+        env:
+          - name: VLLM_ADDITIONAL_ARGS
+            value: >-
+              --max-model-len=131072
+        resources:
+          limits:
+            cpu: "16"
+            memory: 180Gi             # vLLM itself plus the 100 GiB CPU tier
+            nvidia.com/gpu: "1"
+          requests:
+            cpu: "8"
+            memory: 160Gi
+            nvidia.com/gpu: "1"
+  kvCacheOffloading:
+    cpu: "100Gi"                      # primary offload tier in host memory
+    evictionPolicy: lru

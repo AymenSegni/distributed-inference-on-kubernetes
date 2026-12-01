@@ -1,0 +1,26 @@
+# yamllint configuration. Line length is off because the published manifests
+# carry long inline JSON (vLLM --kv-transfer-config) and PromQL. Indentation
+# follows each file's own consistent style, since several files are kept byte
+# for byte as published in the articles.
+extends: default
+rules:
+  line-length: disable
+  document-start: disable
+  comments:
+    min-spaces-from-content: 1
+  # The published design sheet aligns its flow mappings in columns.
+  colons:
+    max-spaces-after: -1
+  braces:
+    max-spaces-inside: 1
+  comments-indentation: disable
+  indentation:
+    spaces: consistent
+    indent-sequences: whatever
+  truthy:
+    allowed-values: ["true", "false", "on"]
+    check-keys: false
+ignore: |
+  .schemas/
+  .schemas-src/
+  node_modules/

@@ -1,0 +1,10 @@
+# Expected: rejected. "modle" is not a field of LLMInferenceService v1alpha2.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: negative-test
+  namespace: support
+spec:
+  modle:
+    uri: hf://Qwen/Qwen3.6-27B-FP8
+    name: support-assistant

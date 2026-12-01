@@ -1,0 +1,78 @@
+name: Implementation issue
+description: An artifact from this repository does not work as described when you apply or run it.
+title: "[Implementation] "
+labels: ["implementation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Nothing in this repository has been runtime-validated on a cluster, so reports from real runs are especially useful. This issue is public.
+
+        **Do not include** credentials (API keys, tokens, kubeconfig files, service account keys), private prompts or user conversations, customer data, or internal hostnames, IP addresses and cluster names. Redact logs before pasting them.
+
+        **Security problems** go through the private [contact page](https://aymensegni.com/contact), as SECURITY.md describes, not through a public issue.
+  - type: input
+    id: artifact
+    attributes:
+      label: Artifact
+      description: The repository path of the file or README section you used.
+      placeholder: "manifests/06-routing-cache/cells/cell-b-routing.yaml"
+    validations:
+      required: true
+  - type: input
+    id: article
+    attributes:
+      label: Article and section
+      description: The part and section that describes this step, if any.
+      placeholder: "Part 6: Measure what each change bought"
+    validations:
+      required: false
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and affected versions
+      description: Kubernetes or GKE version, KServe version, router version, GPU type, and anything you changed from the pinned set in docs/compatibility-matrix.md.
+      placeholder: |
+        GKE: 1.37.1-gke.2097000
+        KServe: v0.21.0
+        GPU: a3-highgpu-1g (H100 80 GB)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you ran
+      description: The commands, in order. Use placeholders for names and addresses.
+      render: bash
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behaviour
+      description: Include redacted output, for example the LLMInferenceService conditions or the failing container's log.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested correction
+      description: Optional. What change made it work, if you found one?
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before you submit
+      options:
+        - label: This report contains no credentials, private prompts, customer data or internal infrastructure details.
+          required: true
+        - label: This is not a security vulnerability (those go through the private route in SECURITY.md).
+          required: true

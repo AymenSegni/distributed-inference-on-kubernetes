@@ -1,0 +1,46 @@
+# Part 6, Measure what each change bought: benchmark 3, the gap between turns (chat-sessions.yml)
+# https://aymensegni.com/posts/distributed-inference-06-routing-kv-cache#measure-what-each-change-bought
+#
+# Form: as published in the article, unchanged.
+# Composed in the article from fields documented in inference-perf v0.7.1
+# docs/conversation_replay.md and docs/config.md. Distribution defaults from
+# inference_perf/config/common.py: min and max clamp every sample, so they are
+# set for fixed values. Values are the article's own.
+# Status and validation evidence: docs/validation-status.md
+load:
+  type: concurrent                  # sweep is not available for concurrent loads
+  stages:
+  - num_requests: 3000
+    concurrency_level: 200          # active conversations, not requests on the wire
+  - num_requests: 3000
+    concurrency_level: 400
+  - num_requests: 3000
+    concurrency_level: 800
+api:
+  type: chat
+  streaming: true
+server:
+  type: vllm
+  model_name: support-assistant
+  base_url: http://localhost:8001/support/support-assistant
+  ignore_eos: true
+tokenizer:
+  pretrained_model_name_or_path: Qwen/Qwen3.6-27B-FP8
+data:
+  type: conversation_replay
+  conversation_replay:
+    seed: 42
+    num_conversations: 800          # must be at least the highest concurrency_level
+    shared_system_prompt_len: 2000  # the support assistant's system prompt
+    turns_per_conversation: {type: fixed, mean: 8, min: 1, max: 8}
+    input_tokens_per_turn: {type: fixed, mean: 300, min: 300, max: 300}
+    output_tokens_per_turn: {type: fixed, mean: 250, min: 250, max: 250}
+    tool_call_latency_sec: {type: fixed, mean: 60, min: 60, max: 60}   # the person reading and typing
+report:
+  request_lifecycle:
+    summary: true
+    per_stage: true
+  goodput:
+    constraints:
+      ttft: 1.0
+      tpot: 0.05

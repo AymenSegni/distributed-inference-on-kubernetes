@@ -1,0 +1,10 @@
+# Expected: rejected. poolRefs is the llm-d.ai/v1 shape; v1alpha2 (router v0.10.0) requires poolRef.
+apiVersion: llm-d.ai/v1alpha2
+kind: InferenceObjective
+metadata:
+  name: negative-test
+  namespace: support
+spec:
+  priority: 100
+  poolRefs:
+  - name: support-assistant-inference-pool

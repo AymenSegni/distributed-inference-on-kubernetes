@@ -1,0 +1,13 @@
+# Expected: rejected. kvCacheOffloading.evictionPolicy is an enum in the CRD.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: negative-test
+  namespace: support
+spec:
+  model:
+    uri: hf://Qwen/Qwen3.6-27B-FP8
+    name: support-assistant
+  kvCacheOffloading:
+    cpu: "100Gi"
+    evictionPolicy: fifo

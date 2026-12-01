@@ -1,0 +1,47 @@
+# Part 6, Three changes to one resource (support-assistant-routed.yaml)
+# https://aymensegni.com/posts/distributed-inference-06-routing-kv-cache#three-changes-to-one-resource
+#
+# Form: as published in the article, unchanged. This is cell D of the 2x2
+# measurement (routing on, CPU tier on).
+# Built on KServe v0.21.0 samples (Apache-2.0):
+#   docs/samples/llmisvc/single-node-gpu/llm-inference-service-qwen2-7b-gpu.yaml
+#   docs/samples/llmisvc/kv-cache-offloading/llm-inference-service-kv-cache-offloading.yaml
+# Model, name and sizes are the article's own.
+# Status and validation evidence: docs/validation-status.md
+#
+# All four cell files define the same LLMInferenceService. Apply one at a time.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: support-assistant
+  namespace: support
+spec:
+  model:
+    uri: hf://Qwen/Qwen3.6-27B-FP8
+    name: support-assistant
+  replicas: 2
+  router:
+    scheduler: {}                     # deploy the llm-d Endpoint Picker
+    route: {}
+    gateway: {}                       # attach to the default kserve-ingress-gateway
+  template:
+    nodeSelector:
+      cloud.google.com/gke-accelerator: nvidia-h100-80gb
+    containers:
+      - name: main
+        env:
+          - name: VLLM_ADDITIONAL_ARGS
+            value: >-
+              --max-model-len=131072
+        resources:
+          limits:
+            cpu: "16"
+            memory: 180Gi             # vLLM itself plus the 100 GiB CPU tier
+            nvidia.com/gpu: "1"
+          requests:
+            cpu: "8"
+            memory: 160Gi
+            nvidia.com/gpu: "1"
+  kvCacheOffloading:
+    cpu: "100Gi"                      # primary offload tier in host memory
+    evictionPolicy: lru

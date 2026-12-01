@@ -1,0 +1,20 @@
+# Known gap: ACCEPTED by schema validation. spec.router.scheduler.config.inline is a
+# free-form object in the KServe v0.21.0 CRD, so a misspelled EndpointPickerConfig key
+# ("pluginz") passes. The Endpoint Picker would reject it only at startup.
+# scripts/validate.sh asserts this still passes, so the gap stays documented.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: known-gap
+  namespace: support
+spec:
+  model:
+    uri: hf://Qwen/Qwen3.6-27B-FP8
+    name: support-assistant
+  router:
+    scheduler:
+      config:
+        inline:
+          apiVersion: llm-d.ai/v1alpha1
+          kind: EndpointPickerConfig
+          pluginz: []

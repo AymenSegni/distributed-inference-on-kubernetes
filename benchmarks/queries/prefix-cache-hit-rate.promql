@@ -1,0 +1,13 @@
+# Part 3, Measure the cache before you design more of it (prefix-cache-hit-rate.promql)
+# https://aymensegni.com/posts/distributed-inference-03-kv-cache#measure-the-cache-before-you-design-more-of-it
+# Form: as published. Metric names from the vLLM v0.34.0 metrics reference;
+# confirm the _total suffix against your own /metrics output.
+# Share of prompt tokens served from the GPU prefix cache, per model
+sum by (model_name) (rate(vllm:prefix_cache_hits_total[5m]))
+  /
+sum by (model_name) (rate(vllm:prefix_cache_queries_total[5m]))
+
+# Cache served from lower tiers (connector), when offloading is on
+sum by (model_name) (rate(vllm:external_prefix_cache_hits_total[5m]))
+  /
+sum by (model_name) (rate(vllm:external_prefix_cache_queries_total[5m]))

@@ -1,0 +1,51 @@
+# Part 5, Step 6: measure the baseline, the documents profile
+# https://aymensegni.com/posts/distributed-inference-05-platform-baseline#step-6-measure-the-baseline
+#
+# Form: composed for this repository. The article describes this profile in
+# prose only: "a few requests at a time, with prompts between 30,000 and
+# 100,000 tokens, using the random data type with an input_distribution".
+# Keys from inference-perf v0.7.1 docs/config.md (random data type,
+# input_distribution, output_distribution) and docs/loadgen.md (concurrent
+# load). The concurrency levels, request counts and output length are this
+# repository's choices, not the article's. Nobody has run this file.
+# Status and validation evidence: docs/validation-status.md
+load:
+  type: concurrent                  # sweep is not available for concurrent loads
+  stages:
+  - num_requests: 20
+    concurrency_level: 1
+  - num_requests: 40
+    concurrency_level: 2
+  - num_requests: 80
+    concurrency_level: 4
+api:
+  type: chat
+  streaming: true
+server:
+  type: vllm
+  model_name: support-assistant
+  base_url: http://localhost:8001/support/support-assistant
+  ignore_eos: true
+tokenizer:
+  pretrained_model_name_or_path: Qwen/Qwen3.6-27B-FP8
+data:
+  type: random
+  input_distribution:
+    type: uniform
+    min: 30000                      # the shortest document in the profile
+    max: 100000                     # the longest; fits max-model-len 131072
+    total_count: 140                # one prompt per request across the stages
+  output_distribution:
+    type: fixed                     # "a few hundred tokens"
+    mean: 300
+    min: 300
+    max: 300
+    total_count: 140
+report:
+  request_lifecycle:
+    summary: true
+    per_stage: true
+    per_request: false
+  goodput:
+    constraints:
+      ttft: 30.0                    # example only: set your document TTFT target

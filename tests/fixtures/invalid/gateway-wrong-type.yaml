@@ -1,0 +1,12 @@
+# Expected: rejected. listeners[].port must be an integer.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: negative-test
+  namespace: kserve
+spec:
+  gatewayClassName: envoy
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: eighty

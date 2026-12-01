@@ -1,0 +1,75 @@
+name: Technical correction
+description: Report a technical error, version mismatch, ambiguous claim or broken link in an article or in this repository.
+title: "[Correction] "
+labels: ["correction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping correct the series. This issue is public.
+
+        **Do not include** credentials (API keys, tokens, kubeconfig files, service account keys), private prompts or user conversations, customer data, or internal hostnames, IP addresses and cluster names. Replace them with placeholders such as `REDACTED`.
+
+        **Security problems** go through the private [contact page](https://aymensegni.com/contact), as SECURITY.md describes, not through a public issue.
+  - type: input
+    id: article
+    attributes:
+      label: Article
+      description: The part number and title, or "repository" for a file in this repository.
+      placeholder: "Part 7: Disaggregation and Autoscaling"
+    validations:
+      required: true
+  - type: input
+    id: section
+    attributes:
+      label: Section or file
+      description: The section heading, or the repository path and line.
+      placeholder: "Step 3: give prefill its own role, or manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml:42"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Affected version
+      description: The component and version the claim concerns, for example KServe v0.21.0 or llm-d router v0.10.0.
+      placeholder: "KServe v0.21.0"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour or correct statement
+      description: What should the article or file say, or what should happen?
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behaviour or current statement
+      description: What does the article or file say now, or what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence or reproduction
+      description: A link to the upstream source at a release tag, documentation, or a minimal reproduction with redacted output.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested correction
+      description: Optional. How would you word or change it?
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before you submit
+      options:
+        - label: This report contains no credentials, private prompts, customer data or internal infrastructure details.
+          required: true
+        - label: This is not a security vulnerability (those go through the private route in SECURITY.md).
+          required: true

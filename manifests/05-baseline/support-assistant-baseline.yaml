@@ -1,0 +1,42 @@
+# Part 5, Step 3: one model, one resource (support-assistant-baseline.yaml)
+# https://aymensegni.com/posts/distributed-inference-05-platform-baseline#step-3-one-model-one-resource
+#
+# Form: as published in the article, unchanged.
+# Built on KServe v0.21.0 samples (Apache-2.0):
+#   docs/samples/llmisvc/single-node-gpu/llm-inference-service-qwen2-7b-gpu-no-scheduler.yaml
+#   docs/samples/llmisvc/agentic-tool-calling/llmisvc-single-gpu.yaml (VLLM_ADDITIONAL_ARGS)
+# Model, name, node selector and sizes are the article's own.
+# Status and validation evidence: docs/validation-status.md
+#
+# The kserve-config-llm-template preset supplies the image, command, ports,
+# probes and security context. Requires the namespace "support".
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: support-assistant
+  namespace: support
+spec:
+  model:
+    uri: hf://Qwen/Qwen3.6-27B-FP8
+    name: support-assistant          # the value clients send in "model"
+  replicas: 1
+  router:
+    route: {}                         # no scheduler yet: the route targets a plain Service
+  template:
+    nodeSelector:
+      cloud.google.com/gke-accelerator: nvidia-h100-80gb
+    containers:
+      - name: main
+        env:
+          - name: VLLM_ADDITIONAL_ARGS
+            value: >-
+              --max-model-len=131072
+        resources:
+          limits:
+            cpu: "16"
+            memory: 120Gi
+            nvidia.com/gpu: "1"
+          requests:
+            cpu: "8"
+            memory: 64Gi
+            nvidia.com/gpu: "1"

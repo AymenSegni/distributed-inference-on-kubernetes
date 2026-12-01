@@ -1,0 +1,44 @@
+# Part 4, The complete design sheet (design-sheet.yaml)
+# https://aymensegni.com/posts/distributed-inference-04-topology-blueprints#the-complete-design-sheet
+#
+# Form: as published in the article, unchanged.
+# A worksheet for people, not a Kubernetes manifest. Nothing reads it but you.
+# For the build status of each line after Parts 5 to 7, see
+# support-assistant.build-status.yaml.
+workload: support-assistant
+
+signature:
+  chat:      { prompt: 2k shared + ~300/turn, output: ~250 streamed, prefix_reuse: high }
+  documents: { prompt: 30k-100k, output: a few hundred, prefix_reuse: high when asked again }
+  batch:     { schedule: nightly, output: short summaries, prefix_reuse: medium }
+
+kpi_priority:
+  chat: [TPOT, TTFT]
+  documents: [TTFT]
+  batch: [cost per token]
+
+runtime_layout:
+  parallelism:
+    model: Qwen/Qwen3.6-27B-FP8
+    gpu: 1x 80 GB per pod, TP=1          # scale with replicas
+    max_model_len: 131072
+  kv_cache:
+    prefix_caching: on, block size 64     # defaults
+    cpu_tier: 100 GiB per decode pod      # outlives the gap between turns
+    shared_fs: not yet                    # only if documents repeat across pods
+  topology:
+    pool: one InferencePool, roles prefill + decode
+    decider: prefix-based-pd-decider      # nonCachedTokens tuned from traffic
+    kv_transfer: NixlConnector over RDMA  # fallback design: two aggregated pools
+    speculative: MTP on decode, after measuring
+
+production_controls:
+  routing: llm-d Router, prefix-cache-aware   # approximate first, precise if needed
+  admission:
+    flow_control: on
+    priorities: { chat: 100, documents: 50, batch: -10 }
+  autoscaling:
+    engine: KEDA on router metrics
+    decode: in-flight sessions
+    prefill: prompt backlog
+  growth: baseline -> routing -> disaggregation -> grid   # Parts 5, 6, 7

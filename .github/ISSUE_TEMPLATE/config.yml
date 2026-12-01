@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem privately
+    url: https://aymensegni.com/contact
+    about: Do not open a public issue for security problems. Use the contact page, as described in SECURITY.md.
+  - name: Read the series
+    url: https://aymensegni.com/posts/distributed-inference-01-mental-model
+    about: The eight articles this repository supports.

@@ -1,0 +1,11 @@
+measure,source,unit,chat_alone,documents_alone,mixed
+TTFT p50,inference-perf,s,,,
+TTFT p99,inference-perf,s,,,
+TPOT p50,inference-perf,s,,,
+TPOT p99,inference-perf,s,,,
+Output tokens per second,inference-perf,tokens/s,,,
+Highest rate that meets both targets,inference-perf goodput,requests/s,,,
+KV cache usage peak,vllm:kv_cache_usage_perc,ratio,,,
+Prefix cache hit rate,vllm:prefix_cache_hits / vllm:prefix_cache_queries,ratio,,,
+Preemptions,vllm:num_preemptions,count,,,
+Requests waiting peak,vllm:num_requests_waiting,count,,,

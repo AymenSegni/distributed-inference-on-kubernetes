@@ -1,0 +1,16 @@
+# Changelog
+
+Each release names the series revision it was extracted from, so every artifact can be traced to the article text it came from.
+
+## 0.1.0 (unreleased)
+
+First release. Extracted from the series at blog commit `6807b4c1aa64bcced71316c5fad2194e5b67ac38` (30 November 2026), with versions pinned as of that date.
+
+- Design sheet from Part 4 and its build status from Part 7, plus an empty template.
+- Manifests for Parts 5 to 7: the baseline service, the gateway and ServiceMonitor; the four cells of the routing and CPU-tier measurement and a scheduler weights variant; the disaggregated service with KEDA scaling and the InferenceObjectives; one experimental router v1.0.0 configuration.
+- inference-perf v0.7.1 configurations for the chat baseline, the documents profile, many prefixes and multi-turn sessions; PromQL queries; empty result templates; a calculator for the 2x2 effects.
+- Runbook and failure modes from Part 8, with sandbox-only exercise steps.
+- OpenRL v0.0.9 quickstart and the adapter hand-off design.
+- Static validation in CI: yamllint, shellcheck, markdownlint, lychee, kubeconform against the pinned CRD schemas, inference-perf's config loader, promtool, actionlint and gitleaks.
+
+Nothing in this release is runtime-validated. See [docs/validation-status.md](docs/validation-status.md).

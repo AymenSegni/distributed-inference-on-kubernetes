@@ -1,0 +1,7 @@
+failure,date_run,environment,configuration,what_happened,client_errors,recovery_time_s,matches_documented_behaviour
+Endpoint Picker unreachable,,,,,,,
+Prefill pod fails during a P/D request,,,,,,,
+Loading KV cache fails,,,,,,,
+Prometheus unavailable,,,,,,,
+Spot GPU node reclaimed,,,,,,,
+New adapter underperforms,,,,,,,

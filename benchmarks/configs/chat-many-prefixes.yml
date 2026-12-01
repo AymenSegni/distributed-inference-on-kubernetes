@@ -1,0 +1,43 @@
+# Part 6, Measure what each change bought: benchmark 2, many prefixes
+# https://aymensegni.com/posts/distributed-inference-06-routing-kv-cache#measure-what-each-change-bought
+#
+# Form: composed for this repository. The article describes this benchmark as
+# chat-baseline.yml with num_groups raised to 8 in the shared_prefix block. That
+# is the only difference from chat-baseline.yml.
+# Status and validation evidence: docs/validation-status.md
+load:
+  type: constant
+  interval: 15
+  sweep:                          # find the saturation point, then generate stages
+    type: linear                  # 1 req/s up to saturation
+    timeout: 60                   # seconds of load used to find saturation
+    num_stages: 5
+    stage_duration: 180
+    saturation_percentile: 95
+api:
+  type: chat
+  streaming: true
+server:
+  type: vllm
+  model_name: support-assistant
+  base_url: http://localhost:8001/support/support-assistant
+  ignore_eos: true
+tokenizer:
+  pretrained_model_name_or_path: Qwen/Qwen3.6-27B-FP8
+data:
+  type: shared_prefix
+  shared_prefix:
+    num_groups: 8                 # eight system prompts compete for the cache
+    num_prompts_per_group: 200
+    system_prompt_len: 2000       # the shared prefix
+    question_len: 300
+    output_len: 250
+report:
+  request_lifecycle:
+    summary: true
+    per_stage: true
+    per_request: false
+  goodput:
+    constraints:
+      ttft: 1.0                   # seconds
+      tpot: 0.05                  # seconds per output token

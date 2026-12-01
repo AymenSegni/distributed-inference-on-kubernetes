@@ -1,0 +1,33 @@
+# Part 5, Step 2: the gateway and KServe (kserve-ingress-gateway)
+# https://aymensegni.com/posts/distributed-inference-05-platform-baseline#step-2-the-gateway-and-kserve
+#
+# Form: the article's manifest with the script variables substituted.
+# Derived from KServe v0.21.0 (Apache-2.0):
+#   hack/setup/infra/gateway-api/manage.gateway-api-gw.sh
+# Substituted values: GATEWAY_NAME=kserve-ingress-gateway,
+#   GATEWAY_NAMESPACE=kserve, GATEWAYCLASS_NAME=envoy
+# Status and validation evidence: docs/validation-status.md
+#
+# llmisvc-full-install-with-manifests.sh already creates this Gateway. Apply
+# this file on the Helm-only path, after Envoy Gateway and a GatewayClass named
+# "envoy" exist, or to restore the Gateway after deleting it (see
+# docs/cost-and-cleanup.md).
+# Cost note: Envoy Gateway v1.8.1 exposes each Gateway through a Service of
+# type LoadBalancer by default, which provisions a cloud load balancer on GKE.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: kserve-ingress-gateway
+  namespace: kserve
+spec:
+  gatewayClassName: envoy
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: All
+  infrastructure:
+    labels:
+      serving.kserve.io/gateway: kserve-ingress-gateway

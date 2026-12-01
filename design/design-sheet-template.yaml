@@ -1,0 +1,47 @@
+# Design sheet template
+#
+# Form: composed for this repository. It keeps the keys of the article's design
+# sheet (Part 1, Start the design sheet; completed in Part 4, The complete design
+# sheet) and empties every value so you can fill it in for your own workload.
+# design/support-assistant.yaml is the filled-in example from the series.
+#
+# A worksheet for people, not a Kubernetes manifest. Nothing reads it but you.
+# Each comment names the part that explains how to decide the value.
+
+workload:                       # the service this sheet describes
+
+signature:                      # Part 1: one entry per traffic class
+  example_class:
+    concurrency:                # sessions or requests in flight at peak
+    prompt:                     # tokens per request, and how much is shared
+    output:                     # tokens per answer, streamed or not
+    prefix_reuse:               # high, medium or low, and why
+
+kpi_priority:                   # Part 1: the metric each class protects first
+  example_class: []             # for example [TPOT, TTFT] or [cost per token]
+
+runtime_layout:
+  parallelism:                  # Part 2
+    model:                      # checkpoint, including precision
+    gpu:                        # GPUs per pod and the parallelism layout
+    max_model_len:              # largest prompt plus its answer
+  kv_cache:                     # Part 3
+    prefix_caching:
+    cpu_tier:                   # must be larger than the GPU cache to add hits
+    shared_fs:
+  topology:                     # Part 4
+    pool:
+    decider:
+    kv_transfer:
+    speculative:
+
+production_controls:            # Part 4, built in Parts 6 and 7
+  routing:
+  admission:
+    flow_control:
+    priorities: {}
+  autoscaling:
+    engine:
+    decode:
+    prefill:
+  growth:                       # the order you will add capacity and features

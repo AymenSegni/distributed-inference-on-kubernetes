@@ -1,0 +1,13 @@
+cell,routing,cpu_tier,benchmark,goodput_rps,ttft_p99_s,tpot_p99_s,prefix_cache_hit_rate,host_cached_token_share
+A,off,off,same-load,,,,,
+B,on,off,same-load,,,,,
+C,off,on,same-load,,,,,
+D,on,on,same-load,,,,,
+A,off,off,many-prefixes,,,,,
+B,on,off,many-prefixes,,,,,
+C,off,on,many-prefixes,,,,,
+D,on,on,many-prefixes,,,,,
+A,off,off,sessions,,,,,
+B,on,off,sessions,,,,,
+C,off,on,sessions,,,,,
+D,on,on,sessions,,,,,

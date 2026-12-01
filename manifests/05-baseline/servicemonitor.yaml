@@ -1,0 +1,32 @@
+# Part 5, Step 5: see what vLLM sees (servicemonitor.yaml)
+# https://aymensegni.com/posts/distributed-inference-05-platform-baseline#step-5-see-what-vllm-sees
+#
+# Form: as published in the article, unchanged.
+# Derived from KServe v0.21.0 (Apache-2.0):
+#   docs/samples/llmisvc/e2e-gpt-oss/service_monitor.yaml
+# Change from the upstream sample: namespaceSelector.matchNames set to [support],
+# as the sample's own comment instructs.
+# Status and validation evidence: docs/validation-status.md
+#
+# Requires kube-prometheus-stack installed as release "prometheus-stack"
+# (the release label below must match), or the selector settings shown in
+# manifests/05-baseline/README.md.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kserve-llmisvc-metrics
+  labels:
+    release: prometheus-stack
+spec:
+  endpoints:
+  - interval: 15s
+    path: /metrics
+    port: https
+  - interval: 15s
+    path: /metrics
+    port: metrics
+  namespaceSelector:
+    matchNames: [support]
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: llminferenceservice
