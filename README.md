@@ -96,9 +96,13 @@ scripts/validate.sh
 
 This repository supports the articles. It is not a product, a Helm chart or a production blueprint, and nobody is on call for it.
 
-- Report a technical error, a version mismatch or an ambiguous claim with the [technical correction form](../../issues/new?template=technical-correction.yml).
-- Report a problem reproducing an artifact with the [implementation issue form](../../issues/new?template=implementation-issue.yml).
+- Report a technical error, a version mismatch or an ambiguous claim with the [technical correction form](https://github.com/AymenSegni/distributed-inference-on-kubernetes/issues/new?template=technical-correction.yml).
+- Report a problem reproducing an artifact with the [implementation issue form](https://github.com/AymenSegni/distributed-inference-on-kubernetes/issues/new?template=implementation-issue.yml).
 - Report a security problem privately, as described in [SECURITY.md](SECURITY.md). Do not open a public issue for it.
 - Corrections that change an article are logged in [docs/corrections.md](docs/corrections.md).
 
 Upstream projects (KServe, llm-d, vLLM, inference-perf, OpenRL) answer questions about their own software. This repository is not affiliated with or endorsed by any of them.
+
+## License
+
+Apache License 2.0; see [LICENSE](LICENSE). Several files are derived from Apache-2.0 upstream projects; [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists them and their sources.

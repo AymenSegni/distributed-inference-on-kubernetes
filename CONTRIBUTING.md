@@ -17,8 +17,8 @@ Replace them with placeholders such as `CLUSTER_NAME` or `REDACTED` before you p
 
 | You found | Use |
 | --- | --- |
-| A technical error, a version mismatch, an ambiguous claim, or a broken link in an article or in this repository | The [technical correction form](../../issues/new?template=technical-correction.yml) |
-| An artifact that does not work as described when you apply or run it | The [implementation issue form](../../issues/new?template=implementation-issue.yml) |
+| A technical error, a version mismatch, an ambiguous claim, or a broken link in an article or in this repository | The [technical correction form](https://github.com/AymenSegni/distributed-inference-on-kubernetes/issues/new?template=technical-correction.yml) |
+| An artifact that does not work as described when you apply or run it | The [implementation issue form](https://github.com/AymenSegni/distributed-inference-on-kubernetes/issues/new?template=implementation-issue.yml) |
 | A security problem | [SECURITY.md](SECURITY.md) |
 | A question about KServe, llm-d, vLLM, inference-perf or OpenRL themselves | That project's own issue tracker or community channels |
 

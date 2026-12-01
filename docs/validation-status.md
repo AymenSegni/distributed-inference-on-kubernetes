@@ -88,7 +88,7 @@ Each download is checked against a SHA-256 recorded in `scripts/fetch-schemas.sh
 
 ## Last local run
 
-Run on 1 December 2026 on macOS (Apple silicon), at the commit that introduced this section, with no cloud account and no cluster. Tool versions: yamllint 1.37.1, shellcheck 0.11.0, markdownlint-cli2 0.24.2 (through `npx`), kubeconform 0.8.0, inference-perf 0.7.1 in a Python 3.12 virtual environment, promtool 3.16.0, actionlint 1.7.12, gitleaks 8.30.1.
+Run on 1 December 2026 on macOS (Apple silicon), on the tree released as v0.1.0, with no cloud account and no cluster. Tool versions: yamllint 1.37.1, shellcheck 0.11.0, markdownlint-cli2 0.24.2 (through `npx`), kubeconform 0.8.0, inference-perf 0.7.1 in a Python 3.12 virtual environment, promtool 3.16.0, actionlint 1.7.12, gitleaks 8.30.1.
 
 Commands:
 
@@ -108,7 +108,7 @@ Results:
 | Shell scripts | Pass |
 | Shell blocks in Markdown | Pass: 51 blocks, 0 problems |
 | Markdown lint | Pass: 21 files, 0 issues |
-| Relative links and anchors | Pass: 155 links, 0 problems; 4 links to the issue forms deferred until the repository exists on GitHub |
+| Relative links and anchors | Pass: 154 links, 0 problems. The issue-form links became absolute URLs at publication; lychee checks them in CI. |
 | External links | **Not run with lychee locally**: running the downloaded lychee binary was blocked by the local agent's permission policy. A standard-library script fetched all 45 external URLs instead: 44 returned 200. The 45th, a Red Hat Developer article, returns 403 to automated clients; it loads in a browser (checked on 1 December 2026) and is excluded in `lychee.toml` with that reason. CI runs lychee 0.24.2. |
 | Kubernetes manifests | Pass: 12 resources in 10 files valid, 0 invalid, 0 errors, 0 skipped. All 5 schema downloads matched their recorded SHA-256. The experimental `EndpointPickerConfig` file was excluded by kind, as listed above. |
 | Negative fixtures | Pass: all 6 rejected |
@@ -119,7 +119,7 @@ Results:
 | Content | Pass: templates empty, 2 embedded `--kv-transfer-config` values parse, 0 problems |
 | Unit tests | Pass: 4 tests |
 | Workflows | Pass |
-| Secret scan | Pass: no leaks in the git history (1 commit) or the working tree |
+| Secret scan | Pass: no leaks in the git history or the working tree |
 | Series match | Pass: 11 files compared, 0 mismatches |
 
 CI repeats every check on GitHub's `ubuntu-24.04` runner once the repository is published, including lychee.

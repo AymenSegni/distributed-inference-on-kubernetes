@@ -2,7 +2,7 @@
 
 Each release names the series revision it was extracted from, so every artifact can be traced to the article text it came from.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (1 December 2026)
 
 First release. Extracted from the series at blog commit `6807b4c1aa64bcced71316c5fad2194e5b67ac38` (30 November 2026), with versions pinned as of that date.
 
@@ -11,6 +11,7 @@ First release. Extracted from the series at blog commit `6807b4c1aa64bcced71316c
 - inference-perf v0.7.1 configurations for the chat baseline, the documents profile, many prefixes and multi-turn sessions; PromQL queries; empty result templates; a calculator for the 2x2 effects.
 - Runbook and failure modes from Part 8, with sandbox-only exercise steps.
 - OpenRL v0.0.9 quickstart and the adapter hand-off design.
+- Apache License 2.0.
 - Static validation in CI: yamllint, shellcheck, markdownlint, lychee, kubeconform against the pinned CRD schemas, inference-perf's config loader, promtool, actionlint and gitleaks.
 
 Nothing in this release is runtime-validated. See [docs/validation-status.md](docs/validation-status.md).

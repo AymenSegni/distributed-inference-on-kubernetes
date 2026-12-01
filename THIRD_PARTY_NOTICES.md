@@ -14,6 +14,6 @@ Several files in this repository are derived from, or quote, files from the proj
 
 The CRD schemas used by CI (KServe, Gateway API, llm-d router, Prometheus Operator) are downloaded at run time by `scripts/fetch-schemas.sh` and are not part of this repository.
 
-The Apache License 2.0 text is available at <https://www.apache.org/licenses/LICENSE-2.0>. Modified files carry a notice of the change in their header comment, as section 4(b) of that licence requires.
+This repository is licensed under the Apache License 2.0. Its [LICENSE](LICENSE) file is the copy of the licence that section 4(a) asks redistributors to provide. Modified files carry a notice of the change in their header comment, as section 4(b) requires.
 
 Product and project names belong to their owners. This repository is not affiliated with or endorsed by any of the projects listed here.
