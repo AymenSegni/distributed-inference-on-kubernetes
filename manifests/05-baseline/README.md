@@ -49,7 +49,12 @@ kubectl describe nodes -l cloud.google.com/gke-accelerator=nvidia-h100-80gb | gr
 
 Choose one of the two paths.
 
-**One-shot script.** Installs cert-manager, the Gateway API and Inference Extension CRDs, Envoy Gateway, the `envoy` GatewayClass and `kserve-ingress-gateway` Gateway, LeaderWorkerSet and KServe, cluster-wide. Envoy Gateway exposes the Gateway through a Service of type `LoadBalancer` by default, which creates a Google Cloud load balancer. Download the script and read it before you run it:
+> [!WARNING]
+> **The one-shot path creates a billed load balancer with a public address.** Envoy Gateway v1.8.1 exposes each Gateway through a Service of type `LoadBalancer` unless an `EnvoyProxy` sets another type, and neither KServe v0.21.0's setup scripts nor the Envoy AI Gateway v1.1.0 values they apply set one. On GKE 1.37, [Google documents](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/service-load-balancer) that such a Service gets a regional external passthrough Network Load Balancer, and its [firewall rule](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/firewall-rules) accepts any source unless `loadBalancerSourceRanges` is set. The listener is plain HTTP on port 80 and nothing in this repository adds authentication: after Step 3, anyone who finds the address can send prompts to your model. Use a lab project without real prompts or private data.
+>
+> The exercises reach the gateway with `kubectl port-forward` and do not need the address. Envoy Gateway can use a `ClusterIP` Service instead (`spec.provider.kubernetes.envoyService.type` in an `EnvoyProxy` named by the Gateway's `spec.infrastructure.parametersRef`). That is not part of KServe's install and has not been run here. [docs/cost-and-cleanup.md](../../docs/cost-and-cleanup.md#remove-the-gateways-load-balancer-without-deleting-the-cluster) has the removal command.
+
+**One-shot script.** Installs cert-manager, the Gateway API and Inference Extension CRDs, Envoy Gateway, the `envoy` GatewayClass and `kserve-ingress-gateway` Gateway, LeaderWorkerSet and KServe, cluster-wide. Download the script and read it before you run it:
 
 ```bash
 curl -sL -o llmisvc-full-install-with-manifests.sh \
@@ -60,7 +65,7 @@ bash llmisvc-full-install-with-manifests.sh
 
 The article pipes the same URL straight into `bash`, which is the form in KServe's quickstart. The commands above split it so you read the script first.
 
-**Helm charts only**, if you already manage cert-manager, the Gateway API CRDs, the Inference Extension CRDs and a gateway yourself. Installs the KServe LLM CRDs, the controller, and then the presets. From the KServe 0.21 install page:
+**Helm charts only**, if you already manage cert-manager, the Gateway API CRDs, the Inference Extension CRDs and a gateway yourself. Installs the KServe LLM CRDs, the controller, and then the presets. It creates no Gateway and no load balancer. From the KServe 0.21 install page:
 
 ```bash
 helm install kserve-llmisvc-crd oci://ghcr.io/kserve/charts/kserve-llmisvc-crd \
@@ -85,12 +90,13 @@ helm upgrade --install kserve-runtime-configs oci://ghcr.io/kserve/charts/kserve
 
 The `rollout status` line comes from the article's warning: the presets fail with "connection refused" if the controller's webhook is not serving yet. On this path, apply [gateway.yaml](gateway.yaml) once Envoy Gateway and the `envoy` GatewayClass exist.
 
-Read-only checks. The last command should list presets such as `kserve-config-llm-template` and `kserve-config-llm-scheduler`:
+Read-only checks. The Service query shows what the gateway exposes: expect `LoadBalancer` under `TYPE` and, once assigned, a public address under `EXTERNAL-IP`. The last command should list presets such as `kserve-config-llm-template` and `kserve-config-llm-scheduler`:
 
 ```bash
 kubectl rollout status deployment/llmisvc-controller-manager -n kserve
 kubectl get gatewayclass envoy
 kubectl get gateway kserve-ingress-gateway -n kserve
+kubectl get svc -n envoy-gateway-system -l serving.kserve.io/gateway=kserve-ingress-gateway
 kubectl get llminferenceserviceconfigs.serving.kserve.io -A
 ```
 

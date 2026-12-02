@@ -12,10 +12,19 @@ Nothing in this repository creates cloud resources automatically. CI runs no clu
 | Default node pool | The same command | The whole series | One node per zone of the location: one node for a zonal location, usually three for a region. Machine type is the GKE default unless you set one. |
 | `h100-pool` Spot GPU nodes (`a3-highgpu-1g`) | `gcloud container node-pools create` (Part 5), then `gcloud container clusters resize` (Parts 5 and 6) or the cluster autoscaler (Part 7) | Parts 5 to 7 | 1 to 2 GPUs in Part 5, 2 in Part 6, 3 to 9 in Part 7 |
 | Boot disks of every node | Node creation | While the node exists | |
-| Cloud load balancer and forwarding rule for the gateway | Envoy Gateway's `LoadBalancer` Service for `kserve-ingress-gateway` | From the KServe install until the Service or cluster is deleted | Envoy Gateway v1.8.1 defaults to `LoadBalancer`. The series reaches the gateway through `kubectl port-forward`, so the load balancer is not needed for the exercises, but it is created. |
+| Cloud load balancer, forwarding rule and public address for the gateway | Envoy Gateway's `LoadBalancer` Service for `kserve-ingress-gateway`, on the one-shot install path | From the KServe install until the Gateway, the Service or the cluster is deleted | Envoy Gateway v1.8.1 defaults to `LoadBalancer`. On GKE 1.37 that is a regional external passthrough Network Load Balancer, open to any source address unless `loadBalancerSourceRanges` is set. Google [charges](https://cloud.google.com/load-balancing/pricing) for the forwarding rule and the processed traffic. The series reaches the gateway through `kubectl port-forward`, so the exercises do not need it. The listener is plain HTTP without authentication: see [exposure](#exposure). |
 | Persistent disks for Prometheus, Grafana or Redis, if their charts request them | Helm charts and the OpenRL bundle | Until the PVC is deleted | The OpenRL bundle requests a 20Gi ReadWriteOnce volume for Redis |
 | Filestore instance, 1 TiB | The OpenRL bundle's `open-rl-shared-pvc` on `standard-rwx` | Part 8, until the PVC is deleted | Filestore bills for provisioned capacity, used or not |
 | Network egress | Model downloads from Hugging Face, image pulls | Each pod start | About 28 GB of weights per vLLM pod start |
+
+## Exposure
+
+The load balancer gives the gateway a public address. Once an `LLMInferenceService` with a route exists, its OpenAI-compatible endpoints answer on that address over HTTP, with no authentication configured by the series. Keep the cluster in a lab project, send it no private data, and remove the load balancer when you do not need it. To see what is exposed (read-only):
+
+```bash
+kubectl get svc -n envoy-gateway-system -l serving.kserve.io/gateway=kserve-ingress-gateway
+gcloud compute forwarding-rules list
+```
 
 ## Tear down by part
 
@@ -67,8 +76,10 @@ Deleting a cluster does not always delete resources that Kubernetes created in G
 gcloud compute disks list --filter="-users:*"
 gcloud filestore instances list
 gcloud compute forwarding-rules list
+gcloud compute backend-services list
+gcloud compute network-endpoint-groups list
 gcloud compute target-pools list
 gcloud compute addresses list
 ```
 
-`--filter="-users:*"` lists disks attached to no VM, for example volumes whose PVC was deleted with a `Retain` reclaim policy. Delete what you created for the series and nothing else; check names and creation times before you delete anything.
+On GKE 1.37 the gateway's load balancer is backend service-based, with network endpoint groups; older versions use target pools. `--filter="-users:*"` lists disks attached to no VM, for example volumes whose PVC was deleted with a `Retain` reclaim policy. Delete what you created for the series and nothing else; check names and creation times before you delete anything.
