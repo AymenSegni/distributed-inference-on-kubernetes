@@ -2,9 +2,9 @@
 
 Where every artifact came from, what changed on the way, and what the reconciliation against upstream release tags found. Each file also carries its provenance in a header comment.
 
-Series revision: blog commit `6807b4c1aa64bcced71316c5fad2194e5b67ac38` (30 November 2026), except two files: `benchmarks/configs/chat-baseline.yml` and `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml`. Those two match the articles in blog PR 16 (private repository), commit `a021f2d09de6d6691d137c2fc1c9c3505171b884`, which is **not published yet**. The nine others match both revisions.
+Series revision: blog commit `848834a5bf3a842c0bdafd1e832c8b617b780085` (2 December 2026). All eleven "as published" files match it. Release v0.1.0 was extracted from blog commit `6807b4c1aa64bcced71316c5fad2194e5b67ac38` (30 November 2026). Two of the eleven have changed since then: `benchmarks/configs/chat-baseline.yml` and `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml`.
 
-Upstream files were fetched at the tags below on 1 December 2026, and again on 2 December for the accepted corrections.
+Upstream files were fetched at the tags below on 1 December 2026, and again on 2 December for the corrections.
 
 ## Forms
 
@@ -26,10 +26,10 @@ Upstream files were fetched at the tags below on 1 December 2026, and again on 2
 | `manifests/06-routing-cache/cells/cell-c-cpu-tier.yaml` | Part 6, cell table | Composed | KServe v0.21.0 `kv-cache-offloading/llm-inference-service-kv-cache-offloading.yaml` | Cell A plus `kvCacheOffloading` and the memory sizes of the routed manifest |
 | `manifests/06-routing-cache/cells/cell-d-routing-cpu-tier.yaml` | Part 6, Three changes to one resource | As published | The two samples above | None (the article's `support-assistant-routed.yaml`) |
 | `manifests/06-routing-cache/variants/scheduler-weights-override.yaml` | Part 6, Changing the policy | Composed | KServe v0.21.0 `llm_inference_service_types.go`, `scheduler.go` | The article's excerpt, unchanged, placed into cell D |
-| `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml` | Part 7, Step 3 | As published | KServe v0.21.0 `single-node-gpu/llm-inference-service-pd-qwen2-7b-gpu.yaml`, `agentic-tool-calling/nemotron-3-ultra-pd.yaml` | None against blog PR 16; the published article still carries the HPA behavior block |
+| `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml` | Part 7, Step 3 | As published | KServe v0.21.0 `single-node-gpu/llm-inference-service-pd-qwen2-7b-gpu.yaml`, `agentic-tool-calling/nemotron-3-ultra-pd.yaml` | None |
 | `manifests/07-disaggregation-autoscaling/objectives.yaml` | Part 7, Step 5 | As published | llm-d-router v0.10.0 `manifests.yaml` (schema) | None |
 | `manifests/07-disaggregation-autoscaling/experimental/selective-pd-epp-config.router-v1.0.0.yaml` | Part 7, Step 4 | Derived | llm-d-router v1.0.0 `deploy/config/pd-epp-config.yaml` | `nonCachedTokens` 16 to 2048, the article's example. Experimental. |
-| `benchmarks/configs/chat-baseline.yml` | Part 5, Step 6 | As published | inference-perf v0.7.1 `docs/config.md`, `docs/loadgen.md`, `docs/cli_flags.md` | None against blog PR 16; the published article does not state `num_requests` yet |
+| `benchmarks/configs/chat-baseline.yml` | Part 5, Step 6 | As published | inference-perf v0.7.1 `docs/config.md`, `docs/loadgen.md`, `docs/cli_flags.md` | None |
 | `benchmarks/configs/documents-baseline.yml` | Part 5, Step 6 | Composed | inference-perf v0.7.1 `docs/config.md` (random data type) | The article describes it in prose; load stages, counts, output length and goodput target are this repository's |
 | `benchmarks/configs/chat-many-prefixes.yml` | Part 6, benchmark 2 | Composed | As `chat-baseline.yml` | `num_groups: 8` |
 | `benchmarks/configs/chat-sessions.yml` | Part 6, benchmark 3 | As published | inference-perf v0.7.1 `docs/conversation_replay.md`, `inference_perf/config/common.py` | None |
@@ -41,7 +41,7 @@ Upstream files were fetched at the tags below on 1 December 2026, and again on 2
 | `design/support-assistant.build-status.yaml` | Part 7, The design, built | As published | None | None |
 | `design/design-sheet-template.yaml` | Parts 1 and 4 | Composed | None | The sheet's keys with empty values |
 | `operations/runbook.md` | Part 8, Day 2 | Derived | Red Hat Developer (June 2026), vLLM, DCGM exporter, as cited | The article's tables, with links |
-| `operations/failure-modes.md` | Part 8, Failure modes to test | Derived and composed | As cited in the table; GKE network policy documentation and vLLM `nixl/base_worker.py` for the NetworkPolicy exercise | The table is the article's, with the NetworkPolicy row from blog PR 16; the exercise steps are composed and untested |
+| `operations/failure-modes.md` | Part 8, Failure modes to test | Derived and composed | As cited in the table; GKE network policy documentation and vLLM `nixl/base_worker.py` for the NetworkPolicy exercise | The table is the article's; the exercise steps are composed and untested |
 | `tests/kserve-v0.21.0/*_test.go` | Part 7, Step 3 | Composed | Written against KServe v0.21.0's test packages (Apache-2.0); no KServe code copied | Not in the article |
 | `post-training/README.md` | Part 8, Run the quickstart | Derived | OpenRL v0.0.9 `docs/getting-started.md` | See command adaptations below |
 | `post-training/adapter-handoff-design.md` | Part 8, Closing the loop | Derived | KServe v0.21.0 LoRA samples; OpenRL docs | The article's design, restated as a design. Experimental. |
@@ -63,7 +63,7 @@ The article quotes excerpts of these upstream files. They are not adapted to the
 
 ## Reconciliation findings
 
-Checked against the upstream files at the pinned tags. None of these changes a file in this repository except where stated. The ones that change an article are in [corrections.md](corrections.md), with their status. Descriptions of what the articles say refer to the published series revision.
+Checked against the upstream files at the pinned tags. None of these changes a file in this repository except where stated. The ones that changed an article are in [corrections.md](corrections.md). Where a finding says what an article says, or that something is not in it, it means the article as first published, at blog commit `6807b4c`, before the corrections of 2 December.
 
 ### Part 7: kv-transfer flags
 
@@ -81,7 +81,8 @@ The article's manifest sets `keda.advanced.horizontalPodAutoscalerConfig.behavio
 
 In envtest:
 
-- The published manifest is rejected.
+- The manifest published on 30 November, which has no `name`, is rejected.
+- With a filled-in `name` it is rejected: `horizontalPodAutoscalerConfig.name must not be set`. This was a one-off run of the same suite on 2 December; it is not one of the committed specs.
 - With `name: ""` it is admitted. The controller's typed update then drops the empty field and is rejected in turn, so nothing is ever created.
 - Without the block it is admitted and reconciled.
 

@@ -4,7 +4,7 @@ Each release names the series revision it was extracted from, so every artifact 
 
 ## Unreleased
 
-Follows the corrections accepted on 2 December 2026. They are in blog PR 16 (private repository) and not yet published; see [docs/corrections.md](docs/corrections.md).
+Follows the corrections published on 2 December 2026 in blog commit `848834a5bf3a842c0bdafd1e832c8b617b780085`; see [docs/corrections.md](docs/corrections.md).
 
 - `support-assistant-pd.yaml`: removed `keda.advanced.horizontalPodAutoscalerConfig`, which KServe v0.21.0's CRD rule rejects. The v0.1.0 file is not admitted by a v0.21.0 API server.
 - `chat-baseline.yml`, `chat-many-prefixes.yml`: now state `num_requests: 2000`. The load does not change.

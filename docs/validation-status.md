@@ -25,10 +25,10 @@ Two manifests have been run through KServe v0.21.0's admission and controller in
 | `manifests/06-routing-cache/cells/cell-c-cpu-tier.yaml` | Composed | Static-validated | kubeconform, strict, KServe v0.21.0 schema | As above; never applied |
 | `manifests/06-routing-cache/cells/cell-d-routing-cpu-tier.yaml` | As published | Static-validated | kubeconform, strict, KServe v0.21.0 schema; admitted and reconciled in envtest (2 December 2026) | Pods, routing, the model |
 | `manifests/06-routing-cache/variants/scheduler-weights-override.yaml` | Composed | Static-validated, except the inline policy | kubeconform, strict, KServe v0.21.0 schema | **The inline `EndpointPickerConfig`**: the CRD stores it as free-form data and no schema exists for it (see known gaps) |
-| `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml` | As published in blog PR 16, not live yet | Static-validated | kubeconform, strict, KServe v0.21.0 schema; the `--kv-transfer-config` JSON parsed, exactly one flag per role, no `kvCacheOffloading`, no HPA behavior block; both KEDA trigger queries parsed by promtool; CEL rules, webhooks and reconciliation in envtest, and the presets' launch script with a stub `vllm` (2 December 2026) | vLLM's own validation of the connector JSON; NIXL over TCP; whether the trigger metrics exist; KEDA and the HPA; anything that needs a pod |
+| `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml` | As published | Static-validated | kubeconform, strict, KServe v0.21.0 schema; the `--kv-transfer-config` JSON parsed, exactly one flag per role, no `kvCacheOffloading`, no HPA behavior block; both KEDA trigger queries parsed by promtool; CEL rules, webhooks and reconciliation in envtest, and the presets' launch script with a stub `vllm` (2 December 2026) | vLLM's own validation of the connector JSON; NIXL over TCP; whether the trigger metrics exist; KEDA and the HPA; anything that needs a pod |
 | `manifests/07-disaggregation-autoscaling/objectives.yaml` | As published | Static-validated | kubeconform, strict, llm-d router v0.10.0 `InferenceObjective` v1alpha2 schema | Whether the router honours the priorities |
 | `manifests/07-disaggregation-autoscaling/experimental/selective-pd-epp-config.router-v1.0.0.yaml` | Derived | Experimental / untested | yamllint; CI diffs it against the upstream file (one value changed) | No schema exists for `EndpointPickerConfig`; not compatible with the pinned set; never run |
-| `benchmarks/configs/chat-baseline.yml` | As published in blog PR 16, not live yet | Static-validated | inference-perf 0.7.1 `read_config`, strict | Never run against a server |
+| `benchmarks/configs/chat-baseline.yml` | As published | Static-validated | inference-perf 0.7.1 `read_config`, strict | Never run against a server |
 | `benchmarks/configs/chat-sessions.yml` | As published | Static-validated | inference-perf 0.7.1 `read_config`, strict | Never run against a server |
 | `benchmarks/configs/chat-many-prefixes.yml` | Composed | Static-validated | inference-perf 0.7.1 `read_config`, strict | Never run against a server |
 | `benchmarks/configs/documents-baseline.yml` | Composed | Static-validated | inference-perf 0.7.1 `read_config`, strict | Never run; its load stages and target are this repository's choices |
@@ -91,6 +91,8 @@ Each download is checked against a SHA-256 recorded in `scripts/fetch-schemas.sh
 - **Commands.** No gcloud, Helm, kubectl or OpenRL command has been executed.
 
 ## Last local run
+
+The corrections of 2 December 2026 were checked again with `scripts/validate.sh` and the same tool versions, except that lychee and promtool ran only in CI. `scripts/check_against_series.py` compared the 11 "as published" files with blog commit `848834a5bf3a842c0bdafd1e832c8b617b780085`: 0 mismatches. The full run below is the one for v0.1.0.
 
 Run on 1 December 2026 on macOS (Apple silicon), on the tree released as v0.1.0, with no cloud account and no cluster. Tool versions: yamllint 1.37.1, shellcheck 0.11.0, markdownlint-cli2 0.24.2 (through `npx`), kubeconform 0.8.0, inference-perf 0.7.1 in a Python 3.12 virtual environment, promtool 3.16.0, actionlint 1.7.12, gitleaks 8.30.1.
 
