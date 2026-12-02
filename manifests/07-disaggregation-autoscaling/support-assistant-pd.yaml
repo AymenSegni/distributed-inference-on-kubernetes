@@ -1,22 +1,23 @@
 # Part 7, Step 3: give prefill its own role (support-assistant-pd.yaml)
 # https://aymensegni.com/posts/distributed-inference-07-disaggregation-autoscaling#step-3-give-prefill-its-own-role
 #
-# Form: as published in the article, unchanged.
+# Form: as published in the article, unchanged. docs/provenance.md names the
+# series revision.
 # Built on KServe v0.21.0 samples (Apache-2.0):
 #   docs/samples/llmisvc/single-node-gpu/llm-inference-service-pd-qwen2-7b-gpu.yaml
 #     (prefill block, NIXL roles, side channel)
 #   docs/samples/llmisvc/agentic-tool-calling/nemotron-3-ultra-pd.yaml
 #     (MultiConnector JSON)
 # spec.scaling.keda fields from KServe v0.21.0 pkg/apis/serving/v1alpha2.
-# The HPA behavior block is verbatim from llm-d v1.0.0 (Apache-2.0)
-#   guides/workload-autoscaling/keda-epp/optimized-baseline/overlays/k8s/queue/scaledobject.yaml
+# No keda.advanced.horizontalPodAutoscalerConfig: KServe v0.21.0's CRD rule
+# rejects it (docs/provenance.md#part-7-the-hpa-behavior-block).
 # Queries, thresholds and sizes are the article's own.
 # Status and validation evidence: docs/validation-status.md
 #
 # Prerequisites: KEDA 2.20.2 and kube-prometheus-stack (the trigger queries
 # read prometheus-operated.monitoring.svc). Up to 9 GPUs at maxReplicas.
-# Read manifests/07-disaggregation-autoscaling/README.md before applying this
-# over the Part 6 service: the router configuration may not change in place.
+# Stop the Part 6 service first: an in-place update fails. The order is in
+# manifests/07-disaggregation-autoscaling/README.md.
 apiVersion: serving.kserve.io/v1alpha2
 kind: LLMInferenceService
 metadata:
@@ -33,21 +34,6 @@ spec:
     maxReplicas: 6
     keda:
       pollingInterval: 15
-      advanced:                             # 1 to N scaling is the HPA's job
-        horizontalPodAutoscalerConfig:
-          behavior:
-            scaleUp:
-              stabilizationWindowSeconds: 300
-              policies:
-                - type: Percent
-                  value: 100
-                  periodSeconds: 15
-            scaleDown:
-              stabilizationWindowSeconds: 300
-              policies:
-                - type: Percent
-                  value: 100
-                  periodSeconds: 15
       triggers:
         - type: prometheus
           metadata:
@@ -91,21 +77,6 @@ spec:
       maxReplicas: 3
       keda:
         pollingInterval: 15
-        advanced:
-          horizontalPodAutoscalerConfig:
-            behavior:
-              scaleUp:
-                stabilizationWindowSeconds: 300
-                policies:
-                  - type: Percent
-                    value: 100
-                    periodSeconds: 15
-              scaleDown:
-                stabilizationWindowSeconds: 300
-                policies:
-                  - type: Percent
-                    value: 100
-                    periodSeconds: 15
         triggers:
           - type: prometheus
             metadata:

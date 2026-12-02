@@ -10,7 +10,8 @@ load:
   interval: 15
   sweep:                          # find the saturation point, then generate stages
     type: linear                  # 1 req/s up to saturation
-    timeout: 60                   # seconds of load used to find saturation
+    num_requests: 2000            # size of the saturation burst (v0.7.1 code default)
+    timeout: 60                   # time limit for that burst, in seconds
     num_stages: 5
     stage_duration: 180
     saturation_percentile: 95

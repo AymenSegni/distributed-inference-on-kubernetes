@@ -6,7 +6,7 @@ with a checkout runs it to confirm that every file marked "Form: as published"
 still matches the code block in the article at a given series revision.
 
 Usage:
-    python3 scripts/check_against_series.py /path/to/blog-checkout 6807b4c1aa64
+    python3 scripts/check_against_series.py /path/to/blog-checkout 848834a5bf3a
 
 For each mapped file, the article's code block must appear byte for byte at the
 end of the repository file (the file may only add a provenance header above it).
