@@ -2,7 +2,7 @@
 
 Where every artifact came from, what changed on the way, and what the reconciliation against upstream release tags found. Each file also carries its provenance in a header comment.
 
-Series revision: blog commit `6807b4c1aa64bcced71316c5fad2194e5b67ac38` (30 November 2026). Upstream files were fetched at the tags below on 1 December 2026.
+Series revision: blog commit `6807b4c1aa64bcced71316c5fad2194e5b67ac38` (30 November 2026), except two files. `benchmarks/configs/chat-baseline.yml` and `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml` match the articles in blog PR 16 (private repository) (commit `a021f2d09de6d6691d137c2fc1c9c3505171b884`), which is **not published yet**; the nine others match both revisions. Upstream files were fetched at the tags below on 1 December 2026, and again on 2 December for the accepted corrections.
 
 ## Forms
 
@@ -24,10 +24,10 @@ Series revision: blog commit `6807b4c1aa64bcced71316c5fad2194e5b67ac38` (30 Nove
 | `manifests/06-routing-cache/cells/cell-c-cpu-tier.yaml` | Part 6, cell table | Composed | KServe v0.21.0 `kv-cache-offloading/llm-inference-service-kv-cache-offloading.yaml` | Cell A plus `kvCacheOffloading` and the memory sizes of the routed manifest |
 | `manifests/06-routing-cache/cells/cell-d-routing-cpu-tier.yaml` | Part 6, Three changes to one resource | As published | The two samples above | None (the article's `support-assistant-routed.yaml`) |
 | `manifests/06-routing-cache/variants/scheduler-weights-override.yaml` | Part 6, Changing the policy | Composed | KServe v0.21.0 `llm_inference_service_types.go`, `scheduler.go` | The article's excerpt, unchanged, placed into cell D |
-| `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml` | Part 7, Step 3 | As published | KServe v0.21.0 `single-node-gpu/llm-inference-service-pd-qwen2-7b-gpu.yaml`, `agentic-tool-calling/nemotron-3-ultra-pd.yaml`; llm-d v1.0.0 KEDA queue recipe (HPA behaviour) | None |
+| `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml` | Part 7, Step 3 | As published | KServe v0.21.0 `single-node-gpu/llm-inference-service-pd-qwen2-7b-gpu.yaml`, `agentic-tool-calling/nemotron-3-ultra-pd.yaml` | None against blog PR 16; the published article still carries the HPA behavior block |
 | `manifests/07-disaggregation-autoscaling/objectives.yaml` | Part 7, Step 5 | As published | llm-d-router v0.10.0 `manifests.yaml` (schema) | None |
 | `manifests/07-disaggregation-autoscaling/experimental/selective-pd-epp-config.router-v1.0.0.yaml` | Part 7, Step 4 | Derived | llm-d-router v1.0.0 `deploy/config/pd-epp-config.yaml` | `nonCachedTokens` 16 to 2048, the article's example. Experimental. |
-| `benchmarks/configs/chat-baseline.yml` | Part 5, Step 6 | As published | inference-perf v0.7.1 `docs/config.md`, `docs/loadgen.md` | None |
+| `benchmarks/configs/chat-baseline.yml` | Part 5, Step 6 | As published | inference-perf v0.7.1 `docs/config.md`, `docs/loadgen.md`, `docs/cli_flags.md` | None against blog PR 16; the published article does not state `num_requests` yet |
 | `benchmarks/configs/documents-baseline.yml` | Part 5, Step 6 | Composed | inference-perf v0.7.1 `docs/config.md` (random data type) | The article describes it in prose; load stages, counts, output length and goodput target are this repository's |
 | `benchmarks/configs/chat-many-prefixes.yml` | Part 6, benchmark 2 | Composed | As `chat-baseline.yml` | `num_groups: 8` |
 | `benchmarks/configs/chat-sessions.yml` | Part 6, benchmark 3 | As published | inference-perf v0.7.1 `docs/conversation_replay.md`, `inference_perf/config/common.py` | None |
@@ -39,7 +39,8 @@ Series revision: blog commit `6807b4c1aa64bcced71316c5fad2194e5b67ac38` (30 Nove
 | `design/support-assistant.build-status.yaml` | Part 7, The design, built | As published | None | None |
 | `design/design-sheet-template.yaml` | Parts 1 and 4 | Composed | None | The sheet's keys with empty values |
 | `operations/runbook.md` | Part 8, Day 2 | Derived | Red Hat Developer (June 2026), vLLM, DCGM exporter, as cited | The article's tables, with links |
-| `operations/failure-modes.md` | Part 8, Failure modes to test | Derived and composed | As cited in the table | The table is the article's; the exercise steps are composed and untested |
+| `operations/failure-modes.md` | Part 8, Failure modes to test | Derived and composed | As cited in the table; GKE network policy documentation and vLLM `nixl/base_worker.py` for the NetworkPolicy exercise | The table is the article's, with the NetworkPolicy row from blog PR 16; the exercise steps are composed and untested |
+| `tests/kserve-v0.21.0/*_test.go` | Part 7, Step 3 | Composed | Written against KServe v0.21.0's test packages (Apache-2.0); no KServe code copied | Not in the article |
 | `post-training/README.md` | Part 8, Run the quickstart | Derived | OpenRL v0.0.9 `docs/getting-started.md` | See command adaptations below |
 | `post-training/adapter-handoff-design.md` | Part 8, Closing the loop | Derived | KServe v0.21.0 LoRA samples; OpenRL docs | The article's design, restated as a design. Experimental. |
 
@@ -60,7 +61,7 @@ The article quotes excerpts of these upstream files. They are not adapted to the
 
 ## Reconciliation findings
 
-Checked against the upstream files at the pinned tags. None of these changes a file in this repository except where stated. The ones that suggest a change to an article are also in [corrections.md](corrections.md) as proposed, pending the author's review.
+Checked against the upstream files at the pinned tags. None of these changes a file in this repository except where stated. The ones that change an article are in [corrections.md](corrections.md), with their status. Descriptions of what the articles say refer to the published series revision.
 
 ### Part 7: kv-transfer flags
 
@@ -68,15 +69,21 @@ The article's callout says KServe turns `kvCacheOffloading` into a `--kv-transfe
 
 KServe v0.21.0's `config-llm-decode-template.yaml` and `config-llm-prefill-template.yaml` never pass both. Their launch script says: "A user-supplied --kv-transfer-config always wins; KServe only fills the flag when it is unset." When you supply none, KServe adds the offloading connector built from `kvCacheOffloading` (vLLM 0.22.0 or later); if that is empty and NIXL is importable, it injects `NixlConnector` with the role's `kv_role`. So with `kvCacheOffloading` set and no flag of your own, the decode pod gets only the offloading connector and P/D KV transfer stays off.
 
-The article's advice is unaffected: remove `kvCacheOffloading` and pass one `MultiConnector`, which is what `support-assistant-pd.yaml` does. Only the description of the mechanism differs.
+The two roles are separate: decode reads `spec.kvCacheOffloading`, prefill reads `spec.prefill.kvCacheOffloading`. Rendered with KServe's own `ReplaceVariables` and run with a stub `vllm`, the presets pass exactly one flag to each role for `support-assistant-pd.yaml` ([tests/kserve-v0.21.0](../tests/kserve-v0.21.0/README.md)).
 
-### Part 7: the router profile may not change in place
+The article's advice is unaffected: remove `kvCacheOffloading` and pass one `MultiConnector`, which is what `support-assistant-pd.yaml` does. In vLLM v0.26.0 and v0.34.0, `MultiConnector` loads from the first listed connector that has the tokens and saves to all, so NIXL comes first. Only the description of the mechanism differs. Whether a transfer succeeds is not established here.
 
-Not in the article. For routers older than 0.11.0, KServe v0.21.0 generates the Endpoint Picker configuration in `schedulerConfigText` and passes it as `--config-text`. `preserveSchedulerConfig` in `scheduler.go` gives an inline configuration first priority, then a config flag in the scheduler template, then the `--config-text` already on the existing scheduler Deployment, and only then a fresh default. Applying the P/D manifest over the running Part 6 service may therefore keep the single-profile configuration. This is a reading of the code, not an observation. [manifests/07-disaggregation-autoscaling/README.md](../manifests/07-disaggregation-autoscaling/README.md#check-the-router-profile-after-an-in-place-change) gives a read-only check and two ways out.
+### Part 7: the HPA behavior block
+
+The article's manifest sets `keda.advanced.horizontalPodAutoscalerConfig.behavior` and says to leave `name` out because KServe's validation rejects it. KServe v0.21.0's rule (`llm_inference_service_types.go`, line 637, and the released CRD chart) is `!has(self.advanced) || !has(self.advanced.horizontalPodAutoscalerConfig) || size(self.advanced.horizontalPodAutoscalerConfig.name) == 0`. It reads `name` without `has()`, so a block without `name` fails with `no such key: name`. In envtest, the published manifest is rejected; with `name: ""` it is admitted, but the controller's typed update drops the empty field and is rejected in turn, so nothing is ever created; without the block it is admitted and reconciled. v0.22.0-rc0 has the same rule. This repository's manifest no longer sets the block. KEDA v2.20.2 (`controllers/keda/hpa.go`) then passes no `behavior`, and the Kubernetes default applies: 300 seconds of scale-down stabilization, none for scale-up. kubeconform cannot see this, because it does not evaluate CEL rules.
+
+### Part 7: an in-place update, and the router profile
+
+Not in the article. For routers older than 0.11.0, KServe v0.21.0 generates the Endpoint Picker configuration in `schedulerConfigText` and passes it as `--config-text`. `preserveSchedulerConfig` in `scheduler.go` gives an inline configuration first priority, then a config flag in the scheduler template, then the `--config-text` already on the existing scheduler Deployment, and only then a fresh default. In envtest, applying the P/D manifest over the Part 6 service does not get that far: adding `spec.prefill` changes the main Deployment's `llm-d.ai/role` label from `both` to `decode`, the label is in `spec.selector` (`workload_single_node.go`), and the API server refuses the change. `controller.go` reconciles the workloads before the router, so the prefill Deployment is not created and the router keeps its profile. Deleting only the main Deployment lets the workloads through and leaves the stale single-profile router, which is the risk the code reading described. The stop annotation, then the new spec, then removing the annotation gives the P/D profiles; so does an inline configuration once the workloads reconcile. This is KServe's controller against an API server without nodes, not a cluster. [manifests/07-disaggregation-autoscaling/README.md](../manifests/07-disaggregation-autoscaling/README.md#stop-the-part-6-service-first) has the order and the checks.
 
 ### Part 5: the sweep's saturation burst
 
-The article says the sweep "first sends 1,000 concurrent requests", as inference-perf v0.7.1's `docs/loadgen.md` does. The v0.7.1 code (`SweepConfig.num_requests` in `inference_perf/config/loadgen/config.py`) defaults to 2,000 requests for that burst. `chat-baseline.yml` does not set the field, so the code's value applies.
+The article says the sweep "first sends 1,000 concurrent requests", as inference-perf v0.7.1's `docs/loadgen.md` does. The v0.7.1 code (`SweepConfig.num_requests` in `inference_perf/config/loadgen/config.py`) defaults to 2,000 requests for that burst. `preprocess` in `load_generator.py` schedules them over 5 seconds, uses `timeout` as a limit, and takes `saturation_percentile` of the rates at which the in-flight count falls. In-flight requests are capped at `num_workers * worker_max_concurrency`. `chat-baseline.yml` and `chat-many-prefixes.yml` now set `num_requests: 2000`, the value that applied before.
 
 ### Part 5: kube-prometheus-stack version
 
@@ -88,11 +95,11 @@ The article says the vLLM inside `llm-d-cuda:v0.9.0` is older than v0.34.0. The 
 
 ### Part 5: the gateway creates a load balancer
 
-Not in the article. Envoy Gateway v1.8.1 exposes each Gateway through a `LoadBalancer` Service by default, so the KServe install creates a Google Cloud load balancer even though the series reaches the gateway with `kubectl port-forward`. Recorded in [cost-and-cleanup.md](cost-and-cleanup.md).
+Not in the article. Envoy Gateway v1.8.1 exposes each Gateway through a `LoadBalancer` Service by default, so the KServe install creates a Google Cloud load balancer even though the series reaches the gateway with `kubectl port-forward`. KServe v0.21.0's GatewayClass and Gateway name no `EnvoyProxy`, and the Envoy AI Gateway v1.1.0 values its script applies set none, so the default is the effective type. On GKE 1.37, Google documents an external passthrough Network Load Balancer whose firewall rule defaults to `0.0.0.0/0`. The Helm-only path creates no Gateway. Recorded in [cost-and-cleanup.md](cost-and-cleanup.md#exposure).
 
 ### Part 8: NetworkPolicy enforcement
 
-The failure test for KV load failures blocks traffic with a NetworkPolicy. GKE enforces NetworkPolicy only with network policy enforcement or Dataplane V2 enabled, and the Part 5 cluster command sets neither flag. Recorded in [operations/failure-modes.md](../operations/failure-modes.md#loading-kv-cache-fails).
+The failure test for KV load failures blocks traffic with a NetworkPolicy. GKE enforces NetworkPolicy only with network policy enforcement or Dataplane V2 enabled, and the Part 5 cluster command sets neither flag. A policy that blocks everything between the roles also blocks port 8000, where the decode sidecar sends the prefill request (llm-d-router v0.10.0 `connector_nixlv2.go`), so the request fails before `kv_load_failure_policy` applies. vLLM's NIXL handshake uses TCP 5600 by default and is made once per remote engine (`_ensure_handshake`, v0.26.0 and v0.34.0). Recorded in [operations/failure-modes.md](../operations/failure-modes.md#loading-kv-cache-fails).
 
 ### Part 8: OpenRL revision
 

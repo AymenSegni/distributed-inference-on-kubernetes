@@ -1,6 +1,6 @@
 # Validation status
 
-What has been checked for each artifact, by which tool, against which version, and what has not been checked. Nothing in this repository has run on a Kubernetes cluster or a GPU, so no artifact is runtime-validated. A passing CI run means the files are well formed for the pinned versions. It does not mean they serve a request.
+What has been checked for each artifact, by which tool, against which version, and what has not been checked. Nothing in this repository has run on a Kubernetes cluster or a GPU, so no artifact is runtime-validated. Two manifests have been run through KServe v0.21.0's admission and controller in envtest, which is an API server without nodes; that is marked where it applies and is not runtime validation. A passing CI run means the files are well formed for the pinned versions. It does not mean they serve a request.
 
 ## Statuses
 
@@ -21,12 +21,12 @@ What has been checked for each artifact, by which tool, against which version, a
 | `manifests/06-routing-cache/cells/cell-a-baseline-two-replicas.yaml` | Composed | Static-validated | kubeconform, strict, KServe v0.21.0 schema | As above; never applied |
 | `manifests/06-routing-cache/cells/cell-b-routing.yaml` | Composed | Static-validated | kubeconform, strict, KServe v0.21.0 schema | As above; never applied |
 | `manifests/06-routing-cache/cells/cell-c-cpu-tier.yaml` | Composed | Static-validated | kubeconform, strict, KServe v0.21.0 schema | As above; never applied |
-| `manifests/06-routing-cache/cells/cell-d-routing-cpu-tier.yaml` | As published | Static-validated | kubeconform, strict, KServe v0.21.0 schema | As above |
+| `manifests/06-routing-cache/cells/cell-d-routing-cpu-tier.yaml` | As published | Static-validated | kubeconform, strict, KServe v0.21.0 schema; admitted and reconciled in envtest (2 December 2026) | Pods, routing, the model |
 | `manifests/06-routing-cache/variants/scheduler-weights-override.yaml` | Composed | Static-validated, except the inline policy | kubeconform, strict, KServe v0.21.0 schema | **The inline `EndpointPickerConfig`**: the CRD stores it as free-form data and no schema exists for it (see known gaps) |
-| `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml` | As published | Static-validated | kubeconform, strict, KServe v0.21.0 schema (including the embedded KEDA `advanced` block); the `--kv-transfer-config` JSON parsed; both KEDA trigger queries parsed by promtool | CEL rules and KServe webhooks (for example, `replicas` and `scaling` exclusivity, the HPA name ban); vLLM's own validation of the connector JSON; NIXL over TCP; whether the trigger metrics exist |
+| `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml` | As published in blog PR 16, not live yet | Static-validated | kubeconform, strict, KServe v0.21.0 schema; the `--kv-transfer-config` JSON parsed, exactly one flag per role, no `kvCacheOffloading`, no HPA behavior block; both KEDA trigger queries parsed by promtool; CEL rules, webhooks and reconciliation in envtest, and the presets' launch script with a stub `vllm` (2 December 2026) | vLLM's own validation of the connector JSON; NIXL over TCP; whether the trigger metrics exist; KEDA and the HPA; anything that needs a pod |
 | `manifests/07-disaggregation-autoscaling/objectives.yaml` | As published | Static-validated | kubeconform, strict, llm-d router v0.10.0 `InferenceObjective` v1alpha2 schema | Whether the router honours the priorities |
 | `manifests/07-disaggregation-autoscaling/experimental/selective-pd-epp-config.router-v1.0.0.yaml` | Derived | Experimental / untested | yamllint; CI diffs it against the upstream file (one value changed) | No schema exists for `EndpointPickerConfig`; not compatible with the pinned set; never run |
-| `benchmarks/configs/chat-baseline.yml` | As published | Static-validated | inference-perf 0.7.1 `read_config`, strict | Never run against a server |
+| `benchmarks/configs/chat-baseline.yml` | As published in blog PR 16, not live yet | Static-validated | inference-perf 0.7.1 `read_config`, strict | Never run against a server |
 | `benchmarks/configs/chat-sessions.yml` | As published | Static-validated | inference-perf 0.7.1 `read_config`, strict | Never run against a server |
 | `benchmarks/configs/chat-many-prefixes.yml` | Composed | Static-validated | inference-perf 0.7.1 `read_config`, strict | Never run against a server |
 | `benchmarks/configs/documents-baseline.yml` | Composed | Static-validated | inference-perf 0.7.1 `read_config`, strict | Never run; its load stages and target are this repository's choices |
@@ -38,7 +38,8 @@ What has been checked for each artifact, by which tool, against which version, a
 | Shell commands in the READMEs | Documentation-derived, adapted as listed in [provenance.md](provenance.md#command-adaptations-in-the-readmes) | Static-validated (syntax and lint only) | `bash -n` and shellcheck on every `bash` block | **Never executed.** gcloud, Helm and kubectl commands have not run against any project or cluster. |
 | `operations/runbook.md` | Derived | Documentation-derived | markdownlint, links | Not exercised |
 | `operations/failure-modes.md`, documented behaviour table | Derived | Documentation-derived | markdownlint, links | Not exercised |
-| `operations/failure-modes.md`, exercise steps | Composed | Experimental / untested | `bash -n`, shellcheck | Never run |
+| `operations/failure-modes.md`, exercise steps and the `block-nixl` NetworkPolicy | Composed | Experimental / untested | `bash -n`, shellcheck; the policy's labels compared with the Deployments KServe's controller generates in envtest | Never run; no policy has been applied; enforcement is a property of your cluster |
+| `tests/kserve-v0.21.0/*_test.go` | Composed | Run on 2 December 2026, see its README | KServe v0.21.0's test suite, envtest Kubernetes 1.36.2 | Not in CI; proves what KServe's code does with these files, not that they serve |
 | `post-training/README.md`, OpenRL quickstart | Derived | Documentation-derived | `bash -n`, shellcheck; the v0.0.9 bundle's checksum checked against the release's `checksums.sha256` | Never run; needs a DRA-enabled cluster |
 | `post-training/adapter-handoff-design.md` | Derived | Experimental / untested | markdownlint, links | A design; step 3 has no documented procedure |
 
@@ -60,7 +61,8 @@ What has been checked for each artifact, by which tool, against which version, a
 | Derived experimental file | `diff` against llm-d-router v1.0.0 `deploy/config/pd-epp-config.yaml`, downloaded with a recorded SHA-256 | The file equals upstream except `nonCachedTokens` | That the configuration works |
 | Benchmark configs | inference-perf 0.7.1 `read_config` (strict pydantic models) | Every configuration loads exactly as the CLI would load it; a misspelled key is rejected (probe) | Load generation, the server |
 | PromQL | promtool 3.16.0 `check rules` | Every query in `benchmarks/queries/` and every KEDA trigger query parses | Metric names, results |
-| Content | `scripts/check_static_content.py` | Result templates hold no numbers; embedded `--kv-transfer-config` JSON parses; every JSON file parses | vLLM's interpretation of the JSON |
+| Content | `scripts/check_static_content.py` | Result templates hold no numbers; embedded `--kv-transfer-config` JSON parses; each P/D role carries exactly one such flag and no `kvCacheOffloading`; no manifest sets the HPA behavior block KServe v0.21.0 rejects; every load sweep states `num_requests`; every JSON file parses | vLLM's interpretation of the JSON |
+| KServe render and envtest (maintainer only) | [tests/kserve-v0.21.0](../tests/kserve-v0.21.0/README.md): KServe v0.21.0, go 1.26.8, envtest Kubernetes 1.36.2 | The connector flag each role's launch script passes to vLLM; admission of the Part 7 manifest, CEL and webhooks included; what the controller does when Part 7 replaces Part 6 | Pods, vLLM, NIXL, KEDA, the gateway; not in CI |
 | Unit tests | Python `unittest` | `compute_effects.py` arithmetic and input checks | |
 | Workflows | actionlint 1.7.12 | The CI workflow is valid | |
 | Secret scan | gitleaks 8.30.1, git history and working tree | No known secret patterns | Secrets in unusual formats |
@@ -79,10 +81,10 @@ Each download is checked against a SHA-256 recorded in `scripts/fetch-schemas.sh
 
 ## Missing validations
 
-- **CEL rules and webhooks.** kubeconform does not evaluate `x-kubernetes-validations`, and no KServe controller or webhook ran. Rules such as "`replicas` and `scaling` are mutually exclusive", "at least one trigger with KEDA" and "the HPA name must be unset" are therefore not checked. A server-side dry run on a local cluster with the CRDs installed would cover CEL rules; it has not been set up.
+- **CEL rules and webhooks, in CI.** kubeconform does not evaluate `x-kubernetes-validations`, and CI runs no KServe controller or webhook. The Part 6 cell D and Part 7 manifests were admitted by KServe v0.21.0's CRDs and webhooks in envtest on 2 December 2026; the other manifests were not. That run found that the v0.1.0 Part 7 manifest is rejected, which CI had passed: the known-gap fixture `llmisvc-hpa-behavior-cel.yaml` keeps that gap visible.
 - **Endpoint Picker configurations.** llm-d publishes no schema for `EndpointPickerConfig`, so the inline policy in the scheduler variant and the experimental router v1.0.0 file are only parsed.
 - **Inference Extension.** No file here defines an `InferencePool`; KServe creates it. No Inference Extension schema is used.
-- **KEDA.** No file here defines a `ScaledObject`; KServe creates them. KEDA fields are checked only where KServe's CRD embeds their schema (`advanced`, `fallback`). Trigger `metadata` is a free-form string map; its PromQL is parsed by promtool, nothing else.
+- **KEDA.** No file here defines a `ScaledObject`; KServe creates them. KEDA fields are checked only where KServe's CRD embeds their schema (`advanced`, `fallback`), and no manifest here sets either. Trigger `metadata` is a free-form string map; its PromQL is parsed by promtool, nothing else.
 - **vLLM flags.** `VLLM_ADDITIONAL_ARGS` is a string. Only the embedded JSON is parsed; vLLM's argument parser has not run.
 - **Commands.** No gcloud, Helm, kubectl or OpenRL command has been executed.
 

@@ -20,9 +20,24 @@ Published in blog commit `6807b4c`, the same day as the series. An external tech
 
 The same change qualified several claims (the 1.8x heuristic, the ~730k-token KV budget as an upper bound, quantization prerequisites, the restore-versus-recompute break-even, `cache_salt` security, speculative decoding for batch traffic), replaced fixed benchmark rates with `load.sweep`, split the Part 6 measurement into four cells, and added the Part 8 failure-mode table.
 
-## Proposed, pending the author's review
+## Accepted, not yet published
 
-Found while reconciling this repository against the upstream release tags on 1 December 2026. None has been applied to the articles. Details and sources are in [provenance.md](provenance.md#reconciliation-findings).
+Verified against the pinned release tags on 2 December 2026 and written in blog PR 16 (private repository). **The published articles do not carry these changes yet.** Each entry moves to "Applied to the articles", with the blog commit and the publication date, once the change is live. The proposals as first recorded are kept [below](#proposals-of-1-december-2026). What was checked, and how, is in [provenance.md](provenance.md#reconciliation-findings) and in [tests/kserve-v0.21.0](../tests/kserve-v0.21.0/README.md).
+
+| Status | Article and section | Correction | Verified against |
+| --- | --- | --- | --- |
+| Accepted; blog PR open; not yet published | Part 7, Step 3, connector callout | KServe passes at most one `--kv-transfer-config` per role. A flag you supply suppresses its own. Without one, `kvCacheOffloading` takes the place of the `NixlConnector` KServe would inject, separately for decode and prefill. The `MultiConnector` advice stands. Adds read-only checks of the flag and of the connector vLLM builds, and says that neither shows a transfer. | KServe v0.21.0 `config/llmisvcconfig/config-llm-decode-template.yaml` and `config-llm-prefill-template.yaml`, rendered with the Part 7 manifest; vLLM v0.26.0 and v0.34.0 `multi_connector.py`, `factory.py` |
+| Accepted, with a stronger conclusion; blog PR open; not yet published | Part 7, Step 3, apply-pd | Applying the P/D manifest over the running Part 6 service fails on the main Deployment's immutable selector, before the router is reconciled. Recreating only the workload leaves the single-profile router, because `preserveSchedulerConfig` keeps it. The article now uses a server-side dry run, then stop, apply, start, and a read-only check of the router's profiles. | KServe v0.21.0 `workload_single_node.go`, `controller.go`, `scheduler.go`; reproduced in KServe's envtest suite (API server, no nodes). Not run on a cluster. |
+| Accepted; blog PR open; not yet published | Part 5, Step 6 | The docs say 1,000 concurrent requests, the v0.7.1 code defaults to 2,000, scheduled over 5 seconds, with `timeout` as a limit. `chat-baseline.yml` now states `num_requests: 2000`, the value that was already in effect. | inference-perf v0.7.1 `inference_perf/config/loadgen/config.py`, `inference_perf/loadgen/load_generator.py`, `docs/loadgen.md`, `docs/cli_flags.md` |
+| Accepted, extended; blog PR open; not yet published | Part 8, Failure modes to test | The NetworkPolicy test needs Dataplane V2 or Calico enforcement, which the Part 5 cluster command does not enable. Adds a read-only check, a probe before, during and after, and cleanup. The policy closes only the NIXL ports: one that also closes port 8000 fails the prefill request and tests something else. | GKE network policy and Dataplane V2 documentation; GKE API v1 `Cluster`; KServe v0.21.0 `workload_single_node.go`; vLLM v0.26.0 and v0.34.0 `nixl/base_worker.py`, `envs.py`; llm-d-router v0.10.0 `connector_nixlv2.go` |
+| Accepted; blog PR open; not yet published | Part 5, Step 2 | Envoy Gateway's default `LoadBalancer` Service gives the gateway a billed load balancer with a public address, plain HTTP and no authentication. Cost, exposure, cleanup and a read-only check now come before the install command. | Envoy Gateway v1.8.1 `api/v1alpha1/shared_types.go`, `envoyproxy_helpers.go`; KServe v0.21.0 `hack/setup/infra`; Envoy AI Gateway v1.1.0 values; GKE LoadBalancer Service documentation |
+| **New; needs the author's review**; blog PR open; not yet published | Part 7, Step 3 (scaling) and the manifest; Part 8 summary row | The published `support-assistant-pd.yaml` is rejected by KServe v0.21.0's API server: the CRD rule on `horizontalPodAutoscalerConfig.name` fails with `no such key: name` when the block omits `name`, and an empty `name` breaks the controller's own update. The block is removed. The HPA's default 300-second scale-down window remains; llm-d's 300-second scale-up window cannot be set on v0.21.0. This replaces part of the 30 November entry above. | KServe v0.21.0 `llm_inference_service_types.go` line 637 and the v0.21.0 CRD chart; reproduced in envtest; the same rule is in v0.22.0-rc0. Kubernetes HPA documentation |
+
+Not covered by any of these: whether NIXL transfers work, whether the router honours the profiles, and whether a policy is enforced on a given cluster. Those need a cluster and are not claimed.
+
+### Proposals of 1 December 2026
+
+Found while reconciling this repository against the upstream release tags on 1 December 2026, and kept as they were recorded. Their dispositions are in the table above.
 
 | Article and section | Proposed correction | Evidence |
 | --- | --- | --- |
@@ -34,4 +49,4 @@ Found while reconciling this repository against the upstream release tags on 1 D
 
 ## Applied to this repository
 
-No corrections yet. The initial release is `v0.1.0`; see [CHANGELOG.md](../CHANGELOG.md).
+The initial release is `v0.1.0`. The artifact changes that follow the corrections above are listed under "Unreleased" in [CHANGELOG.md](../CHANGELOG.md). Until the blog change is live, two files here are ahead of the published articles: `benchmarks/configs/chat-baseline.yml` and `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml`.
