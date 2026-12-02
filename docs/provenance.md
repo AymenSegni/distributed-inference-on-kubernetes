@@ -2,7 +2,7 @@
 
 Where every artifact came from, what changed on the way, and what the reconciliation against upstream release tags found. Each file also carries its provenance in a header comment.
 
-Series revision: blog commit `848834a5bf3a842c0bdafd1e832c8b617b780085` (2 December 2026). All eleven "as published" files match it. Release v0.1.0 was extracted from blog commit `6807b4c1aa64bcced71316c5fad2194e5b67ac38` (30 November 2026). Two of the eleven have changed since then: `benchmarks/configs/chat-baseline.yml` and `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml`.
+Series revision: blog commit `848834a5bf3a842c0bdafd1e832c8b617b780085` (2 December 2026). All eleven "as published" files match it, and release v0.1.1 carries them. Release v0.1.0 was extracted from blog commit `6807b4c1aa64bcced71316c5fad2194e5b67ac38` (30 November 2026). Two of the eleven have changed since then: `benchmarks/configs/chat-baseline.yml` and `manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml`.
 
 Upstream files were fetched at the tags below on 1 December 2026, and again on 2 December for the corrections.
 

@@ -2,9 +2,9 @@
 
 Each release names the series revision it was extracted from, so every artifact can be traced to the article text it came from.
 
-## Unreleased
+## 0.1.1 (2 December 2026)
 
-Follows the corrections published on 2 December 2026 in blog commit `848834a5bf3a842c0bdafd1e832c8b617b780085`; see [docs/corrections.md](docs/corrections.md).
+Corrective release. It replaces the v0.1.0 Part 7 manifest, which KServe v0.21.0 rejects, and follows the corrections published on 2 December 2026 in blog commit `848834a5bf3a842c0bdafd1e832c8b617b780085`. The files marked "as published" match that commit. The pinned versions are the same as in 0.1.0. See [docs/corrections.md](docs/corrections.md).
 
 - `support-assistant-pd.yaml`: removed `keda.advanced.horizontalPodAutoscalerConfig`, which KServe v0.21.0's CRD rule rejects. The v0.1.0 file is not admitted by a v0.21.0 API server.
 - `chat-baseline.yml`, `chat-many-prefixes.yml`: now state `num_requests: 2000`. The load does not change.
@@ -13,8 +13,9 @@ Follows the corrections published on 2 December 2026 in blog commit `848834a5bf3
 - Failure modes: the NetworkPolicy exercise checks enforcement first and closes only the NIXL ports.
 - `check_static_content.py`: now requires one `--kv-transfer-config` per P/D role, no HPA behavior block and a stated sweep size. A new known-gap fixture covers the CRD's CEL rule (a validation rule written in the CRD).
 - `tests/kserve-v0.21.0`: render and envtest checks for the Part 6 and 7 manifests. A maintainer runs them; CI does not.
+- README: the series link opens the series page instead of Part 1.
 
-Nothing here is runtime-validated.
+Nothing in this release is runtime-validated. See [docs/validation-status.md](docs/validation-status.md).
 
 ## 0.1.0 (1 December 2026)
 
