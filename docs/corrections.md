@@ -51,4 +51,4 @@ Found while reconciling this repository against the upstream release tags on 1 D
 
 ## Applied to this repository
 
-The initial release is `v0.1.0`. The files changed for the corrections above are listed under "Unreleased" in [CHANGELOG.md](../CHANGELOG.md). They match the articles as published in blog commit `848834a`.
+The initial release is `v0.1.0`. The files changed for the corrections above are in `v0.1.1` and listed in [CHANGELOG.md](../CHANGELOG.md). They match the articles as published in blog commit `848834a`.
