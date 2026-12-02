@@ -1,6 +1,6 @@
 # Distributed AI Inference on Kubernetes: companion repository
 
-This repository holds the artifacts from the eight-part series [Distributed AI Inference on Kubernetes](https://aymensegni.com/posts/distributed-inference-01-mental-model): the design sheet, the manifests from the build half (Parts 5 to 7), the inference-perf benchmark configurations, the runbook and failure modes from Part 8, and the OpenRL quickstart.
+This repository holds the artifacts from the eight-part series [Distributed AI Inference on Kubernetes](https://aymensegni.com/series/distributed-inference/): the design sheet, the manifests from the build half (Parts 5 to 7), the inference-perf benchmark configurations, the runbook and failure modes from Part 8, and the OpenRL quickstart.
 
 The series builds one service, an internal support assistant, from a single `LLMInferenceService` on one H100 to a fleet with cache-aware routing, a CPU tier under the KV cache, separate prefill and decode roles, and KEDA scaling on vLLM metrics. Each article explains why a change is made. This repository gives you the files, where each one came from, and what has and has not been checked.
 
