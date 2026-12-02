@@ -1,9 +1,10 @@
 # Part 5, Step 6: measure the baseline (chat-baseline.yml)
 # https://aymensegni.com/posts/distributed-inference-05-platform-baseline#step-6-measure-the-baseline
 #
-# Form: as published in the article, unchanged.
+# Form: as published in the article, unchanged (from the corrections in
+# docs/corrections.md; see docs/provenance.md for the series revision).
 # Keys from inference-perf v0.7.1 docs/config.md (load sweep block with its
-# example values) and docs/loadgen.md. Data values are the support assistant's
+# example values), docs/loadgen.md and docs/cli_flags.md (num_requests). Data values are the support assistant's
 # chat profile from Part 1. The goodput targets are examples: replace them with
 # your SLOs. Run: inference-perf --config_file chat-baseline.yml
 # base_url assumes the port-forward from Part 5, Step 4.
@@ -13,7 +14,8 @@ load:
   interval: 15
   sweep:                          # find the saturation point, then generate stages
     type: linear                  # 1 req/s up to saturation
-    timeout: 60                   # seconds of load used to find saturation
+    num_requests: 2000            # size of the saturation burst (v0.7.1 code default)
+    timeout: 60                   # time limit for that burst, in seconds
     num_stages: 5
     stage_duration: 180
     saturation_percentile: 95
