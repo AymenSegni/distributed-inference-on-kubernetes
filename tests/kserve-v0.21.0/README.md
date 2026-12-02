@@ -1,11 +1,11 @@
 # KServe v0.21.0 render and envtest checks
 
-Two Go tests that run the series' manifests through KServe v0.21.0's own code. They are maintainer checks, not part of CI: they need a KServe checkout, its Go modules, and the envtest binaries (a local `kube-apiserver` and `etcd`). No cluster, no nodes, no pods and no GPU are involved, so nothing here is runtime validation.
+Two Go tests that run the series' manifests through KServe v0.21.0's own code. A maintainer runs them; CI does not. They need a KServe checkout, its Go modules, and the envtest binaries (a local `kube-apiserver` and `etcd`). They use no cluster, no nodes, no pods and no GPU, so nothing here is runtime validation.
 
 | File | What it checks |
 | --- | --- |
-| [series_render_test.go](series_render_test.go) | KServe's decode and prefill presets, rendered with the Part 7 manifest and seven variations. Runs the rendered launch script with stub `vllm` and `python3` commands and checks the `--kv-transfer-config` arguments vLLM would receive. |
-| [series_transition_int_test.go](series_transition_int_test.go) | Admission of the Part 7 manifest, with and without an HPA behavior block, and what KServe's controller does when Part 7 replaces the Part 6 service: in place, after deleting only the main Deployment, and with stop, apply, start. |
+| [series_render_test.go](series_render_test.go) | Renders KServe's decode and prefill presets with the Part 7 manifest and seven variations. Runs the rendered launch script with stub `vllm` and `python3` commands and checks the `--kv-transfer-config` arguments vLLM would receive. |
+| [series_transition_int_test.go](series_transition_int_test.go) | Checks whether the API server admits the Part 7 manifest, with and without an HPA behavior block. Then checks what KServe's controller does when Part 7 replaces the Part 6 service: in place, after deleting only the main Deployment, and with stop, apply, start. |
 
 ## Run them
 

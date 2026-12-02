@@ -56,7 +56,7 @@ Count client errors during the gap. The article reports that the sidecar code re
 
 ### Loading KV cache fails
 
-Prerequisite: the Part 7 service, on an isolated lab cluster, with NIXL over TCP on the pod network. The exercise blocks the NIXL ports of the prefill pods with a NetworkPolicy. A NetworkPolicy filters TCP, UDP and SCTP on the pod network; do not expect it to stop a transfer over a separate RDMA fabric.
+Prerequisite: the Part 7 service, on an isolated lab cluster, with NIXL over TCP on the pod network. The exercise blocks the NIXL ports of the prefill pods with a NetworkPolicy. A NetworkPolicy filters TCP, UDP and SCTP on the pod network. Do not expect it to stop a transfer over a separate RDMA fabric.
 
 **Check enforcement first.** The API server accepts a NetworkPolicy whether or not anything enforces it, so an accepted object proves nothing. On GKE, [enforcement](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/network-policy) comes from Dataplane V2, or from the Calico add-on enabled for both the control plane and the nodes. The Part 5 cluster command asks for neither. Read-only:
 
@@ -67,9 +67,15 @@ gcloud container clusters describe CLUSTER_NAME --location CONTROL_PLANE_LOCATIO
   --format="yaml(networkConfig.datapathProvider,networkPolicy,addonsConfig.networkPolicyConfig)"
 ```
 
-`datapathProvider: ADVANCED_DATAPATH` is Dataplane V2. Otherwise look for `networkPolicy.enabled: true`; the add-on setting alone does not cover the nodes. With neither, do not run this exercise: the policy would do nothing and the result would look like resilience. Create a separate lab cluster with `--enable-dataplane-v2` (it cannot be added later), or accept that enabling Calico recreates the nodes.
+Read the result like this:
 
-**The policy.** Port 8000 stays open, because the decode pod's sidecar sends the prefill request there. A policy that blocks everything fails that request first, which is the previous exercise and never reaches `kv_load_failure_policy`. Save this as `block-nixl.yaml`. It has not been applied to a cluster. The labels are the ones KServe v0.21.0's controller generates (checked in envtest), port 8000 is the prefill preset's, and NIXL's handshake port is vLLM's default 5600:
+- `datapathProvider: ADVANCED_DATAPATH` is Dataplane V2.
+- Otherwise, look for `networkPolicy.enabled: true`. The add-on setting alone does not cover the nodes.
+- With neither, do not run this exercise. The policy would do nothing, and the result would look like resilience. Create a separate lab cluster with `--enable-dataplane-v2` (it cannot be added later), or accept that enabling Calico recreates the nodes.
+
+**The policy.** It blocks NIXL and leaves port 8000 open, because the decode pod's sidecar sends the prefill request there. A policy that blocks everything fails that request first. That is the previous exercise, and it never reaches `kv_load_failure_policy`.
+
+Save this as `block-nixl.yaml`. It has not been applied to a cluster. The labels are the ones KServe v0.21.0's controller generates (checked in envtest). Port 8000 is the prefill preset's, and NIXL's handshake port is vLLM's default 5600:
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -89,7 +95,7 @@ spec:
           port: 8000            # prefill requests and metrics still get in
 ```
 
-**The probe.** Opens and closes one TCP connection per port, from a decode pod to a prefill pod. Run it before the policy, while it is applied, and after you delete it:
+**The probe.** It opens and closes one TCP connection per port, from a decode pod to a prefill pod. Run it before the policy, while it is applied, and after you delete it:
 
 ```bash
 PREFILL_IP=$(kubectl get pods -n support -l app.kubernetes.io/name=support-assistant,llm-d.ai/role=prefill \
@@ -112,7 +118,7 @@ done
 | Policy applied (allow a minute) | open | blocked | Not enforced: stop, the result would mean nothing |
 | Policy deleted | open | open | Not recovered: do not start another exercise |
 
-Apply the policy, probe, then delete one decode pod. vLLM keeps the NIXL handshakes a pod has already completed (`_ensure_handshake` in `nixl/base_worker.py`), so only a new pod has to make one through the block. The replacement takes minutes to load the model:
+**The test.** Apply the policy, probe, then delete one decode pod. vLLM keeps the NIXL handshakes a pod has already completed (`_ensure_handshake` in `nixl/base_worker.py`), so only a new pod has to make one through the block. The replacement takes minutes to load the model:
 
 ```bash
 kubectl apply -f block-nixl.yaml
@@ -121,7 +127,9 @@ DECODE_POD=$(kubectl get pods -n support -l app.kubernetes.io/name=support-assis
 kubectl delete -n support "$DECODE_POD"
 ```
 
-Send documents and read `vllm:nixl_num_failed_transfers` on the new decode pod. In vLLM v0.26.0 and v0.34.0 a failed handshake counts there. If it does not move, no KV load failed, whatever the error rate says. To compare the two policies, change `"kv_load_failure_policy":"fail"` to `"recompute"` in the decode role's `--kv-transfer-config` in [support-assistant-pd.yaml](../manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml), apply it, and repeat.
+Send documents and read `vllm:nixl_num_failed_transfers` on the new decode pod. In vLLM v0.26.0 and v0.34.0 a failed handshake counts there. If it does not move, no KV load failed, whatever the error rate says.
+
+To compare the two policies, change `"kv_load_failure_policy":"fail"` to `"recompute"` in the decode role's `--kv-transfer-config` in [support-assistant-pd.yaml](../manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml), apply it, and repeat.
 
 **Clean up and confirm recovery.** Delete the policy, probe until both ports are open, and wait for a document to complete:
 

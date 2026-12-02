@@ -1,12 +1,13 @@
 # Part 5, Step 6: measure the baseline (chat-baseline.yml)
 # https://aymensegni.com/posts/distributed-inference-05-platform-baseline#step-6-measure-the-baseline
 #
-# Form: as published in the article, unchanged (from the corrections in
-# docs/corrections.md; see docs/provenance.md for the series revision).
+# Form: as published in the article, unchanged. This is the article with the
+# corrections in docs/corrections.md. docs/provenance.md names the series revision.
 # Keys from inference-perf v0.7.1 docs/config.md (load sweep block with its
-# example values), docs/loadgen.md and docs/cli_flags.md (num_requests). Data values are the support assistant's
-# chat profile from Part 1. The goodput targets are examples: replace them with
-# your SLOs. Run: inference-perf --config_file chat-baseline.yml
+# example values), docs/loadgen.md and docs/cli_flags.md (num_requests).
+# Data values are the support assistant's chat profile from Part 1. The goodput
+# targets are examples: replace them with your SLOs.
+# Run: inference-perf --config_file chat-baseline.yml
 # base_url assumes the port-forward from Part 5, Step 4.
 # Status and validation evidence: docs/validation-status.md
 load:

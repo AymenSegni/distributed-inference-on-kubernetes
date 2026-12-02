@@ -1,6 +1,8 @@
 # Validation status
 
-What has been checked for each artifact, by which tool, against which version, and what has not been checked. Nothing in this repository has run on a Kubernetes cluster or a GPU, so no artifact is runtime-validated. Two manifests have been run through KServe v0.21.0's admission and controller in envtest, which is an API server without nodes; that is marked where it applies and is not runtime validation. A passing CI run means the files are well formed for the pinned versions. It does not mean they serve a request.
+What has been checked for each artifact, by which tool, against which version, and what has not been checked. Nothing in this repository has run on a Kubernetes cluster or a GPU, so no artifact is runtime-validated. A passing CI run means the files are well formed for the pinned versions. It does not mean they serve a request.
+
+Two manifests have been run through KServe v0.21.0's admission and controller in envtest, which is an API server without nodes. That is marked where it applies, and it is not runtime validation.
 
 ## Statuses
 
@@ -39,7 +41,7 @@ What has been checked for each artifact, by which tool, against which version, a
 | `operations/runbook.md` | Derived | Documentation-derived | markdownlint, links | Not exercised |
 | `operations/failure-modes.md`, documented behaviour table | Derived | Documentation-derived | markdownlint, links | Not exercised |
 | `operations/failure-modes.md`, exercise steps and the `block-nixl` NetworkPolicy | Composed | Experimental / untested | `bash -n`, shellcheck; the policy's labels compared with the Deployments KServe's controller generates in envtest | Never run; no policy has been applied; enforcement is a property of your cluster |
-| `tests/kserve-v0.21.0/*_test.go` | Composed | Run on 2 December 2026, see its README | KServe v0.21.0's test suite, envtest Kubernetes 1.36.2 | Not in CI; proves what KServe's code does with these files, not that they serve |
+| `tests/kserve-v0.21.0/*_test.go` | Composed | Run on 2 December 2026, see its README | KServe v0.21.0's test suite, envtest Kubernetes 1.36.2 | Not in CI. Shows what KServe's code does with these files, not that they serve |
 | `post-training/README.md`, OpenRL quickstart | Derived | Documentation-derived | `bash -n`, shellcheck; the v0.0.9 bundle's checksum checked against the release's `checksums.sha256` | Never run; needs a DRA-enabled cluster |
 | `post-training/adapter-handoff-design.md` | Derived | Experimental / untested | markdownlint, links | A design; step 3 has no documented procedure |
 
@@ -81,7 +83,7 @@ Each download is checked against a SHA-256 recorded in `scripts/fetch-schemas.sh
 
 ## Missing validations
 
-- **CEL rules and webhooks, in CI.** kubeconform does not evaluate `x-kubernetes-validations`, and CI runs no KServe controller or webhook. The Part 6 cell D and Part 7 manifests were admitted by KServe v0.21.0's CRDs and webhooks in envtest on 2 December 2026; the other manifests were not. That run found that the v0.1.0 Part 7 manifest is rejected, which CI had passed: the known-gap fixture `llmisvc-hpa-behavior-cel.yaml` keeps that gap visible.
+- **CEL rules and webhooks, in CI.** kubeconform does not evaluate `x-kubernetes-validations`, and CI runs no KServe controller or webhook. The Part 6 cell D and Part 7 manifests were admitted by KServe v0.21.0's CRDs and webhooks in envtest on 2 December 2026; the other manifests were not. That run found that the API server rejects the v0.1.0 Part 7 manifest, although CI had passed it. The known-gap fixture `llmisvc-hpa-behavior-cel.yaml` keeps that gap visible.
 - **Endpoint Picker configurations.** llm-d publishes no schema for `EndpointPickerConfig`, so the inline policy in the scheduler variant and the experimental router v1.0.0 file are only parsed.
 - **Inference Extension.** No file here defines an `InferencePool`; KServe creates it. No Inference Extension schema is used.
 - **KEDA.** No file here defines a `ScaledObject`; KServe creates them. KEDA fields are checked only where KServe's CRD embeds their schema (`advanced`, `fallback`), and no manifest here sets either. Trigger `metadata` is a free-form string map; its PromQL is parsed by promtool, nothing else.

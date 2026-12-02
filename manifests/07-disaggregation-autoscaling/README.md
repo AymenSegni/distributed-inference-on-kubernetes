@@ -43,7 +43,11 @@ gcloud container clusters update CLUSTER_NAME \
 
 ### Stop the Part 6 service first
 
-Applying this manifest over the running Part 6 service does not work on KServe v0.21.0. `spec.prefill` changes the main Deployment's `llm-d.ai/role` label from `both` to `decode`, KServe puts that label in `spec.selector`, and a Deployment's selector is immutable. The controller reconciles workloads before the router, so nothing after the main Deployment changes. Reproduced in KServe's envtest suite (a kube-apiserver and etcd, no nodes) with the Part 6 and Part 7 manifests from this repository; [tests/kserve-v0.21.0](../../tests/kserve-v0.21.0/README.md) has the test and its output. It has not been run on a cluster.
+Applying this manifest over the running Part 6 service does not work on KServe v0.21.0. Stop the service, apply the manifest, then start it again. **The service is offline from the stop until the new pods have loaded the model.** Outside a lab, treat it as an outage and get it approved.
+
+The update in place fails because of one label. `spec.prefill` changes the main Deployment's `llm-d.ai/role` label from `both` to `decode`. KServe puts that label in `spec.selector`, and a Deployment's selector cannot change after it is created. The controller reconciles workloads before the router, so nothing after the main Deployment changes.
+
+This was reproduced in KServe's envtest suite (a kube-apiserver and etcd, no nodes) with the Part 6 and Part 7 manifests from this repository. [tests/kserve-v0.21.0](../../tests/kserve-v0.21.0/README.md) has the test and its output. It has not been run on a cluster.
 
 | Step in envtest | Main Deployment | Prefill Deployment | Router profile |
 | --- | --- | --- | --- |
@@ -54,9 +58,9 @@ Applying this manifest over the running Part 6 service does not work on KServe v
 | That, then an inline P/D router configuration | role `decode` | Created | `prefill` and `decode`, `disagg-profile-handler` |
 | Instead: stop, apply, start | role `decode` | Created | `prefill` and `decode`, `disagg-profile-handler` |
 
-The row in bold is `preserveSchedulerConfig` in [scheduler.go](https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/scheduler.go): for routers older than 0.11.0 and without an inline configuration, the controller keeps the `--config-text` already on the scheduler Deployment, and generates the P/D one only when there is none.
+The row with **Still** comes from `preserveSchedulerConfig` in [scheduler.go](https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/scheduler.go). For routers older than 0.11.0 and without an inline configuration, the controller keeps the `--config-text` already on the scheduler Deployment. It generates the P/D one only when there is none.
 
-The stop annotation makes KServe delete the Deployments, the InferencePool, the Services and the HTTPRoute. **The service is offline from the stop until the new pods have loaded the model.** Outside a lab, treat it as an outage and get it approved. Run the server-side dry run first, so that a rejected manifest does not become an outage; it validates against the CRD and the webhooks and stores nothing:
+Run the server-side dry run first, so that a rejected manifest does not become an outage. It validates against the CRD and the webhooks and stores nothing. The stop annotation then makes KServe delete the Deployments, the InferencePool, the Services and the HTTPRoute:
 
 ```bash
 kubectl apply --dry-run=server -f manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml
@@ -97,11 +101,18 @@ Expected, from the Deployment the controller generated in envtest:
 - name: decode
 ```
 
-Compare plugins and profile names rather than the whole text: KServe re-serializes the configuration and adds a `metrics-data-source` plugin. If you see `single-profile-handler`, the pool still selects both roles, so a request can go to a prefill pod and nothing is disaggregated. Do not edit the Deployment; the controller owns it. Either stop and start the service, or set the P/D configuration in `spec.router.scheduler.config.inline`, which has priority over the preserved one. Its text is in [scheduler.go](https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/scheduler.go), `schedulerConfigText`, P/D branch. The Deployment's strategy is `Recreate`, so the picker is away during the rollout, and `failureMode: FailOpen` keeps requests flowing to the pool without cache-aware placement.
+Compare plugins and profile names rather than the whole text. KServe rewrites the configuration text and adds a `metrics-data-source` plugin.
+
+If you see `single-profile-handler`, the pool still selects both roles, so a request can go to a prefill pod and nothing is disaggregated. Do not edit the Deployment; the controller owns it. Use one of these instead:
+
+- Stop and start the service.
+- Set the P/D configuration in `spec.router.scheduler.config.inline`, which has priority over the preserved one. Its text is in [scheduler.go](https://github.com/kserve/kserve/blob/v0.21.0/pkg/controller/v1alpha2/llmisvc/scheduler.go), `schedulerConfigText`, P/D branch.
+
+The Deployment's strategy is `Recreate`, so the picker is away during the rollout. `failureMode: FailOpen` keeps requests flowing to the pool, without cache-aware placement.
 
 ### Check which connector each role got
 
-Read-only. The pod's command holds KServe's whole launch script, so read your flag from the environment and the result from the logs:
+Read-only. Read your flag from the environment and the result from the logs. The pod's command cannot tell you, because it holds KServe's whole launch script:
 
 ```bash
 kubectl get deployment support-assistant-kserve support-assistant-kserve-prefill -n support \
@@ -111,13 +122,26 @@ kubectl logs -n support deployment/support-assistant-kserve -c main | grep -E '\
 kubectl logs -n support deployment/support-assistant-kserve-prefill -c main | grep -E '\[kv-transfer\]|Creating v1 connector'
 ```
 
-Decode should log `Creating v1 connector with name: MultiConnector`, prefill the same line with `NixlConnector` (vLLM `kv_connector/factory.py`, the same at v0.26.0 and v0.34.0). A `[kv-transfer]` line means the preset's script did not find your flag. This shows which connector vLLM built. It does not show that a transfer works: for that, watch `vllm:nixl_bytes_transferred` and `vllm:nixl_num_failed_transfers` while a document is served. Nobody has run that with these manifests.
+Decode should log `Creating v1 connector with name: MultiConnector`, and prefill the same line with `NixlConnector` (vLLM `kv_connector/factory.py`, the same at v0.26.0 and v0.34.0). A `[kv-transfer]` line means the preset's script did not find your flag.
+
+This shows which connector vLLM built. It does not show that a transfer works. For that, watch `vllm:nixl_bytes_transferred` and `vllm:nixl_num_failed_transfers` while a document is served. Nobody has run that with these manifests.
 
 ## kvCacheOffloading with NIXL, and the scale-down damping
 
-**`kvCacheOffloading` and NIXL.** The manifest does not set `kvCacheOffloading`. It passes one `--kv-transfer-config` per role: on decode a `MultiConnector` that lists `NixlConnector` and `OffloadingConnector`, as KServe's [large P/D sample](https://github.com/kserve/kserve/blob/v0.21.0/docs/samples/llmisvc/agentic-tool-calling/nemotron-3-ultra-pd.yaml) does, on prefill `NixlConnector`. KServe v0.21.0's presets choose per role, in this order: a flag in `VLLM_ADDITIONAL_ARGS` or the container's args; the `OffloadingConnector` built from that role's `kvCacheOffloading` (`spec.kvCacheOffloading` for decode, `spec.prefill.kvCacheOffloading` for prefill) on vLLM 0.22.0 or later; `NixlConnector` if Python can import `nixl`; nothing. [tests/kserve-v0.21.0](../../tests/kserve-v0.21.0/README.md) renders the presets with this manifest and seven variations and prints the flags vLLM would receive: exactly one per role as published. See [docs/provenance.md](../../docs/provenance.md#part-7-kv-transfer-flags).
+**`kvCacheOffloading` and NIXL.** The manifest does not set `kvCacheOffloading`. It passes one `--kv-transfer-config` per role. Decode gets a `MultiConnector` that lists `NixlConnector` and `OffloadingConnector`, as KServe's [large P/D sample](https://github.com/kserve/kserve/blob/v0.21.0/docs/samples/llmisvc/agentic-tool-calling/nemotron-3-ultra-pd.yaml) does. Prefill gets `NixlConnector`.
 
-**Scale-down damping.** KEDA's `cooldownPeriod` applies only when scaling to zero, and neither role scales to zero. The HPA's default scale-down stabilization window, 300 seconds, does the damping, and the manifest keeps it by setting no `behavior`. llm-d's recipe also sets a 300-second scale-up window; KServe v0.21.0 cannot take it. Its CRD rule for `keda.advanced.horizontalPodAutoscalerConfig` evaluates `size(...name) == 0` without `has(...)`, so a block without `name` is rejected, and an empty `name` is dropped by the controller's own update, which is then rejected. See [docs/provenance.md](../../docs/provenance.md#part-7-the-hpa-behavior-block).
+KServe v0.21.0's presets choose per role, in this order:
+
+1. A flag in `VLLM_ADDITIONAL_ARGS` or the container's args.
+2. The `OffloadingConnector` built from that role's `kvCacheOffloading`, on vLLM 0.22.0 or later. Decode reads `spec.kvCacheOffloading`, prefill reads `spec.prefill.kvCacheOffloading`.
+3. `NixlConnector`, if Python can import `nixl`.
+4. Nothing.
+
+[tests/kserve-v0.21.0](../../tests/kserve-v0.21.0/README.md) renders the presets with this manifest and seven variations and prints the flags vLLM would receive: exactly one per role as published. See [docs/provenance.md](../../docs/provenance.md#part-7-kv-transfer-flags).
+
+**Scale-down damping.** The HPA's default scale-down stabilization window, 300 seconds, does the damping. The manifest keeps it by setting no `behavior`. KEDA's `cooldownPeriod` does not help, because it applies only when scaling to zero, and neither role scales to zero.
+
+llm-d's recipe also sets a 300-second scale-up window. KServe v0.21.0 cannot take it. Its CRD rule for `keda.advanced.horizontalPodAutoscalerConfig` evaluates `size(...name) == 0` without `has(...)`, so a block without `name` is rejected. An empty `name` is dropped by the controller's own update, which is then rejected. See [docs/provenance.md](../../docs/provenance.md#part-7-the-hpa-behavior-block).
 
 ## Priorities
 
