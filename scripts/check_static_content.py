@@ -8,6 +8,12 @@
    inside VLLM_ADDITIONAL_ARGS in manifests/ must be valid JSON, and every
    MultiConnector must list its connectors.
 3. Every JSON file in the repository parses.
+4. Two KServe v0.21.0 behaviours the CRD schema cannot express, for every
+   LLMInferenceService in manifests/: a P/D role carries exactly one
+   --kv-transfer-config and no kvCacheOffloading (which would replace NIXL),
+   and no keda block sets horizontalPodAutoscalerConfig (the CRD's CEL rule
+   rejects it).
+5. Every load sweep in benchmarks/configs/ states num_requests.
 
 Usage: python3 scripts/check_static_content.py
 """
@@ -87,6 +93,47 @@ def check_embedded_json() -> List[str]:
     return problems
 
 
+def check_kserve_rules() -> List[str]:
+    problems, roles = [], 0
+    for path in sorted(glob.glob(os.path.join(ROOT, "manifests", "**", "*.yaml"), recursive=True)):
+        rel = os.path.relpath(path, ROOT)
+        with open(path, encoding="utf-8") as handle:
+            documents = [d for d in yaml.safe_load_all(handle) if d and d.get("kind") == "LLMInferenceService"]
+        for document in documents:
+            spec = document["spec"]
+            prefill = spec.get("prefill")
+            for role, workload in (("decode", spec), ("prefill", prefill)):
+                if workload is None:
+                    continue
+                advanced = workload.get("scaling", {}).get("keda", {}).get("advanced", {})
+                if "horizontalPodAutoscalerConfig" in advanced:
+                    problems.append(f"{rel}: {role} sets keda.advanced.horizontalPodAutoscalerConfig, which KServe v0.21.0 rejects")
+                if prefill is None:
+                    continue
+                roles += 1
+                args: List[str] = []
+                walk(workload.get("template", {}), args)
+                flags = sum(len(KV_FLAG.findall(value)) for value in args)
+                if flags != 1:
+                    problems.append(f"{rel}: {role} has {flags} --kv-transfer-config flags, expected exactly 1")
+                if "kvCacheOffloading" in workload:
+                    problems.append(f"{rel}: {role} sets kvCacheOffloading, which replaces NIXL on a P/D role")
+    print(f"P/D roles checked for exactly one --kv-transfer-config: {roles}")
+    if roles == 0:
+        problems.append("no P/D role found, so the connector check proves nothing")
+    return problems
+
+
+def check_sweeps() -> List[str]:
+    problems = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "benchmarks", "configs", "*.yml"))):
+        with open(path, encoding="utf-8") as handle:
+            sweep = (yaml.safe_load(handle).get("load") or {}).get("sweep")
+        if sweep is not None and "num_requests" not in sweep:
+            problems.append(f"{os.path.relpath(path, ROOT)}: load.sweep does not state num_requests")
+    return problems
+
+
 def check_json_files() -> List[str]:
     problems = []
     for path in sorted(glob.glob(os.path.join(ROOT, "**", "*.json"), recursive=True)):
@@ -101,7 +148,7 @@ def check_json_files() -> List[str]:
 
 
 def main() -> int:
-    problems = check_templates() + check_embedded_json() + check_json_files()
+    problems = check_templates() + check_embedded_json() + check_kserve_rules() + check_sweeps() + check_json_files()
     for problem in problems:
         print(problem)
     print(f"static content checks: {len(problems)} problems")

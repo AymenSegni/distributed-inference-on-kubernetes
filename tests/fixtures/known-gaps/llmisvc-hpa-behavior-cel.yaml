@@ -1,0 +1,30 @@
+# Known gap: ACCEPTED by schema validation, rejected by the API server. KServe v0.21.0's
+# CRD rule on horizontalPodAutoscalerConfig.name uses size() without has(), so a block
+# without name fails with "no such key: name". kubeconform does not evaluate CEL rules.
+# scripts/check_static_content.py rejects the block in manifests/, and
+# tests/kserve-v0.21.0 reproduces the rejection in envtest.
+# scripts/validate.sh asserts this still passes kubeconform, so the gap stays documented.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: known-gap
+  namespace: support
+spec:
+  model:
+    uri: hf://Qwen/Qwen3.6-27B-FP8
+    name: support-assistant
+  scaling:
+    minReplicas: 1
+    maxReplicas: 2
+    keda:
+      advanced:
+        horizontalPodAutoscalerConfig:
+          behavior:
+            scaleDown:
+              stabilizationWindowSeconds: 300
+      triggers:
+        - type: prometheus
+          metadata:
+            serverAddress: http://prometheus-operated.monitoring.svc:9090
+            query: sum(vllm:num_requests_running)
+            threshold: "1"
