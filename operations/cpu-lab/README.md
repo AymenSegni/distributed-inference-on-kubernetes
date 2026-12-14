@@ -51,8 +51,10 @@ A container runtime with about 10 CPUs and 24 GB for the VM, kind, kubectl, curl
 | --- | --- | --- |
 | 14 December 2026 | Bootstrap and `verify-ready.sh` on Rancher Desktop (moby, 10 CPUs, 24 GB), kind v0.30.0 | All five readiness checks passed, including kindnet enforcing a deny policy |
 | 14 December 2026 | `picker-unavailable` on composition B1's CPU tier | Verdict FAIL with verified cleanup and recovery; evidence in [docs/operate-closure/evidence/20261214T230157Z-e07cd2](../../docs/operate-closure/evidence/20261214T230157Z-e07cd2/) |
+| 14 December 2026 | `cleanup.sh`, then `bootstrap.sh`, `port-forward.sh` and `verify-ready.sh` with no manual step | Cleanup verified; bootstrap took 5 minutes with images already cached; all five readiness checks passed |
+| 14 December 2026 | `picker-unavailable` again, on that rebuilt cluster | Verdict FAIL (A2, A4) with verified cleanup; recovery 98.1 s; evidence in [docs/operate-closure/evidence/20261214T231926Z-17fd28](../../docs/operate-closure/evidence/20261214T231926Z-17fd28/) |
 
-That first run's cluster was finished by hand after the installer stopped; `bootstrap.sh` now encodes those steps. The clean scripted rebuilds are recorded in docs/operate-closure/completion-report.md.
+The first run's cluster was finished by hand after the installer stopped; `bootstrap.sh` now encodes those steps, and the rebuild above used the scripts alone. Each exercise run took just over 5 minutes.
 
 ## Cleanup
 

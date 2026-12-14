@@ -108,7 +108,7 @@ What it needs:
 - inotify limits raised inside the runtime's VM to `fs.inotify.max_user_instances=512` and `fs.inotify.max_user_watches=524288`; with the defaults, the cluster's pods failed to start;
 - network access to download the KServe installer and images; the installer and the Inference Extension bundle are checked against pinned SHA-256 values.
 
-Status: the full sequence below ran end to end on kind v0.30.0 on a local machine on 14 December 2026, and a clean scripted rebuild is being confirmed. Treat the lab as integration tooling for the `cpu-simulator` and `cpu-gateway` subtypes only.
+Status: the full sequence below ran end to end on kind v0.30.0 on a local machine on 14 December 2026, and again the same day on a cluster rebuilt from the scripts alone. Treat the lab as integration tooling for the `cpu-simulator` and `cpu-gateway` subtypes only.
 
 ```bash
 operations/cpu-lab/bootstrap.sh          # creates kind-di-operate-cpu; refuses to reuse a cluster
