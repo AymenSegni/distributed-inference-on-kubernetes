@@ -29,7 +29,14 @@ from typing import Any, Iterable
 
 from .clock import iso
 
-SENSITIVE_KEY = re.compile(r"(token|secret|password|passwd|authorization|api[-_]?key|credential|cookie|private[-_]?key)", re.I)
+# A key is sensitive when it names a credential. "token" only counts as a whole
+# name or with a credential prefix or a file/path suffix, so "max_tokens" or
+# "prompt_tokens" (counts, not credentials) stay readable.
+SENSITIVE_KEY = re.compile(
+    r"(secret|password|passwd|authorization|api[-_]?key|credential|cookie|private[-_]?key"
+    r"|^((access|auth|bearer|refresh|id|session|api)[-_]?)?tokens?([-_](file|path))?$)",
+    re.I,
+)
 RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{5,79}$")
 PATH_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 

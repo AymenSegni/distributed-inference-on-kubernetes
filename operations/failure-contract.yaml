@@ -4,9 +4,11 @@
 #   Form: composed. Part 10's failure matrix and dependency map, Part 8's
 #     failure table, Part 11's test matrix, the mission specification (6.1, 8.1,
 #     8.2) and upstream source read at the tags cited per statement.
-#   Validation status: static-validated only (schemas/failure-contract.schema.json
-#     and the cross-reference checks in operations/failure-runner). No row has
-#     been observed on a cluster: every observed_behavior is not-observed.
+#   Validation status: static-validated (schemas/failure-contract.schema.json
+#     and the cross-reference checks in operations/failure-runner). One row has
+#     been observed on a cluster: picker-unavailable, CPU tier, run
+#     20261214T230157Z-e07cd2 (integration-validated, cpu-gateway; verdict FAIL).
+#     Every other observed_behavior is not-observed.
 #
 # How to read it
 #   policy_target      what this series wants (a decision, not a fact)
@@ -19,7 +21,7 @@
 #                      implemented with a reason. A required exercise without an
 #                      adapter yields NOT_RUN and holds the gate.
 schema_version: 1
-contract_version: "1.0.0"
+contract_version: "1.1.0"
 provenance:
   form: composed
   sources:
@@ -27,7 +29,7 @@ provenance:
     - "Part 11, Failure injection as executable tests: test matrix and exercises"
     - "Part 8, Failure modes to test (operations/failure-modes.md)"
     - "Mission specification DI-OPERATE-01, sections 6.1, 7, 8.1 and 8.2"
-  validation_status: "static-validated (schema and cross-reference checks); not integration-validated"
+  validation_status: "static-validated (schema and cross-reference checks); picker-unavailable observed once on the CPU tier"
   retrieved: "2026-12-14"
   notes:
     - "Upstream statements re-read for this contract on 2026-12-14 name their tag and path. Statements carried over from the articles without re-reading say so in their source note."
@@ -285,7 +287,31 @@ exercises:
       - id: E2
         statement: "The status code clients receive is not settled by the source; the run records it."
         basis: unverified
-    observed_behavior: {status: not-observed, evidence: []}
+    observed_behavior:
+      status: observed-partly-consistent
+      evidence:
+        - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/
+      note: >-
+        One CPU-tier run on 14 December 2026 (kind, llm-d-inference-sim v1.1.0,
+        router v0.10.0, Envoy AI Gateway v1.1.0). E1 (fail-closed) holds once
+        the picker process is gone. For the first 30 s after the scale to zero
+        the terminating picker kept serving, which the contract did not
+        anticipate (D-picker-drain-window). The GPU tier is unobserved.
+      runs:
+        - run_id: 20261214T230157Z-e07cd2
+          composition: B1
+          tier: cpu
+          validation_scope: integration-validated
+          integration_subtype: cpu-gateway
+          verdict: FAIL
+          assertions: {A1: PASS, A2: FAIL, A3: FAIL, A4: FAIL, A5: PASS, A6: PASS, A7: PASS}
+          evidence: docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+          analysis:
+            - "Requests submitted 0 to 30 s after the scale to zero: every one served (HTTP 200); one 200 stream truncated. This matches router v0.10.0's --drain-timeout default of 30 s (pkg/epp/server/options.go): on SIGTERM the picker keeps answering Envoy's existing ext_proc streams while it shuts down. It is a drain window, not fail-open."
+            - "Requests submitted from about 30 s until the picker returned (fault_cleared about 93 s after the injection): every one failed with HTTP 500. Fail-closed is confirmed once the picker process is gone."
+            - "The rejections were slow: about 120 HTTP 500 responses, time to headers median about 9 s, maximum 20.0 s. A4's 5 s bound genuinely fails."
+            - "A1, A5, A6 and A7 passed; cleanup VERIFIED; measured recovery 92.9 s from restore_started against the 120 s target."
+            - "The runner labelled A2 'D-picker-failopen observed'. That label was wrong and is fixed in the adapter; the verdict is unchanged."
     forbidden:
       - "A request served without the picker's selection (unauthorized fallback) without the contract being updated from evidence."
       - "Requests hanging until the client timeout instead of a prompt rejection."
@@ -309,10 +335,29 @@ exercises:
       - "On B3 (Agent Router v1.3.0) the filter is built the same way per Part 10; not re-read for this contract."
     discrepancies:
       - id: D-picker-failopen
-        statement: "Part 8 states FailOpen keeps requests flowing with the picker scaled to zero. Envoy AI Gateway v1.1.0 builds the filter with FailureModeAllow false. Source-derived until picker-unavailable observes it; an observed success during the fault is reported as FAIL and investigated, not accepted."
-        status: open-source-derived
+        statement: "Part 8 states FailOpen keeps requests flowing with the picker scaled to zero. Envoy AI Gateway v1.1.0 builds the filter with FailureModeAllow false. Run 20261214T230157Z-e07cd2 confirms the fail-closed behavior once the picker process is gone (HTTP 500 for every request); the requests served in the first 30 s are the drain window below, not fail-open."
+        status: confirmed-by-test
+        evidence: docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/
         sources:
           - {project: envoyproxy/ai-gateway, ref: v1.1.0, path: internal/extensionserver/inferencepool.go, note: "line 314"}
+      - id: D-picker-drain-window
+        statement: "The contract treats the fault as in effect from the moment no picker Pod is Ready (A1's proof). A terminating picker still serves Envoy's existing ext_proc streams for --drain-timeout (router v0.10.0 default 30 s), so for about 30 s after the scale to zero requests are served. A2 and A3 count those requests as failures of the contract."
+        status: observed-pending-owner-decision
+        evidence: docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/requests.jsonl
+        sources:
+          - {project: llm-d/llm-d-router, ref: v0.10.0, path: pkg/epp/server/options.go, note: "DefaultDrainTimeout = 30 s; --drain-timeout keeps ext_proc serving after SIGTERM; re-read 2026-12-14"}
+    pending_decisions:
+      - id: PD-picker-unavailable-phases
+        raised: "2026-12-15"
+        status: pending-owner-review
+        question: "Should picker-unavailable separate the picker's draining phase from its absent phase?"
+        proposal:
+          - "Split the fault window into a draining phase (from the scale to zero until the last picker process has exited, bounded by --drain-timeout plus the pod's grace period) and an absent phase (no picker process)."
+          - "Scope A2 and A3 to the absent phase: no request served, every rejection an HTTP error response."
+          - "Add an assertion for the draining phase: requests may be served for at most the configured drain timeout plus a declared allowance, and not after it."
+          - "Prove the absent phase independently: no picker Pod exists (not only none Ready)."
+          - "Keep A4's 5 s fast-rejection bound as it is; the observed 9 s median and 20 s maximum fail it on their own."
+        constraint: "Criteria may not change after an observed failure without owner review (mission specification, section 16). Until the owner decides, the contract and the adapter stay as they ran, and run 20261214T230157Z-e07cd2 stays FAIL. A rerun to obtain a PASS under the current criteria is not a substitute for the decision."
 
   - id: picker-leader-loss
     title: Endpoint Picker leader lost (HA)

@@ -260,6 +260,13 @@ def test_evidence_rejects_path_traversal(tmp_path):
         ev.write_json("../escape.json", {})
 
 
+def test_sanitize_keeps_token_counts_readable():
+    data = sanitize({"max_tokens": 16, "prompt_tokens": 3, "tokens": "abc", "bearer_token": "x", "auth-token-path": "/p",
+                     "profile": {"max_tokens": 200}})
+    assert data == {"max_tokens": 16, "prompt_tokens": 3, "tokens": "REDACTED", "bearer_token": "REDACTED",
+                    "auth-token-path": "REDACTED", "profile": {"max_tokens": 200}}
+
+
 def test_sanitize_redacts_credentials():
     data = sanitize({"Authorization": "Bearer abc", "nested": [{"api_key": "k", "ok": 1}], "token_file": "/tmp/t"})
     assert data == {"Authorization": "REDACTED", "nested": [{"api_key": "REDACTED", "ok": 1}], "token_file": "REDACTED"}

@@ -123,6 +123,7 @@ class PickerUnavailable(Adapter):
         bound = float(params.get("rejection_bound_s", 5))
         minimum = int(params.get("min_during_fault_samples", 30))
         during = [r for r in ctx.state["populations"]["during_fault"] if r.finished]
+        confirmed = ctx.marks["fault_confirmed"]
         out: list[AssertionResult] = []
 
         samples = ctx.state.get("samples", [])
@@ -138,7 +139,10 @@ class PickerUnavailable(Adapter):
             "A2", AssertionStatus.PASS if not served else AssertionStatus.FAIL,
             {"served_during_fault": 0, "expected_behavior": "fail-closed (source-derived, E1)"},
             {"served_during_fault": len(served), "finished_during_fault": len(during),
-             "discrepancy": "D-picker-failopen observed: requests served without a picker" if served else None},
+             "served_seconds_after_confirmation": [round(min(r.submitted_s for r in served) - confirmed, 3),
+                                                   round(max(r.submitted_s for r in served) - confirmed, 3)] if served else None,
+             "note": "requests served while the fault was confirmed; compare their times with the picker's drain window "
+                     "before reading them as fail-open" if served else None},
             "requests.jsonl"))
 
         failed = [r for r in during if not r.success]

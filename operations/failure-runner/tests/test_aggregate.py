@@ -175,10 +175,20 @@ def test_contract_cross_reference_checks(contract):
 
 def test_contract_keeps_policy_expected_and_observed_apart(contract):
     for exercise in contract.exercises():
-        assert exercise["observed_behavior"]["status"] == "not-observed"  # nothing has run on a cluster
+        observed = exercise["observed_behavior"]
         assert exercise["policy_target"] and exercise["expected_behavior"]
+        if observed["status"] == "not-observed":
+            assert not observed.get("runs") and not observed["evidence"]
+        else:  # an observation must name its run, scope and evidence
+            assert observed["runs"] and all(r["run_id"] and r["evidence"] and r["validation_scope"] for r in observed["runs"])
+            assert all((ROOT / e).exists() for e in observed["evidence"])
+    observed_ids = [e["id"] for e in contract.exercises() if e["observed_behavior"]["status"] != "not-observed"]
+    assert observed_ids == ["picker-unavailable"]
+    pending = contract.exercise("picker-unavailable")["pending_decisions"][0]
+    assert pending["status"] == "pending-owner-review"
     picker = contract.exercise("picker-unavailable")
-    assert picker["discrepancies"][0]["status"] == "open-source-derived"
+    assert {d["id"]: d["status"] for d in picker["discrepancies"]} == {
+        "D-picker-failopen": "confirmed-by-test", "D-picker-drain-window": "observed-pending-owner-decision"}
     for exercise in contract.exercises():
         for timing in exercise.get("configured_timings", []):
             assert timing["kind"] != "deadline"

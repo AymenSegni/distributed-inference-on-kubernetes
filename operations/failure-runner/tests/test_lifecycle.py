@@ -78,8 +78,9 @@ def test_failing_assertion_is_fail_with_nonzero_exit(harness):
     assert outcome.verdict is Verdict.FAIL
     assert statuses(outcome)["A2"] == "FAIL"
     assert EXIT_CODES[outcome.verdict] == 1
-    discrepancy = next(a for a in outcome.record["assertions"] if a["id"] == "A2")["observed"]["discrepancy"]
-    assert "D-picker-failopen" in discrepancy
+    observed = next(a for a in outcome.record["assertions"] if a["id"] == "A2")["observed"]
+    assert observed["served_during_fault"] > 0 and "drain window" in observed["note"]
+    assert observed["served_seconds_after_confirmation"][0] >= 0
 
 
 def test_unhealthy_service_before_the_fault_is_not_run(harness):

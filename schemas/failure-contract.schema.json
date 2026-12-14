@@ -5,141 +5,432 @@
   "description": "Form: composed for DI-OPERATE-01 (M3). Part 10's failure matrix as versioned data, consumed by operations/failure-runner. Keeps the policy target, the behavior expected from source, and observed behavior apart. Validation: static-validated (jsonschema plus the cross-reference checks in failure_runner/contract.py).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "contract_version", "provenance", "compositions_in_scope", "profiles", "timing_defaults", "dependencies", "exercises"],
+  "required": [
+    "schema_version",
+    "contract_version",
+    "provenance",
+    "compositions_in_scope",
+    "profiles",
+    "timing_defaults",
+    "dependencies",
+    "exercises"
+  ],
   "properties": {
-    "schema_version": { "const": 1 },
-    "contract_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "schema_version": {
+      "const": 1
+    },
+    "contract_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
     "provenance": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["form", "sources", "validation_status", "retrieved"],
+      "required": [
+        "form",
+        "sources",
+        "validation_status",
+        "retrieved"
+      ],
       "properties": {
-        "form": { "enum": ["composed", "derived"] },
-        "sources": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-        "validation_status": { "type": "string" },
-        "retrieved": { "type": "string", "format": "date" },
-        "notes": { "type": "array", "items": { "type": "string" } }
+        "form": {
+          "enum": [
+            "composed",
+            "derived"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "validation_status": {
+          "type": "string"
+        },
+        "retrieved": {
+          "type": "string",
+          "format": "date"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
-    "compositions_in_scope": { "type": "array", "items": { "enum": ["B0", "B1", "B3"] }, "minItems": 1 },
-    "profiles": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/profile" } },
+    "compositions_in_scope": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "B0",
+          "B1",
+          "B3"
+        ]
+      },
+      "minItems": 1
+    },
+    "profiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/profile"
+      }
+    },
     "timing_defaults": {
       "type": "object",
       "additionalProperties": false,
-      "properties": { "cpu": { "$ref": "#/$defs/timing" } }
+      "properties": {
+        "cpu": {
+          "$ref": "#/$defs/timing"
+        }
+      }
     },
-    "dependencies": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/dependency" } },
-    "exercises": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/exercise" } }
+    "dependencies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/dependency"
+      }
+    },
+    "exercises": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/exercise"
+      }
+    }
   },
   "$defs": {
     "source": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["project", "ref", "path"],
+      "required": [
+        "project",
+        "ref",
+        "path"
+      ],
       "properties": {
-        "project": { "type": "string" },
-        "ref": { "type": "string", "description": "Tag or commit the statement was read at." },
-        "path": { "type": "string" },
-        "note": { "type": "string" }
+        "project": {
+          "type": "string"
+        },
+        "ref": {
+          "type": "string",
+          "description": "Tag or commit the statement was read at."
+        },
+        "path": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
       }
     },
     "profile": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "kind", "rate_rps", "max_tokens", "request_timeout_s", "max_concurrency", "functional_bounds", "purpose"],
+      "required": [
+        "id",
+        "kind",
+        "rate_rps",
+        "max_tokens",
+        "request_timeout_s",
+        "max_concurrency",
+        "functional_bounds",
+        "purpose"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-        "kind": { "enum": ["functional-fast", "long-stream"] },
-        "rate_rps": { "type": "number", "exclusiveMinimum": 0, "maximum": 50 },
-        "max_tokens": { "type": "integer", "minimum": 1, "maximum": 4096 },
-        "request_timeout_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 600 },
-        "max_concurrency": { "type": "integer", "minimum": 1, "maximum": 256 },
-        "min_stream_duration_s": { "type": "number", "exclusiveMinimum": 0 },
-        "expected_choices": { "type": "integer", "minimum": 1 },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "kind": {
+          "enum": [
+            "functional-fast",
+            "long-stream"
+          ]
+        },
+        "rate_rps": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 50
+        },
+        "max_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "request_timeout_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 600
+        },
+        "max_concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "min_stream_duration_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "expected_choices": {
+          "type": "integer",
+          "minimum": 1
+        },
         "functional_bounds": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["ttft_s", "total_s", "basis"],
+          "required": [
+            "ttft_s",
+            "total_s",
+            "basis"
+          ],
           "properties": {
-            "ttft_s": { "type": "number", "exclusiveMinimum": 0 },
-            "total_s": { "type": ["number", "null"], "exclusiveMinimum": 0 },
-            "basis": { "type": "string" }
+            "ttft_s": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "total_s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0
+            },
+            "basis": {
+              "type": "string"
+            }
           }
         },
-        "purpose": { "type": "string" }
+        "purpose": {
+          "type": "string"
+        }
       }
     },
     "timing": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["load_ready_timeout_s", "baseline", "prove_timeout_s", "fault_window_s", "poll_interval_s", "restore_timeout_s", "recovery", "load_stop_timeout_s"],
+      "required": [
+        "load_ready_timeout_s",
+        "baseline",
+        "prove_timeout_s",
+        "fault_window_s",
+        "poll_interval_s",
+        "restore_timeout_s",
+        "recovery",
+        "load_stop_timeout_s"
+      ],
       "properties": {
-        "load_ready_timeout_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 600 },
+        "load_ready_timeout_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 600
+        },
         "baseline": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["duration_s", "min_samples", "min_success_ratio"],
+          "required": [
+            "duration_s",
+            "min_samples",
+            "min_success_ratio"
+          ],
           "properties": {
-            "duration_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 1800 },
-            "min_samples": { "type": "integer", "minimum": 1 },
-            "min_success_ratio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-            "p99_min_samples": { "type": "integer", "minimum": 1 }
+            "duration_s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1800
+            },
+            "min_samples": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "min_success_ratio": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "p99_min_samples": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         },
-        "prove_timeout_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 1800 },
-        "fault_window_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 3600 },
-        "poll_interval_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 60 },
-        "restore_timeout_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 1800 },
+        "prove_timeout_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1800
+        },
+        "fault_window_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3600
+        },
+        "poll_interval_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 60
+        },
+        "restore_timeout_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1800
+        },
         "recovery": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["window_s", "windows_required", "min_samples_per_window", "min_success_ratio", "min_relative_goodput", "deadline_s", "rto_target_s"],
+          "required": [
+            "window_s",
+            "windows_required",
+            "min_samples_per_window",
+            "min_success_ratio",
+            "min_relative_goodput",
+            "deadline_s",
+            "rto_target_s"
+          ],
           "properties": {
-            "window_s": { "type": "number", "exclusiveMinimum": 0 },
-            "windows_required": { "type": "integer", "minimum": 1 },
-            "min_samples_per_window": { "type": "integer", "minimum": 1 },
-            "min_success_ratio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-            "min_relative_goodput": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-            "deadline_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 3600 },
-            "rto_target_s": { "type": "number", "exclusiveMinimum": 0 }
+            "window_s": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "windows_required": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "min_samples_per_window": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "min_success_ratio": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "min_relative_goodput": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "deadline_s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 3600
+            },
+            "rto_target_s": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
           }
         },
-        "load_stop_timeout_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 600 }
+        "load_stop_timeout_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 600
+        }
       }
     },
     "timing_override": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "load_ready_timeout_s": { "type": "number" },
-        "baseline": { "type": "object" },
-        "prove_timeout_s": { "type": "number" },
-        "fault_window_s": { "type": "number" },
-        "poll_interval_s": { "type": "number" },
-        "restore_timeout_s": { "type": "number" },
-        "recovery": { "type": "object" },
-        "load_stop_timeout_s": { "type": "number" }
+        "load_ready_timeout_s": {
+          "type": "number"
+        },
+        "baseline": {
+          "type": "object"
+        },
+        "prove_timeout_s": {
+          "type": "number"
+        },
+        "fault_window_s": {
+          "type": "number"
+        },
+        "poll_interval_s": {
+          "type": "number"
+        },
+        "restore_timeout_s": {
+          "type": "number"
+        },
+        "recovery": {
+          "type": "object"
+        },
+        "load_stop_timeout_s": {
+          "type": "number"
+        }
       }
     },
     "dependency": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "added_in", "path", "dependency_type", "configured_failure_mode"],
+      "required": [
+        "id",
+        "name",
+        "added_in",
+        "path",
+        "dependency_type",
+        "configured_failure_mode"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-        "name": { "type": "string" },
-        "added_in": { "type": "string" },
-        "path": { "enum": ["request", "start", "control-loop", "admission", "release"] },
-        "dependency_type": { "enum": ["serial", "optional", "serial-for-new-capacity", "serial-for-scaling", "configurable"] },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "added_in": {
+          "type": "string"
+        },
+        "path": {
+          "enum": [
+            "request",
+            "start",
+            "control-loop",
+            "admission",
+            "release"
+          ]
+        },
+        "dependency_type": {
+          "enum": [
+            "serial",
+            "optional",
+            "serial-for-new-capacity",
+            "serial-for-scaling",
+            "configurable"
+          ]
+        },
         "configured_failure_mode": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["value", "basis"],
+          "required": [
+            "value",
+            "basis"
+          ],
           "properties": {
-            "value": { "type": "string" },
-            "basis": { "enum": ["source-derived", "documentation-derived", "configured", "design", "unverified", "observed"] },
-            "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
-            "note": { "type": "string" }
+            "value": {
+              "type": "string"
+            },
+            "basis": {
+              "enum": [
+                "source-derived",
+                "documentation-derived",
+                "configured",
+                "design",
+                "unverified",
+                "observed"
+              ]
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/source"
+              }
+            },
+            "note": {
+              "type": "string"
+            }
           }
         }
       }
@@ -147,50 +438,164 @@
     "statement": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "statement", "basis"],
+      "required": [
+        "id",
+        "statement",
+        "basis"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^[A-Z][0-9]+$" },
-        "statement": { "type": "string" },
-        "basis": { "enum": ["source-derived", "documentation-derived", "configured", "design", "unverified"] },
-        "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
-        "compositions": { "type": "array", "items": { "enum": ["B0", "B1", "B3"] } }
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z][0-9]+$"
+        },
+        "statement": {
+          "type": "string"
+        },
+        "basis": {
+          "enum": [
+            "source-derived",
+            "documentation-derived",
+            "configured",
+            "design",
+            "unverified"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "compositions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "B0",
+              "B1",
+              "B3"
+            ]
+          }
+        }
       }
     },
     "assertion": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "kind", "requirement"],
+      "required": [
+        "id",
+        "kind",
+        "requirement"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^A[0-9]+$" },
-        "kind": { "enum": ["during-fault", "proof", "post-restore", "population", "protocol", "control-plane", "runner-recovery", "runner-rto"] },
-        "requirement": { "type": "string", "minLength": 10 },
-        "checks": { "type": "array", "items": { "type": "string" } }
+        "id": {
+          "type": "string",
+          "pattern": "^A[0-9]+$"
+        },
+        "kind": {
+          "enum": [
+            "during-fault",
+            "proof",
+            "post-restore",
+            "population",
+            "protocol",
+            "control-plane",
+            "runner-recovery",
+            "runner-rto"
+          ]
+        },
+        "requirement": {
+          "type": "string",
+          "minLength": 10
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "tier_spec": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["required", "status"],
+      "required": [
+        "required",
+        "status"
+      ],
       "properties": {
-        "required": { "type": "boolean" },
-        "status": { "enum": ["implemented", "not-implemented", "procedure", "not-applicable", "blocked"] },
-        "adapter": { "type": "string" },
-        "procedure": { "type": "string" },
-        "profile": { "type": "string" },
-        "reason": { "type": "string" },
-        "timing": { "$ref": "#/$defs/timing_override" },
-        "parameters": { "type": "object", "description": "Adapter parameters, recorded with the result." },
-        "assertions": { "type": "array", "items": { "$ref": "#/$defs/assertion" } }
+        "required": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "implemented",
+            "not-implemented",
+            "procedure",
+            "not-applicable",
+            "blocked"
+          ]
+        },
+        "adapter": {
+          "type": "string"
+        },
+        "procedure": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "timing": {
+          "$ref": "#/$defs/timing_override"
+        },
+        "parameters": {
+          "type": "object",
+          "description": "Adapter parameters, recorded with the result."
+        },
+        "assertions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assertion"
+          }
+        }
       },
       "allOf": [
         {
-          "if": { "properties": { "status": { "const": "implemented" } } },
-          "then": { "required": ["adapter", "profile", "assertions"] },
-          "else": { "required": ["reason"] }
+          "if": {
+            "properties": {
+              "status": {
+                "const": "implemented"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "adapter",
+              "profile",
+              "assertions"
+            ]
+          },
+          "else": {
+            "required": [
+              "reason"
+            ]
+          }
         },
         {
-          "if": { "properties": { "status": { "const": "procedure" } } },
-          "then": { "required": ["procedure"] }
+          "if": {
+            "properties": {
+              "status": {
+                "const": "procedure"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "procedure"
+            ]
+          }
         }
       ]
     },
@@ -198,76 +603,288 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "id", "title", "category", "dependency", "fault", "compositions", "tiers", "prerequisites", "injection",
-        "proof", "impacted_population", "policy_target", "expected_behavior", "observed_behavior", "forbidden",
-        "recovery_objective", "evidence", "cleanup", "uncertainty"
+        "id",
+        "title",
+        "category",
+        "dependency",
+        "fault",
+        "compositions",
+        "tiers",
+        "prerequisites",
+        "injection",
+        "proof",
+        "impacted_population",
+        "policy_target",
+        "expected_behavior",
+        "observed_behavior",
+        "forbidden",
+        "recovery_objective",
+        "evidence",
+        "cleanup",
+        "uncertainty"
       ],
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
-        "title": { "type": "string" },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string"
+        },
         "category": {
           "enum": [
-            "picker", "prefill", "kv-transfer", "cache-index", "gpu-node", "prometheus", "model-rollout",
-            "streams", "storage", "draining", "identity", "rate-limit", "tenant-processor", "gateway-tls",
-            "artifact-verifier", "secret-sync", "network-policy", "generation-isolation"
+            "picker",
+            "prefill",
+            "kv-transfer",
+            "cache-index",
+            "gpu-node",
+            "prometheus",
+            "model-rollout",
+            "streams",
+            "storage",
+            "draining",
+            "identity",
+            "rate-limit",
+            "tenant-processor",
+            "gateway-tls",
+            "artifact-verifier",
+            "secret-sync",
+            "network-policy",
+            "generation-isolation"
           ]
         },
-        "part10_row": { "type": ["string", "null"] },
-        "dependency": { "type": "string" },
-        "fault": { "type": "string", "description": "Exactly one fault. Compound scenarios are separate exercises." },
-        "split_from": { "type": "string" },
+        "part10_row": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dependency": {
+          "type": "string"
+        },
+        "fault": {
+          "type": "string",
+          "description": "Exactly one fault. Compound scenarios are separate exercises."
+        },
+        "split_from": {
+          "type": "string"
+        },
         "compositions": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "B0": { "$ref": "#/$defs/applicability" },
-            "B1": { "$ref": "#/$defs/applicability" },
-            "B3": { "$ref": "#/$defs/applicability" }
+            "B0": {
+              "$ref": "#/$defs/applicability"
+            },
+            "B1": {
+              "$ref": "#/$defs/applicability"
+            },
+            "B3": {
+              "$ref": "#/$defs/applicability"
+            }
           },
-          "required": ["B0", "B1", "B3"]
+          "required": [
+            "B0",
+            "B1",
+            "B3"
+          ]
         },
         "tiers": {
           "type": "object",
           "additionalProperties": false,
           "minProperties": 1,
-          "properties": { "cpu": { "$ref": "#/$defs/tier_spec" }, "gpu": { "$ref": "#/$defs/tier_spec" } }
+          "properties": {
+            "cpu": {
+              "$ref": "#/$defs/tier_spec"
+            },
+            "gpu": {
+              "$ref": "#/$defs/tier_spec"
+            }
+          }
         },
-        "prerequisites": { "type": "array", "items": { "type": "string" } },
+        "prerequisites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "injection": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["method", "reversible", "self_expiring"],
+          "required": [
+            "method",
+            "reversible",
+            "self_expiring"
+          ],
           "properties": {
-            "method": { "type": "string" },
-            "reversible": { "type": "boolean" },
-            "self_expiring": { "type": "boolean" },
-            "outlives_runner": { "type": "string" }
+            "method": {
+              "type": "string"
+            },
+            "reversible": {
+              "type": "boolean"
+            },
+            "self_expiring": {
+              "type": "boolean"
+            },
+            "outlives_runner": {
+              "type": "string"
+            }
           }
         },
-        "proof": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-        "impacted_population": { "type": "string" },
-        "policy_target": { "type": "string" },
-        "expected_behavior": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/statement" } },
+        "proof": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "impacted_population": {
+          "type": "string"
+        },
+        "policy_target": {
+          "type": "string"
+        },
+        "expected_behavior": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/statement"
+          }
+        },
         "observed_behavior": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["status", "evidence"],
+          "required": [
+            "status",
+            "evidence"
+          ],
           "properties": {
-            "status": { "enum": ["not-observed", "observed-consistent", "observed-discrepant"] },
-            "evidence": { "type": "array", "items": { "type": "string" } },
-            "note": { "type": "string" }
+            "status": {
+              "enum": [
+                "not-observed",
+                "observed-consistent",
+                "observed-discrepant",
+                "observed-partly-consistent"
+              ]
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "note": {
+              "type": "string"
+            },
+            "runs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "run_id",
+                  "composition",
+                  "tier",
+                  "validation_scope",
+                  "verdict",
+                  "evidence",
+                  "analysis"
+                ],
+                "properties": {
+                  "run_id": {
+                    "type": "string"
+                  },
+                  "composition": {
+                    "enum": [
+                      "B0",
+                      "B1",
+                      "B3"
+                    ]
+                  },
+                  "tier": {
+                    "enum": [
+                      "cpu",
+                      "gpu"
+                    ]
+                  },
+                  "validation_scope": {
+                    "type": "string"
+                  },
+                  "integration_subtype": {
+                    "type": "string"
+                  },
+                  "verdict": {
+                    "enum": [
+                      "PASS",
+                      "FAIL",
+                      "ERROR",
+                      "INCONCLUSIVE",
+                      "SKIPPED",
+                      "NOT_RUN"
+                    ]
+                  },
+                  "assertions": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "enum": [
+                        "PASS",
+                        "FAIL",
+                        "ERROR",
+                        "INCONCLUSIVE"
+                      ]
+                    }
+                  },
+                  "evidence": {
+                    "type": "string"
+                  },
+                  "analysis": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
-        "forbidden": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "forbidden": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
         "recovery_objective": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["definition", "basis"],
+          "required": [
+            "definition",
+            "basis"
+          ],
           "properties": {
-            "definition": { "type": "string" },
-            "basis": { "enum": ["policy", "design", "not-applicable"] },
-            "rto_target_s": { "type": ["number", "null"] },
-            "reference_event": { "enum": ["injection_started", "restore_started"] }
+            "definition": {
+              "type": "string"
+            },
+            "basis": {
+              "enum": [
+                "policy",
+                "design",
+                "not-applicable"
+              ]
+            },
+            "rto_target_s": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "reference_event": {
+              "enum": [
+                "injection_started",
+                "restore_started"
+              ]
+            }
           }
         },
         "configured_timings": {
@@ -275,49 +892,173 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["name", "value", "kind", "note"],
+            "required": [
+              "name",
+              "value",
+              "kind",
+              "note"
+            ],
             "properties": {
-              "name": { "type": "string" },
-              "value": { "type": "string" },
-              "kind": { "enum": ["allowance", "configured-delay", "documented-range", "lower-bound"] },
-              "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
-              "note": { "type": "string" }
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "allowance",
+                  "configured-delay",
+                  "documented-range",
+                  "lower-bound"
+                ]
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/source"
+                }
+              },
+              "note": {
+                "type": "string"
+              }
             }
           }
         },
         "placement": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["requirement", "evidence"],
+          "required": [
+            "requirement",
+            "evidence"
+          ],
           "properties": {
-            "requirement": { "type": "string" },
-            "evidence": { "type": "string" },
-            "cpu_tier_limitation": { "type": "string" }
+            "requirement": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "string"
+            },
+            "cpu_tier_limitation": {
+              "type": "string"
+            }
           }
         },
-        "evidence": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-        "cleanup": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-        "uncertainty": { "type": "array", "items": { "type": "string" } },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "cleanup": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "uncertainty": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "discrepancies": {
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["id", "statement", "status"],
+            "required": [
+              "id",
+              "statement",
+              "status"
+            ],
             "properties": {
-              "id": { "type": "string" },
-              "statement": { "type": "string" },
-              "status": { "enum": ["open-source-derived", "confirmed-by-test", "refuted-by-test"] },
-              "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } }
+              "id": {
+                "type": "string"
+              },
+              "statement": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "open-source-derived",
+                  "confirmed-by-test",
+                  "refuted-by-test",
+                  "observed-pending-owner-decision"
+                ]
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/source"
+                }
+              },
+              "evidence": {
+                "type": "string"
+              }
             }
           }
         },
-        "incident_handling": { "type": "array", "items": { "type": "string" } }
+        "incident_handling": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pending_decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "raised",
+              "status",
+              "question",
+              "proposal",
+              "constraint"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "raised": {
+                "type": "string",
+                "format": "date"
+              },
+              "status": {
+                "enum": [
+                  "pending-owner-review",
+                  "accepted",
+                  "rejected"
+                ]
+              },
+              "question": {
+                "type": "string"
+              },
+              "proposal": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "constraint": {
+                "type": "string"
+              }
+            }
+          }
+        }
       }
     },
     "applicability": {
       "type": "string",
-      "enum": ["applicable", "not-applicable", "unqualified"]
+      "enum": [
+        "applicable",
+        "not-applicable",
+        "unqualified"
+      ]
     }
   }
 }

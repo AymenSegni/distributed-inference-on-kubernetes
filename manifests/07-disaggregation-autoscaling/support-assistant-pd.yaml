@@ -1,7 +1,8 @@
 # Part 7, Step 3: give prefill its own role (support-assistant-pd.yaml)
 # https://aymensegni.com/posts/distributed-inference-07-disaggregation-autoscaling#step-3-give-prefill-its-own-role
 #
-# Form: as published in the article, unchanged. docs/provenance.md names the
+# Form: as published in the article, in its corrected text of 14 December 2026
+# (the model URI pins a revision; docs/corrections.md). docs/provenance.md names the
 # series revision.
 # Built on KServe v0.21.0 samples (Apache-2.0):
 #   docs/samples/llmisvc/single-node-gpu/llm-inference-service-pd-qwen2-7b-gpu.yaml
@@ -25,7 +26,7 @@ metadata:
   namespace: support
 spec:
   model:
-    uri: hf://Qwen/Qwen3.6-27B-FP8
+    uri: hf://Qwen/Qwen3.6-27B-FP8:a56219b8202864dc6d3e565be5ff1eea01f54cb4   # pinned revision
     name: support-assistant
 
   # ---- decode role (top level) ----
