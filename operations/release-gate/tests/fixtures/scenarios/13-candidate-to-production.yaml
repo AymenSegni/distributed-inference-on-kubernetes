@@ -1,0 +1,6 @@
+description: The upgrade candidate B3 is never promotable to production, whatever its evidence.
+composition: B3
+environment: production
+classes: [in-place]
+start: none
+expect: {decision: REJECT, issues: [composition-not-promotable]}

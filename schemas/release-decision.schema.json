@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/release-decision.schema.json",
+  "title": "Release gate decision (schema_version 1)",
+  "description": "What operations/release-gate writes with --output. PROMOTE_ELIGIBLE starts nothing. Composed for DI-OPERATE-01 (M6).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "decision", "composition_id", "composition_sha256", "environment", "change_classes", "policy", "evaluated_at", "requirements", "issues", "requires_human_approval", "approvers"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "decision": { "enum": ["PROMOTE_ELIGIBLE", "REJECT", "HOLD"] },
+    "composition_id": { "enum": ["B0", "B1", "B2", "B3"] },
+    "composition_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "environment": { "enum": ["staging", "production"] },
+    "change_classes": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "policy": { "type": "object", "required": ["id", "version", "sha256"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "version": { "type": "string" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } } },
+    "evaluated_at": { "type": "string", "format": "date-time" },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check", "outcome", "reason", "run_ids"],
+        "properties": {
+          "check": { "type": "string" },
+          "outcome": { "enum": ["SATISFIED", "FAILED", "HELD", "OPTIONAL_ABSENT"] },
+          "reason": { "type": "string" },
+          "run_ids": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "issues": { "type": "array", "items": { "type": "object", "required": ["code", "detail"], "properties": { "code": { "type": "string" }, "detail": { "type": "string" } } } },
+    "requires_human_approval": { "type": "boolean" },
+    "approvers": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -1,0 +1,7 @@
+description: The record does not say which network policy file it tested.
+composition: B1
+environment: staging
+classes: [in-place]
+mutations:
+  - {op: set, check: security-network-policy-probes, field: artifacts, value: []}
+expect: {decision: HOLD, held: {"security:security-network-policy-probes": artifact-unbound}}

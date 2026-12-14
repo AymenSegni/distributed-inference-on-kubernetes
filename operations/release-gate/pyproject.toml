@@ -1,0 +1,26 @@
+[project]
+name = "di-release-gate"
+version = "0.1.0"
+description = "Evidence-driven release qualification for the support assistant (DI-OPERATE-01, Part 12). Decides PROMOTE_ELIGIBLE, REJECT or HOLD; deploys nothing."
+requires-python = "==3.12.*"
+dependencies = [
+  "pyyaml==6.0.4",
+  "jsonschema==4.26.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[project.scripts]
+release-gate = "release_gate.cli:main"
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/release_gate"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

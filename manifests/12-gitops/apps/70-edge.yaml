@@ -1,0 +1,30 @@
+# Part 12, Step 1: layer 70 (edge), sync wave 7
+# Form: composed for DI-OPERATE-01 (B1). Holds: manifests/09-security 00 to 80: Gateway, EnvoyProxy, policies, route, tenant-salt, quota, NetworkPolicies.
+# Path layout: README.md in this directory's parent. Validation status:
+# static-validated (kubeconform, Argo CD v3.6.6 CRD). Not run on a cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: edge
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "7"
+spec:
+  project: inference-platform
+  source:
+    repoURL: https://git.example.com/platform/inference.git
+    targetRevision: main
+    path: layers/70-edge
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kserve
+  syncPolicy:
+    automated:
+      prune: false # deletions are reviewed changes, never a side effect of a sync
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=false
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}

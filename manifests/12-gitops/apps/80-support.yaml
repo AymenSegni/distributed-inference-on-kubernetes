@@ -1,0 +1,30 @@
+# Part 12, Step 1: layer 80 (support), sync wave 8
+# Form: composed for DI-OPERATE-01 (B1). Holds: manifests/09-security/90-support-assistant-hardened.yaml, the Part 7 InferenceObjectives, PDBs, rules and the admission policy.
+# Path layout: README.md in this directory's parent. Validation status:
+# static-validated (kubeconform, Argo CD v3.6.6 CRD). Not run on a cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: support
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "8"
+spec:
+  project: inference-platform
+  source:
+    repoURL: https://git.example.com/platform/inference.git
+    targetRevision: main
+    path: layers/80-support
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: support
+  syncPolicy:
+    automated:
+      prune: false # deletions are reviewed changes, never a side effect of a sync
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=false
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}

@@ -1,0 +1,7 @@
+description: The record tested other bytes of the route manifest than the ones in the checkout.
+composition: B1
+environment: staging
+classes: [in-place]
+mutations:
+  - {op: set, check: security-route-allowlist, field: artifacts, value: [{path: manifests/09-security/40-inference-route.yaml, sha256: "1111111111111111111111111111111111111111111111111111111111111111"}]}
+expect: {decision: HOLD, held: {"security:security-route-allowlist": artifact-digest-mismatch}}

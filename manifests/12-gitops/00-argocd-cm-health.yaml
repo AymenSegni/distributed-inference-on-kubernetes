@@ -1,0 +1,55 @@
+# Part 12, Step 1: restore the Application health check for app-of-apps waves
+# https://aymensegni.com/posts/distributed-inference-12-gitops-release-engineering#one-application-per-layer
+#
+# Form: composed for DI-OPERATE-01 (B1).
+# - resource.customizations.health.argoproj.io_Application: verbatim from Argo CD
+#   v3.6.6 docs/operator-manual/health.md ("Argocd App"), which says the check
+#   was removed in 1.8 and must be restored for app-of-apps with sync waves.
+# - resource.customizations.health.serving.kserve.io_LLMInferenceService: ours,
+#   so wave 8 is Healthy only when the service's Ready condition is True (KServe
+#   v0.21.0 pkg/apis/serving/v1alpha2/llm_inference_service_lifecycle.go uses a
+#   knative living condition set, whose happy condition is Ready). The Lua has
+#   not been executed: no Lua interpreter or Argo CD ran here.
+# Merge these keys into your existing argocd-cm; applying this object as-is
+# would drop keys your installation already set.
+# Validation status: static-validated (kubeconform). Not run on a cluster.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-cm
+    app.kubernetes.io/part-of: argocd
+data:
+  resource.customizations.health.argoproj.io_Application: |
+    hs = {}
+    hs.status = "Progressing"
+    hs.message = ""
+    if obj.status ~= nil then
+      if obj.status.health ~= nil then
+        hs.status = obj.status.health.status
+        if obj.status.health.message ~= nil then
+          hs.message = obj.status.health.message
+        end
+      end
+    end
+    return hs
+  resource.customizations.health.serving.kserve.io_LLMInferenceService: |
+    hs = {}
+    hs.status = "Progressing"
+    hs.message = "waiting for the Ready condition"
+    if obj.status ~= nil and obj.status.conditions ~= nil then
+      for _, c in ipairs(obj.status.conditions) do
+        if c.type == "Ready" then
+          if c.status == "True" then
+            hs.status = "Healthy"
+            hs.message = ""
+          elseif c.status == "False" then
+            hs.status = "Degraded"
+            hs.message = c.message or c.reason or "Ready is False"
+          end
+        end
+      end
+    end
+    return hs

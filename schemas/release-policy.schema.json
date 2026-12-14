@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/release-policy.schema.json",
+  "title": "Release policy (schema_version 1)",
+  "description": "operations/release-policy.yaml: required evidence by composition, change class and environment. Composed for DI-OPERATE-01 (M6, spec 9.4). Cross-references (unknown checks, classes, compositions) are checked by operations/release-gate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "policy_id", "policy_version", "registry", "scope_order", "freshness_hours", "environments", "checks", "requirements", "promotable", "optional", "release_strategy"],
+  "$defs": {
+    "scope": { "enum": ["source-derived", "design", "static-validated", "integration-validated", "gpu-validated", "production-observed"] },
+    "envKind": { "enum": ["local-unit", "ci-unit", "kind-cpu", "gpu-lab", "production"] },
+    "checkRef": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "byEnv": {
+      "type": "object",
+      "propertyNames": { "enum": ["staging", "production"] },
+      "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/checkRef" }, "uniqueItems": true }
+    }
+  },
+  "properties": {
+    "schema_version": { "const": 1 },
+    "policy_id": { "type": "string", "minLength": 1 },
+    "policy_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "registry": { "type": "string" },
+    "scope_order": { "const": ["source-derived", "design", "static-validated", "integration-validated", "gpu-validated", "production-observed"] },
+    "freshness_hours": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/scope" },
+      "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+    },
+    "environments": {
+      "type": "object",
+      "propertyNames": { "enum": ["staging", "production"] },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "human_approval"],
+        "properties": { "description": { "type": "string" }, "human_approval": { "type": "boolean" } }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "id", "owner", "min_scope", "environment_kinds"],
+        "properties": {
+          "kind": { "enum": ["failure", "security", "governance", "quality", "release", "cost", "static"] },
+          "id": { "$ref": "#/$defs/checkRef" },
+          "match_id": { "$ref": "#/$defs/checkRef" },
+          "owner": { "type": "string" },
+          "min_scope": { "$ref": "#/$defs/scope" },
+          "environment_kinds": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/envKind" } },
+          "max_age_hours": { "type": "number", "exclusiveMinimum": 0 },
+          "artifacts": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "requirements": {
+      "type": "object",
+      "propertyNames": { "enum": ["B0", "B1", "B3"] },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["always"],
+        "additionalProperties": { "$ref": "#/$defs/byEnv" }
+      }
+    },
+    "promotable": {
+      "type": "object",
+      "propertyNames": { "enum": ["staging", "production"] },
+      "additionalProperties": { "type": "array", "items": { "enum": ["B0", "B1", "B3"] } }
+    },
+    "optional": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "environments", "reason"],
+        "properties": {
+          "id": { "$ref": "#/$defs/checkRef" },
+          "environments": { "type": "array", "minItems": 1, "items": { "enum": ["staging", "production"] } },
+          "reason": { "type": "string", "minLength": 10 }
+        }
+      }
+    },
+    "release_strategy": { "type": "object" }
+  }
+}

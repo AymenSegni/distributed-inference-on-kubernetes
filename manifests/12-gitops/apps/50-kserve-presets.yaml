@@ -1,0 +1,30 @@
+# Part 12, Step 1: layer 50 (kserve-presets), sync wave 5
+# Form: composed for DI-OPERATE-01 (B1). Holds: the v0.21.0 LLMInferenceServiceConfig presets.
+# Path layout: README.md in this directory's parent. Validation status:
+# static-validated (kubeconform, Argo CD v3.6.6 CRD). Not run on a cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kserve-presets
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  project: inference-platform
+  source:
+    repoURL: https://git.example.com/platform/inference.git
+    targetRevision: main
+    path: layers/50-kserve-presets/v0.21.0
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kserve
+  syncPolicy:
+    automated:
+      prune: false # deletions are reviewed changes, never a side effect of a sync
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=false
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}

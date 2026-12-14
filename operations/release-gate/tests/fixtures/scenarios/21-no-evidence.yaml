@@ -1,0 +1,6 @@
+description: The real state on 14 December 2026 for B1 in production - no evidence at all.
+composition: B1
+environment: production
+classes: [in-place]
+start: none
+expect: {decision: HOLD, all_held: true}
