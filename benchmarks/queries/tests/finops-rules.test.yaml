@@ -1,0 +1,1240 @@
+# promtool unit tests for benchmarks/queries/finops-rules.yaml (Part 13, F19).
+#
+# Provenance: composed for DI-OPERATE-01 (M7). Every series is a synthetic test
+# input; nothing here was observed on a cluster.
+# Validation status: run by scripts/test-finops.sh with promtool 3.16.0:
+#   promtool test rules benchmarks/queries/tests/finops-rules.test.yaml
+# Covers spec 10.2: all idle, one active, missing data, stale data (staleness
+# markers and aged samples), duplicate scrapes, counter resets, multiple pools,
+# multiple engines and tensor parallelism, plus kube-state-metrics down, a
+# missing node-pool label, a starting pod, too little history and an unmapped
+# pod. Scrape interval 15 s, as in manifests/05-baseline/servicemonitor.yaml.
+rule_files:
+  - ../finops-rules.yaml
+evaluation_interval: 15s
+tests:
+  # all-idle
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",container="main",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '500x80'
+    promql_expr_test:
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:vllm_idle_replicas'
+            value: 2
+      - expr: 'support:vllm_idle_gpus'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:vllm_idle_gpus'
+            value: 2
+      - expr: 'support:gpu_billed'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:gpu_billed'
+            value: 3
+      - expr: 'support:gpu_not_serving'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:gpu_not_serving'
+            value: 1
+      - expr: 'support:finops_telemetry_state{state="ok"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="ok"}'
+            value: 1
+      - expr: 'support:finops_telemetry_ok'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_ok'
+            value: 1
+      - expr: 'support:finops_telemetry_problem'
+        eval_time: 16m
+        exp_samples: []
+  # one-active
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",container="main",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x40 1x10 0x29'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '500x40 500+20x10 700x29'
+    promql_expr_test:
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:vllm_idle_replicas'
+            value: 1
+      - expr: 'support:vllm_pod_active_gpus'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:vllm_pod_active_gpus{namespace="support",node="n2",pod="decode-b"}'
+            value: 1
+      - expr: 'support:gpu_not_serving'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:gpu_not_serving'
+            value: 1
+      - expr: 'support:finops_telemetry_state{state="ok"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="ok"}'
+            value: 1
+  # all-active-zero-idle
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0+100x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0+50x80'
+    promql_expr_test:
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:vllm_idle_replicas'
+            value: 0
+      - expr: 'support:gpu_not_serving'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:gpu_not_serving'
+            value: 0
+      - expr: 'support:finops_telemetry_state{state="ok"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="ok"}'
+            value: 1
+  # missing-vllm-series
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",container="main",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+    promql_expr_test:
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:gpu_not_serving'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:vllm_idle_gpus'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:finops_telemetry_state{state="unknown"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="unknown"}'
+            value: 1
+      - expr: 'support:finops_telemetry_ok'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_ok'
+            value: 0
+      - expr: 'support:finops_telemetry_problem'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_problem{problem="ready_pod_without_vllm_telemetry"}'
+            value: 1
+  # stale-vllm-series
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",container="main",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x40 stale'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x40 stale'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '1000x40 stale'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '500x40 stale'
+    promql_expr_test:
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:gpu_not_serving'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:finops_telemetry_state{state="unknown"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="unknown"}'
+            value: 1
+  # aged-vllm-series
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",container="main",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x40 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x40 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '1000x40 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '500x40 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _'
+    promql_expr_test:
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:finops_telemetry_state{state="unknown"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="unknown"}'
+            value: 1
+  # kube-state-metrics-down
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '0x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",container="main",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '500x80'
+    promql_expr_test:
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:gpu_not_serving'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:finops_telemetry_state{state="unknown"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="unknown"}'
+            value: 1
+      - expr: 'support:finops_telemetry_problem{problem="kube_state_metrics_down"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_problem{problem="kube_state_metrics_down"}'
+            value: 1
+  # no-node-pool-label
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+    promql_expr_test:
+      - expr: 'support:gpu_billed'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:finops_telemetry_state{state="unknown"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="unknown"}'
+            value: 1
+      - expr: 'support:finops_telemetry_problem{problem="no_pool_gpu_capacity"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_problem{problem="no_pool_gpu_capacity"}'
+            value: 1
+  # duplicate-scrapes
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm-2:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm-2:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm-2:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm-2:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm-2:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm-2:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm-2:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm-2:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm-2:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm-2:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm-2:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",container="main",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm-2:8080",namespace="support",pod="decode-b",container="main",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm-2:8080",namespace="support",pod="decode-b",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm-2:8080",namespace="support",pod="decode-b",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm-2:8080",namespace="support",pod="decode-b",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm-2:8080",namespace="support",pod="decode-b",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="duplicate-podmonitor",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="duplicate-podmonitor",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="duplicate-podmonitor",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="duplicate-podmonitor",instance="10.0.0.1:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="duplicate-podmonitor",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="duplicate-podmonitor",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="duplicate-podmonitor",instance="10.0.0.2:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="duplicate-podmonitor",instance="10.0.0.2:8000"}'
+        values: '500x80'
+    promql_expr_test:
+      - expr: 'support:gpu_billed'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:gpu_billed'
+            value: 3
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:vllm_idle_replicas'
+            value: 2
+      - expr: 'support:vllm_idle_gpus'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:vllm_idle_gpus'
+            value: 2
+      - expr: 'support:gpu_not_serving'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:gpu_not_serving'
+            value: 1
+      - expr: 'support:finops_telemetry_state{state="ok"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="ok"}'
+            value: 1
+  # counter-resets
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",container="main",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x40 0x39'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x40 0x39'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '1000x40 5x39'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '500x40 3x39'
+    promql_expr_test:
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:vllm_idle_replicas'
+            value: 1
+      - expr: 'support:vllm_pod_idle_gpus'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:vllm_pod_idle_gpus{namespace="support",node="n1",pod="decode-a"}'
+            value: 1
+      - expr: 'support:vllm_pod_active_gpus'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:vllm_pod_active_gpus{namespace="support",node="n2",pod="decode-b"}'
+            value: 1
+  # multiple-pools
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="rl1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '8x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="rl1",label_cloud_google_com_gke_nodepool="openrl-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",container="main",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="openrl-system",pod="trainer-0",container="main",node="rl1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '8x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="openrl-system",pod="trainer-0",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="openrl-system",pod="trainer-0",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="openrl-system",pod="trainer-0",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="openrl-system",pod="trainer-0",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '500x80'
+    promql_expr_test:
+      - expr: 'support:gpu_billed'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:gpu_billed'
+            value: 3
+      - expr: 'support:gpu_not_serving'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:gpu_not_serving'
+            value: 1
+      - expr: 'support:finops_telemetry_state{state="ok"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="ok"}'
+            value: 1
+  # gpu-pod-outside-pool
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="x1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="x1",label_cloud_google_com_gke_nodepool="other-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-x",container="main",node="x1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-x",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-x",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-x",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-x",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-x",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.9:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-x",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.9:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-x",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.9:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-x",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.9:8000"}'
+        values: '500x80'
+    promql_expr_test:
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:gpu_not_serving'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:finops_telemetry_state{state="unknown"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="unknown"}'
+            value: 1
+  # engines-and-tensor-parallel
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '2x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '2x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-tp",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '2x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-tp",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-tp",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-tp",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-tp",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-dp",container="main",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '2x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-dp",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-dp",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-dp",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-dp",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-tp",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-tp",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-tp",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-tp",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-dp",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-dp",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-dp",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-dp",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-dp",model_name="support-assistant",engine="1",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '2x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-dp",model_name="support-assistant",engine="1",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-dp",model_name="support-assistant",engine="1",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-dp",model_name="support-assistant",engine="1",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0+40x80'
+    promql_expr_test:
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:vllm_idle_replicas'
+            value: 1
+      - expr: 'support:vllm_idle_gpus'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:vllm_idle_gpus'
+            value: 2
+      - expr: 'support:gpu_engine_gpus'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:gpu_engine_gpus'
+            value: 4
+      - expr: 'support:gpu_not_serving'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:gpu_not_serving'
+            value: 0
+      - expr: 'support:finops_telemetry_state{state="ok"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="ok"}'
+            value: 1
+  # starting-pod-not-serving
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",container="main",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-new",container="main",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-new",condition="true"}'
+        values: '0x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-new",condition="false"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-new",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-new",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '500x80'
+    promql_expr_test:
+      - expr: 'support:gpu_not_serving'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:gpu_not_serving'
+            value: 1
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:vllm_idle_replicas'
+            value: 2
+      - expr: 'support:finops_telemetry_state{state="ok"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="ok"}'
+            value: 1
+  # insufficient-history
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",container="main",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-b",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '_x59 0x20'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '_x59 0x20'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '_x59 10x20'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-b",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.2:8000"}'
+        values: '_x59 5x20'
+    promql_expr_test:
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:finops_telemetry_state{state="unknown"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="unknown"}'
+            value: 1
+      - expr: 'support:finops_telemetry_problem{problem="idle_state_undetermined"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_problem{problem="idle_state_undetermined"}'
+            value: 1
+  # unmapped-vllm-pod
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n2",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n2",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n3",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n3",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x80'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x80'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x80'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x80'
+      - series: 'vllm:num_requests_running{namespace="support",pod="ghost",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.7:8000"}'
+        values: '0x80'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="ghost",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.7:8000"}'
+        values: '0x80'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="ghost",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.7:8000"}'
+        values: '1000x80'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="ghost",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.7:8000"}'
+        values: '500x80'
+    promql_expr_test:
+      - expr: 'support:vllm_idle_replicas'
+        eval_time: 16m
+        exp_samples: []
+      - expr: 'support:finops_telemetry_state{state="unknown"}'
+        eval_time: 16m
+        exp_samples:
+          - labels: 'support:finops_telemetry_state{state="unknown"}'
+            value: 1
+  # alerts: idle for an hour, telemetry unknown for 15 minutes
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '1x360'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x360'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x360'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x360'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x360'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x360'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x360'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x360'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x360'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x360'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x360'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x360'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: SupportGPUReplicaIdle
+        exp_alerts: []
+      - eval_time: 85m
+        alertname: SupportGPUReplicaIdle
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+            exp_annotations:
+              summary: "1 support-assistant replica(s) held a GPU and served nothing for over an hour."
+      - eval_time: 85m
+        alertname: SupportFinOpsTelemetryUnknown
+        exp_alerts: []
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="ksm:8080"}'
+        values: '0x360'
+      - series: 'kube_node_status_capacity{job="kube-state-metrics",instance="ksm:8080",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x360'
+      - series: 'kube_node_labels{job="kube-state-metrics",instance="ksm:8080",node="n1",label_cloud_google_com_gke_nodepool="h100-pool"}'
+        values: '1x360'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",container="main",node="n1",resource="nvidia_com_gpu",unit="integer"}'
+        values: '1x360'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="true"}'
+        values: '1x360'
+      - series: 'kube_pod_status_ready{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",condition="false"}'
+        values: '0x360'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Running"}'
+        values: '1x360'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics",instance="ksm:8080",namespace="support",pod="decode-a",phase="Succeeded"}'
+        values: '0x360'
+      - series: 'vllm:num_requests_running{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x360'
+      - series: 'vllm:num_requests_waiting{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '0x360'
+      - series: 'vllm:prompt_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '1000x360'
+      - series: 'vllm:generation_tokens_total{namespace="support",pod="decode-a",model_name="support-assistant",engine="0",job="support-assistant-kserve-workload-svc",instance="10.0.0.1:8000"}'
+        values: '500x360'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: SupportFinOpsTelemetryUnknown
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              state: unknown
+            exp_annotations:
+              summary: "Idle and not-serving GPU records are unknown; see support:finops_telemetry_problem."
+      - eval_time: 85m
+        alertname: SupportGPUReplicaIdle
+        exp_alerts: []
