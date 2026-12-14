@@ -7,7 +7,7 @@ Mission: close the Operate chapter (Parts 9 to 15) of "Distributed AI Inference 
 | Repository | Branch | Baseline | Final | Pull request |
 | --- | --- | --- | --- | --- |
 | Companion `AymenSegni/distributed-inference-on-kubernetes` | `feat/operate-closure` | `589ca23` | see the pull request | opened with this report |
-| Blog source (private repository) | `feat/distributed-inference-production` | `cc384a9` | see the pull request | open in the private repository |
+| Blog source (private repository) | `feat/distributed-inference-production` | `cc384a9` | `6d4a7e6` | open in the private repository |
 
 Discovery records: [baseline.md](baseline.md). The review snapshots matched the blog branch byte for byte, so the findings apply to exactly that text.
 
@@ -74,7 +74,7 @@ What both runs show: for 30 s after the picker is scaled to zero, the terminatin
 | G1 Technical correctness | Passed for the declared scope: every P0 instruction that was unsafe is corrected or scoped in the articles, every claim states its evidence level, all 56 findings are dispositioned |
 | G2 Code and static verification | Passed: all suites, `validate.sh`, and the blog's production and drafts builds (section 4) |
 | G3 CPU integration | Passed for the declared scope: two genuine disposable-cluster fault exercises with independent proof, assertions, verified restoration, measured recovery and archived records. The articles claim CPU-tier observation only for the picker outage and the lab itself; every other exercise is labeled not run |
-| G4 Parity | Passed with one gap: snippet parity (`check_against_series.py` against the blog's working tree), article map, validation status, production sheet statuses, visibility check. A visual review of the rewritten posts at desktop and mobile sizes has not been done since the corrections: the local preview server stalled waiting for macOS file access to the external drive, so the built pages were checked by script only |
+| G4 Parity | Passed with one gap: snippet parity (`check_against_series.py`: 11 files, 0 mismatches against blog commit `6d4a7e6`), article map, validation status, production sheet statuses, visibility check. A visual review of the rewritten posts at desktop and mobile sizes has not been done since the corrections: the local preview server stalled waiting for macOS file access to the external drive, so the built pages were checked by script only |
 | G5 Owner acceptance | **Pending**: section 7 |
 | G6 GPU and workload qualification | **Not started**; production promotion holds |
 
