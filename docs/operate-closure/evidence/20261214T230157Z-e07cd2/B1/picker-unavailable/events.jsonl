@@ -1,0 +1,13 @@
+{"detail": "context=kind-di-operate-cpu cluster-id=38689116-abe9-4652-bff1-77b372680b83 kube-system-uid=aa6f8c1c-12ce-47a8-8afe-83835c86b7e0", "monotonic_s": 2.968, "type": "environment_verified", "utc": "2026-12-14T23:01:58.053Z"}
+{"detail": "3 objects captured", "monotonic_s": 4.247, "type": "state_captured", "utc": "2026-12-14T23:01:59.332Z"}
+{"detail": "2 requests issued, first finished", "monotonic_s": 4.806, "type": "load_ready", "utc": "2026-12-14T23:01:59.891Z"}
+{"detail": "120 requests, goodput 1.983/s", "monotonic_s": 65.325, "type": "baseline_qualified", "utc": "2026-12-14T23:03:00.410Z"}
+{"detail": "kubectl scale deployment/<name>-kserve-router-scheduler --replicas=0", "monotonic_s": 65.326, "type": "injection_started", "utc": "2026-12-14T23:03:00.410Z"}
+{"detail": "spec replicas 0, ready picker pods 0, ready Service endpoints 0", "monotonic_s": 65.778, "type": "fault_confirmed", "utc": "2026-12-14T23:03:00.862Z"}
+{"detail": "window 60s", "monotonic_s": 65.778, "type": "observation_started", "utc": "2026-12-14T23:03:00.862Z"}
+{"monotonic_s": 125.788, "type": "observation_finished", "utc": "2026-12-14T23:04:00.873Z"}
+{"monotonic_s": 125.788, "type": "restore_started", "utc": "2026-12-14T23:04:00.873Z"}
+{"detail": "picker {'spec': 1, 'ready': 1, 'available': 1, 'updated': 1}, ready Service endpoints 1", "monotonic_s": 158.66, "type": "fault_cleared", "utc": "2026-12-14T23:04:33.745Z"}
+{"detail": "criteria met from monotonic 218.660s", "monotonic_s": 309.906, "type": "service_recovered", "utc": "2026-12-14T23:07:04.991Z"}
+{"detail": "all requests finished", "monotonic_s": 310.321, "type": "load_finished", "utc": "2026-12-14T23:07:05.406Z"}
+{"detail": "picker-replicas: verified (postcondition already held: picker {'spec': 1, 'ready': 1, 'available': 1, 'updated': 1}, ready Service endpoints 1)", "monotonic_s": 312.145, "type": "cleanup_verified", "utc": "2026-12-14T23:07:07.230Z"}

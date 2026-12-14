@@ -1,0 +1,24 @@
+{
+  "picker_deployment": {
+    "counts": {
+      "available": 1,
+      "ready": 1,
+      "spec": 1,
+      "updated": 1
+    },
+    "name": "support-assistant-kserve-router-scheduler",
+    "strategy": {
+      "type": "Recreate"
+    }
+  },
+  "picker_service": "support-assistant-epp-service",
+  "workload_deployment": {
+    "counts": {
+      "available": 2,
+      "ready": 2,
+      "spec": 2,
+      "updated": 2
+    },
+    "name": "support-assistant-kserve"
+  }
+}

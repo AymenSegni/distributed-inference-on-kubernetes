@@ -1,0 +1,197 @@
+{
+  "absent_namespaces": [],
+  "captured_at": "2026-12-14T23:01:59.101Z",
+  "conformance": {
+    "matches": [
+      {
+        "container": "llm-d-routing-sidecar",
+        "image_id_digest": "sha256:fe7b0bbd09be6695e094ba9a512fb947532c28c6c3565408c8c28a9dc5423da0",
+        "lock_digest": "sha256:fe7b0bbd09be6695e094ba9a512fb947532c28c6c3565408c8c28a9dc5423da0",
+        "reference_digest": null,
+        "repository": "ghcr.io/llm-d/llm-d-router-disagg-sidecar",
+        "workload": "support/support-assistant-kserve-96f4dd4f6-ldkkz (ReplicaSet/support-assistant-kserve-96f4dd4f6)"
+      },
+      {
+        "container": "main",
+        "image_id_digest": "sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "lock_digest": "sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "reference_digest": "sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "repository": "ghcr.io/llm-d/llm-d-inference-sim",
+        "workload": "support/support-assistant-kserve-96f4dd4f6-ldkkz (ReplicaSet/support-assistant-kserve-96f4dd4f6)"
+      },
+      {
+        "container": "llm-d-routing-sidecar",
+        "image_id_digest": "sha256:fe7b0bbd09be6695e094ba9a512fb947532c28c6c3565408c8c28a9dc5423da0",
+        "lock_digest": "sha256:fe7b0bbd09be6695e094ba9a512fb947532c28c6c3565408c8c28a9dc5423da0",
+        "reference_digest": null,
+        "repository": "ghcr.io/llm-d/llm-d-router-disagg-sidecar",
+        "workload": "support/support-assistant-kserve-96f4dd4f6-qkkcq (ReplicaSet/support-assistant-kserve-96f4dd4f6)"
+      },
+      {
+        "container": "main",
+        "image_id_digest": "sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "lock_digest": "sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "reference_digest": "sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "repository": "ghcr.io/llm-d/llm-d-inference-sim",
+        "workload": "support/support-assistant-kserve-96f4dd4f6-qkkcq (ReplicaSet/support-assistant-kserve-96f4dd4f6)"
+      },
+      {
+        "container": "main",
+        "image_id_digest": "sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "lock_digest": "sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "reference_digest": "sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "repository": "ghcr.io/llm-d/llm-d-inference-sim",
+        "workload": "support/support-assistant-kserve-prefill-8cc4f97d7-82c4m (ReplicaSet/support-assistant-kserve-prefill-8cc4f97d7)"
+      },
+      {
+        "container": "main",
+        "image_id_digest": "sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "lock_digest": "sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "reference_digest": "sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "repository": "ghcr.io/llm-d/llm-d-inference-sim",
+        "workload": "support/support-assistant-kserve-prefill-8cc4f97d7-tzs2k (ReplicaSet/support-assistant-kserve-prefill-8cc4f97d7)"
+      },
+      {
+        "container": "main",
+        "image_id_digest": "sha256:2e516fa1310da7be59b82beb1445362139597d6d553ef04d546716abe3aaaa70",
+        "lock_digest": "sha256:2e516fa1310da7be59b82beb1445362139597d6d553ef04d546716abe3aaaa70",
+        "reference_digest": null,
+        "repository": "ghcr.io/llm-d/llm-d-router-endpoint-picker",
+        "workload": "support/support-assistant-kserve-router-scheduler-9744cd6c4-p7rsb (ReplicaSet/support-assistant-kserve-router-scheduler-9744cd6c4)"
+      }
+    ],
+    "mismatches": [],
+    "unverifiable": []
+  },
+  "kubernetes_server": {
+    "buildDate": "2025-08-27T10:09:04Z",
+    "compiler": "gc",
+    "emulationMajor": "1",
+    "emulationMinor": "34",
+    "gitCommit": "f28b4c9efbca5c5c0af716d9f2d5702667ee8a45",
+    "gitTreeState": "clean",
+    "gitVersion": "v1.34.0",
+    "goVersion": "go1.24.6",
+    "major": "1",
+    "minCompatibilityMajor": "1",
+    "minCompatibilityMinor": "33",
+    "minor": "34",
+    "platform": "linux/arm64"
+  },
+  "lab": {
+    "authenticated_load": false,
+    "capture_namespaces": [
+      "support",
+      "kserve",
+      "envoy-gateway-system"
+    ],
+    "gateway_url": "http://127.0.0.1:18080",
+    "inference_path": "/support/support-assistant/v1/chat/completions",
+    "kube_context": "kind-di-operate-cpu",
+    "llmisvc_name": "support-assistant",
+    "model_name": "support-assistant",
+    "namespace": "support",
+    "picker_service": null,
+    "prometheus_url": null
+  },
+  "placement": [
+    {
+      "labels": {
+        "app.kubernetes.io/component": "llminferenceservice-workload",
+        "app.kubernetes.io/name": "support-assistant",
+        "app.kubernetes.io/part-of": "llminferenceservice",
+        "kserve.io/component": "workload",
+        "llm-d.ai/role": "decode"
+      },
+      "node": "di-operate-cpu-worker2",
+      "pod": "support/support-assistant-kserve-96f4dd4f6-ldkkz",
+      "zone": null
+    },
+    {
+      "labels": {
+        "app.kubernetes.io/component": "llminferenceservice-workload",
+        "app.kubernetes.io/name": "support-assistant",
+        "app.kubernetes.io/part-of": "llminferenceservice",
+        "kserve.io/component": "workload",
+        "llm-d.ai/role": "decode"
+      },
+      "node": "di-operate-cpu-worker",
+      "pod": "support/support-assistant-kserve-96f4dd4f6-qkkcq",
+      "zone": null
+    },
+    {
+      "labels": {
+        "app.kubernetes.io/component": "llminferenceservice-workload-prefill",
+        "app.kubernetes.io/name": "support-assistant",
+        "app.kubernetes.io/part-of": "llminferenceservice",
+        "kserve.io/component": "workload",
+        "llm-d.ai/role": "prefill"
+      },
+      "node": "di-operate-cpu-worker",
+      "pod": "support/support-assistant-kserve-prefill-8cc4f97d7-82c4m",
+      "zone": null
+    },
+    {
+      "labels": {
+        "app.kubernetes.io/component": "llminferenceservice-workload-prefill",
+        "app.kubernetes.io/name": "support-assistant",
+        "app.kubernetes.io/part-of": "llminferenceservice",
+        "kserve.io/component": "workload",
+        "llm-d.ai/role": "prefill"
+      },
+      "node": "di-operate-cpu-worker2",
+      "pod": "support/support-assistant-kserve-prefill-8cc4f97d7-tzs2k",
+      "zone": null
+    },
+    {
+      "labels": {
+        "app.kubernetes.io/component": "llminferenceservice-router-scheduler",
+        "app.kubernetes.io/name": "support-assistant",
+        "app.kubernetes.io/part-of": "llminferenceservice"
+      },
+      "node": "di-operate-cpu-worker",
+      "pod": "support/support-assistant-kserve-router-scheduler-9744cd6c4-p7rsb",
+      "zone": null
+    },
+    {
+      "labels": {
+        "app.kubernetes.io/component": "controller",
+        "app.kubernetes.io/name": "llmisvc-controller-manager"
+      },
+      "node": "di-operate-cpu-worker2",
+      "pod": "kserve/llmisvc-controller-manager-7948f66856-lrtbg",
+      "zone": null
+    },
+    {
+      "labels": {
+        "app.kubernetes.io/instance": "eg",
+        "app.kubernetes.io/name": "gateway-helm"
+      },
+      "node": "di-operate-cpu-worker2",
+      "pod": "envoy-gateway-system/envoy-gateway-5d4b5c47d-md4rf",
+      "zone": null
+    },
+    {
+      "labels": {
+        "app.kubernetes.io/component": "proxy",
+        "app.kubernetes.io/managed-by": "envoy-gateway",
+        "app.kubernetes.io/name": "envoy"
+      },
+      "node": "di-operate-cpu-worker2",
+      "pod": "envoy-gateway-system/envoy-kserve-kserve-ingress-gateway-deaaa49b-68cc84c84b-7vrtc",
+      "zone": null
+    }
+  ],
+  "source_commit": "c97998a787719c724fd116298979459a846ed316",
+  "source_dirty": true,
+  "tool_versions": {
+    "adapter_sha256": "aa02138da392b819628b54b6d73b14c96323e6d008ae4802a720eb3c21ca1058",
+    "composition_lock_sha256": "2211efeb0620321767d1042ed8e5a9dee320e66017e6edb1304f2f046daa859d",
+    "failure_contract_sha256": "5b97b0a5bd291bcf1d09493b31980ea583f50abc80ed3da7e581b02c34106545",
+    "failure_contract_version": "1.0.0",
+    "failure_runner": "0.1.0",
+    "failure_runner_source_sha256": "61b1e648a991ed70bedf6d210ed6ec7857e0839c4b9bd02758715c911ac55342",
+    "kubectl_client": "v1.35.10",
+    "python": "3.12.12"
+  }
+}

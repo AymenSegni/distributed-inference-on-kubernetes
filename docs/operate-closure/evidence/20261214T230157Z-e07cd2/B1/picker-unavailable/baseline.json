@@ -1,0 +1,26 @@
+{
+  "criteria": {
+    "duration_s": 60.0,
+    "min_samples": 60,
+    "min_success_ratio": 0.99,
+    "p99_min_samples": 100
+  },
+  "qualified": true,
+  "reasons": [],
+  "stats": {
+    "censored": 0,
+    "end_s": 64.81045250000898,
+    "failures_by_terminal": {
+      "truncated": 1
+    },
+    "finished": 120,
+    "goodput_rps": 1.9831954695828145,
+    "in_bound": 119,
+    "start_s": 4.8062815419980325,
+    "submitted": 120,
+    "success_ratio": 0.9916666666666667,
+    "successes": 119,
+    "ttft_p99_s": 0.22467650001635775,
+    "ttft_samples": 119
+  }
+}

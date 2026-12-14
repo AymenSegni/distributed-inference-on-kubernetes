@@ -1,0 +1,353 @@
+{
+  "artifacts": [
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/baseline.json",
+      "sha256": "fda1405da0984ceded43ae9f12fcad10b093479fa3c7083d72b0f49f5d224c64"
+    },
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/budget.json",
+      "sha256": "d138638f60dcd43f52a8a22c48c478d29bafa8c7f6ad65534bf6f781063f84ce"
+    },
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/cleanup.json",
+      "sha256": "ff652e48f9fe1853ce0ccbe1c25f4840923de792f3964c95719f12794c240a10"
+    },
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/compensations.jsonl",
+      "sha256": "cf9cb21d90e853589e6880edca7c7744f05ff1540f6443e535e404be9ebcbb1c"
+    },
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/environment.json",
+      "sha256": "dfc4d9808881effd39d7218f6ab52ca31f1322e980ce2736b524bb0aa2aa7ee6"
+    },
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/events.jsonl",
+      "sha256": "9ec2e698f112a474a0270c98c4ac888bf5be078920f471ad70b53b1f9e72dceb"
+    },
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/injection-proof.json",
+      "sha256": "8945dd160b8cf15c0b9500646d6a8557b4b375111b5495a1a4950aa5e12a0949"
+    },
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/load-config.json",
+      "sha256": "a6decad716b3dce294c1eeb16e137f261c6ce6cea319f8161e6866e229b00990"
+    },
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/observations.jsonl",
+      "sha256": "99ef3a41119bb8afe36f4bb53e1dc9fb4483e3e5edbb5229595bfa21b01820bb"
+    },
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/original-state.json",
+      "sha256": "904dbb06238f82884d11c7d559060823ee45d80980025e6c40565a5481a6e18b"
+    },
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/populations.json",
+      "sha256": "491ea39a82f64085ea292aba0828637a04644c05ddf9f750b61d8c1bda229381"
+    },
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/requests.jsonl",
+      "sha256": "f11e717d9ebca2fa4e36b98eead97dcb23dc9d4a5dcb98d3ff2473a407f6ca80"
+    },
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/restoration-proof.json",
+      "sha256": "a0ec13ec33d51ece694a7bafc3924cc4f30f957a437186c5565476ea36be95b4"
+    },
+    {
+      "path": "20261214T231926Z-17fd28/B1/picker-unavailable/timings.json",
+      "sha256": "31c443142368134a41d82326683cd0454778a0847055072f305aa9fbbd5bdb31"
+    }
+  ],
+  "assertions": [
+    {
+      "evidence_ref": "observations.jsonl",
+      "expected": "fault in effect in every sample",
+      "id": "A1",
+      "observed": {
+        "in_effect": 26,
+        "samples": 26
+      },
+      "requirement": "operations/failure-contract.yaml#picker-unavailable/tiers/cpu/assertions/A1",
+      "status": "PASS"
+    },
+    {
+      "evidence_ref": "requests.jsonl",
+      "expected": {
+        "expected_behavior": "fail-closed (source-derived, E1)",
+        "served_during_fault": 0
+      },
+      "id": "A2",
+      "observed": {
+        "finished_during_fault": 120,
+        "note": "requests served while the fault was confirmed; compare their times with the picker's drain window before reading them as fail-open",
+        "served_during_fault": 59,
+        "served_seconds_after_confirmation": [
+          0.43,
+          29.428
+        ]
+      },
+      "requirement": "operations/failure-contract.yaml#picker-unavailable/tiers/cpu/assertions/A2",
+      "status": "FAIL"
+    },
+    {
+      "evidence_ref": "requests.jsonl",
+      "expected": "every rejection is an HTTP error response",
+      "id": "A3",
+      "observed": {
+        "count": 61,
+        "http_statuses": {
+          "500": 61
+        },
+        "non_http_terminals": []
+      },
+      "requirement": "operations/failure-contract.yaml#picker-unavailable/tiers/cpu/assertions/A3",
+      "status": "PASS"
+    },
+    {
+      "evidence_ref": "requests.jsonl",
+      "expected": {
+        "max_time_to_headers_s": 5.0
+      },
+      "id": "A4",
+      "observed": {
+        "max_time_to_headers_s": 20.008,
+        "n": 61
+      },
+      "requirement": "operations/failure-contract.yaml#picker-unavailable/tiers/cpu/assertions/A4",
+      "status": "FAIL"
+    },
+    {
+      "evidence_ref": "populations.json",
+      "expected": {
+        "min_finished_during_fault": 30
+      },
+      "id": "A5",
+      "observed": {
+        "finished_during_fault": 120
+      },
+      "requirement": "operations/failure-contract.yaml#picker-unavailable/tiers/cpu/assertions/A5",
+      "status": "PASS"
+    },
+    {
+      "evidence_ref": "timings.json",
+      "expected": {
+        "deadline_s_after_fault_cleared": 300.0,
+        "min_relative_goodput": 0.9,
+        "min_success_ratio": 0.99,
+        "window_s": 20.0,
+        "windows_required": 3
+      },
+      "id": "A6",
+      "observed": {
+        "reason": "",
+        "status": "RECOVERED",
+        "windows_evaluated": 6
+      },
+      "requirement": "operations/failure-contract.yaml#picker-unavailable/tiers/cpu/assertions/A6",
+      "status": "PASS"
+    },
+    {
+      "evidence_ref": "timings.json",
+      "expected": {
+        "basis": "policy target, not a guarantee",
+        "measured_from": "restore_started",
+        "rto_target_s": 120.0
+      },
+      "id": "A7",
+      "observed": {
+        "measured_recovery_s": 98.067
+      },
+      "requirement": "operations/failure-contract.yaml#picker-unavailable/tiers/cpu/assertions/A7",
+      "status": "PASS"
+    }
+  ],
+  "check_id": "picker-unavailable",
+  "check_kind": "failure",
+  "cleanup": {
+    "actions": [
+      "picker-replicas"
+    ],
+    "detail": "picker-replicas: verified (postcondition already held: picker {'spec': 1, 'ready': 1, 'available': 1, 'updated': 1}, ready Service endpoints 1)",
+    "status": "VERIFIED",
+    "verified_at": "2026-12-14T23:24:37.999Z"
+  },
+  "composition_id": "B1",
+  "composition_sha256": "2211efeb0620321767d1042ed8e5a9dee320e66017e6edb1304f2f046daa859d",
+  "environment": {
+    "cluster_identity": "cluster-id=160c82c9-78bd-4ebb-bd9d-0ae56c4b6721",
+    "effective_images": [
+      {
+        "container": "llm-d-routing-sidecar",
+        "image_id": "ghcr.io/llm-d/llm-d-router-disagg-sidecar@sha256:fe7b0bbd09be6695e094ba9a512fb947532c28c6c3565408c8c28a9dc5423da0",
+        "reference": "ghcr.io/llm-d/llm-d-router-disagg-sidecar:v0.10.0",
+        "workload": "support/support-assistant-kserve-96f4dd4f6-54958 (ReplicaSet/support-assistant-kserve-96f4dd4f6)"
+      },
+      {
+        "container": "main",
+        "image_id": "ghcr.io/llm-d/llm-d-inference-sim@sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "reference": "ghcr.io/llm-d/llm-d-inference-sim:v1.1.0@sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "workload": "support/support-assistant-kserve-96f4dd4f6-54958 (ReplicaSet/support-assistant-kserve-96f4dd4f6)"
+      },
+      {
+        "container": "llm-d-routing-sidecar",
+        "image_id": "ghcr.io/llm-d/llm-d-router-disagg-sidecar@sha256:fe7b0bbd09be6695e094ba9a512fb947532c28c6c3565408c8c28a9dc5423da0",
+        "reference": "ghcr.io/llm-d/llm-d-router-disagg-sidecar:v0.10.0",
+        "workload": "support/support-assistant-kserve-96f4dd4f6-f4qdm (ReplicaSet/support-assistant-kserve-96f4dd4f6)"
+      },
+      {
+        "container": "main",
+        "image_id": "ghcr.io/llm-d/llm-d-inference-sim@sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "reference": "ghcr.io/llm-d/llm-d-inference-sim:v1.1.0@sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "workload": "support/support-assistant-kserve-96f4dd4f6-f4qdm (ReplicaSet/support-assistant-kserve-96f4dd4f6)"
+      },
+      {
+        "container": "main",
+        "image_id": "ghcr.io/llm-d/llm-d-inference-sim@sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "reference": "ghcr.io/llm-d/llm-d-inference-sim:v1.1.0@sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "workload": "support/support-assistant-kserve-prefill-8cc4f97d7-pp6kz (ReplicaSet/support-assistant-kserve-prefill-8cc4f97d7)"
+      },
+      {
+        "container": "main",
+        "image_id": "ghcr.io/llm-d/llm-d-inference-sim@sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "reference": "ghcr.io/llm-d/llm-d-inference-sim:v1.1.0@sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617",
+        "workload": "support/support-assistant-kserve-prefill-8cc4f97d7-wc6v6 (ReplicaSet/support-assistant-kserve-prefill-8cc4f97d7)"
+      },
+      {
+        "container": "main",
+        "image_id": "ghcr.io/llm-d/llm-d-router-endpoint-picker@sha256:2e516fa1310da7be59b82beb1445362139597d6d553ef04d546716abe3aaaa70",
+        "reference": "ghcr.io/llm-d/llm-d-router-endpoint-picker:v0.10.0",
+        "workload": "support/support-assistant-kserve-router-scheduler-9744cd6c4-tc995 (ReplicaSet/support-assistant-kserve-router-scheduler-9744cd6c4)"
+      },
+      {
+        "container": "manager",
+        "image_id": "docker.io/kserve/llmisvc-controller@sha256:be2261cc76509324d80a5b9998cd35c9d9e8d681453f21223c37fe0b5ea9f52c",
+        "reference": "kserve/llmisvc-controller:v0.21.0",
+        "workload": "kserve/llmisvc-controller-manager-556648d656-c7vvt (ReplicaSet/llmisvc-controller-manager-556648d656)"
+      },
+      {
+        "container": "envoy-gateway",
+        "image_id": "docker.io/envoyproxy/gateway@sha256:497df13b71f4e544c7e80414873041e291776c28cd788bcbee0d18421fa5db98",
+        "reference": "docker.io/envoyproxy/gateway:v1.8.1",
+        "workload": "envoy-gateway-system/envoy-gateway-5d4b5c47d-24xpg (ReplicaSet/envoy-gateway-5d4b5c47d)"
+      },
+      {
+        "container": "envoy",
+        "image_id": "docker.io/envoyproxy/envoy@sha256:5484ea0d443278cacd66a20efb7f21db02bbcae12153b487ea470cdadf8a4d02",
+        "reference": "docker.io/envoyproxy/envoy:distroless-v1.38.1",
+        "workload": "envoy-gateway-system/envoy-kserve-kserve-ingress-gateway-deaaa49b-68cc84c84b-dq8tk (ReplicaSet/envoy-kserve-kserve-ingress-gateway-deaaa49b-68cc84c84b)"
+      },
+      {
+        "container": "shutdown-manager",
+        "image_id": "docker.io/envoyproxy/gateway@sha256:497df13b71f4e544c7e80414873041e291776c28cd788bcbee0d18421fa5db98",
+        "reference": "docker.io/envoyproxy/gateway:v1.8.1",
+        "workload": "envoy-gateway-system/envoy-kserve-kserve-ingress-gateway-deaaa49b-68cc84c84b-dq8tk (ReplicaSet/envoy-kserve-kserve-ingress-gateway-deaaa49b-68cc84c84b)"
+      }
+    ],
+    "kind": "kind-cpu",
+    "kubernetes_version": "v1.34.0",
+    "name": "di-operate-cpu",
+    "tool_versions": {
+      "adapter_sha256": "9d983992dca87b689dd72cc969d2ec87650c969c50f37ff10eae26f32764e831",
+      "composition_lock_sha256": "2211efeb0620321767d1042ed8e5a9dee320e66017e6edb1304f2f046daa859d",
+      "failure_contract_sha256": "decb60422fe43a8b17edb9d16afad5058e81fc45b33f73f2514ed54fd8197f95",
+      "failure_contract_version": "1.1.0",
+      "failure_runner": "0.1.0",
+      "failure_runner_source_sha256": "45fbd658a26dcee501ddf97a39dcf381578715069628c5e17534b7948bfd1e63",
+      "kubectl_client": "v1.35.10",
+      "python": "3.12.12"
+    }
+  },
+  "events": [
+    {
+      "detail": "context=kind-di-operate-cpu cluster-id=160c82c9-78bd-4ebb-bd9d-0ae56c4b6721 kube-system-uid=48716cb9-ae34-4a11-904a-a189a0a3f56a",
+      "monotonic_s": 0.703,
+      "type": "environment_verified",
+      "utc": "2026-12-14T23:19:26.420Z"
+    },
+    {
+      "detail": "3 objects captured",
+      "monotonic_s": 1.527,
+      "type": "state_captured",
+      "utc": "2026-12-14T23:19:27.244Z"
+    },
+    {
+      "detail": "2 requests issued, first finished",
+      "monotonic_s": 2.029,
+      "type": "load_ready",
+      "utc": "2026-12-14T23:19:27.746Z"
+    },
+    {
+      "detail": "120 requests, goodput 2.000/s",
+      "monotonic_s": 62.536,
+      "type": "baseline_qualified",
+      "utc": "2026-12-14T23:20:28.253Z"
+    },
+    {
+      "detail": "kubectl scale deployment/<name>-kserve-router-scheduler --replicas=0",
+      "monotonic_s": 62.536,
+      "type": "injection_started",
+      "utc": "2026-12-14T23:20:28.253Z"
+    },
+    {
+      "detail": "spec replicas 0, ready picker pods 0, ready Service endpoints 0",
+      "monotonic_s": 63.098,
+      "type": "fault_confirmed",
+      "utc": "2026-12-14T23:20:28.816Z"
+    },
+    {
+      "detail": "window 60s",
+      "monotonic_s": 63.098,
+      "type": "observation_started",
+      "utc": "2026-12-14T23:20:28.816Z"
+    },
+    {
+      "monotonic_s": 123.109,
+      "type": "observation_finished",
+      "utc": "2026-12-14T23:21:28.826Z"
+    },
+    {
+      "monotonic_s": 123.109,
+      "type": "restore_started",
+      "utc": "2026-12-14T23:21:28.826Z"
+    },
+    {
+      "detail": "picker {'spec': 1, 'ready': 1, 'available': 1, 'updated': 1}, ready Service endpoints 1",
+      "monotonic_s": 161.176,
+      "type": "fault_cleared",
+      "utc": "2026-12-14T23:22:06.893Z"
+    },
+    {
+      "detail": "criteria met from monotonic 221.176s",
+      "monotonic_s": 311.668,
+      "type": "service_recovered",
+      "utc": "2026-12-14T23:24:37.385Z"
+    },
+    {
+      "detail": "all requests finished",
+      "monotonic_s": 311.87,
+      "type": "load_finished",
+      "utc": "2026-12-14T23:24:37.587Z"
+    },
+    {
+      "detail": "picker-replicas: verified (postcondition already held: picker {'spec': 1, 'ready': 1, 'available': 1, 'updated': 1}, ready Service endpoints 1)",
+      "monotonic_s": 312.235,
+      "type": "cleanup_verified",
+      "utc": "2026-12-14T23:24:37.952Z"
+    }
+  ],
+  "evidence_uri": "20261214T231926Z-17fd28/B1/picker-unavailable",
+  "finished_at": "2026-12-14T23:24:37.999Z",
+  "integration_subtype": "cpu-gateway",
+  "limitations": [
+    "The client-visible status code is unknown until observed.",
+    "On B3 (Agent Router v1.3.0) the filter is built the same way per Part 10; not re-read for this contract.",
+    "CPU tier: the llm-d inference simulator replaces vLLM; proves control-plane, routing and client behavior only, no KV transfer, cache or GPU latency",
+    "the repository working tree had uncommitted changes at run time"
+  ],
+  "run_id": "20261214T231926Z-17fd28",
+  "schema_version": 1,
+  "source_commit": "c97998a787719c724fd116298979459a846ed316",
+  "started_at": "2026-12-14T23:19:26.420Z",
+  "status": "FAIL",
+  "status_reason": "contract violated: A2, A4",
+  "validation_scope": "integration-validated"
+}

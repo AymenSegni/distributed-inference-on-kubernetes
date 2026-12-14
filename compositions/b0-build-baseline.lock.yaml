@@ -16,7 +16,7 @@ control_plane:
   llmd_router: {version: v0.10.0, manifests_sha256: 488c0f48f4d41067d2319e20761bae1e531cfcfc8c73ba979067365302ec1df0}
   envoy_gateway: {version: v1.8.1, digest: null}  # tag only
   envoy_ai_gateway: {version: v1.1.0, digest: null}  # tag only
-  leaderworkerset: {version: v0.8.0}
+  leaderworkerset: {version: v0.8.0, effective_via_one_shot_installer: v0.10.0}  # F54, observed 14 December 2026
   cert_manager: {version: v1.17.0}
   keda: {version: 2.20.2, chart_digest: db60b1fa60f0565fefa4ce2f87e855b6a8854363ee82962fbe28a12a70d64c4c}
   kube_prometheus_stack: {version: 94.2.2, crds_sha256: 355fa811104a0b0b0366814b7d2df952a10a47549dd16989f245f4de20a3f649}
@@ -41,3 +41,5 @@ constraints:
   - FailOpen on the InferencePool has no effect on Envoy AI Gateway v1.1.0 (fail-closed picker filter).
   - Weighted route-group canaries with InferencePool backends do not split on this gateway; weight 0 leaks.
   - Default Spot shutdown gives regular Pods 15 s against the preset's 60 s drain chain.
+  - "F55: the v0.21.0 one-shot installer asset (sha256 a81ad8b261149c82f9c65f11fc99f702ef7f7a6324c3b0d514a178e52acaec47) ships a kserve-config-sglang-template preset the v0.21.0 webhook rejects; the script exits non-zero (observed)."
+  - "F56: the same installer omits the inference.networking.x-k8s.io InferencePool CRD that the decode preset's routing sidecar watches; a P/D service never becomes Ready on that path until the CRD from the tag's config/llmisvc/gateway-inference-extension.yaml is applied (observed)."

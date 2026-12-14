@@ -1,0 +1,21 @@
+{
+  "generator": "failure_runner.load.HttpLoadGenerator",
+  "profile": {
+    "expected_choices": 1,
+    "id": "cpu-functional-fast",
+    "kind": "functional-fast",
+    "max_concurrency": 32,
+    "max_tokens": 16,
+    "min_stream_duration_s": null,
+    "rate_rps": 2.0,
+    "request_timeout_s": 30.0,
+    "total_bound_s": 15.0,
+    "ttft_bound_s": 5.0
+  },
+  "target": {
+    "authenticated": false,
+    "gateway": "http://127.0.0.1:18080",
+    "inference_path": "/support/support-assistant/v1/chat/completions",
+    "model_name": "support-assistant"
+  }
+}

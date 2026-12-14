@@ -1,0 +1,12 @@
+{
+  "budget_spent": 135,
+  "censored": 0,
+  "failed": 135,
+  "interval_s": [
+    62.53567775001284,
+    221.1759478750173
+  ],
+  "requests": 317,
+  "scope": "lab error budget; latency-inclusive; not production contractual budget; excludes behavioral quality",
+  "succeeded_out_of_bound": 0
+}

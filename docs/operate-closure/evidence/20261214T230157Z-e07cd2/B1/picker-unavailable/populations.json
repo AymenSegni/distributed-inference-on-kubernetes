@@ -1,0 +1,87 @@
+{
+  "crossing_injection": {
+    "by_http_status": {
+      "200": 1
+    },
+    "by_terminal": {
+      "complete_stop": 1
+    },
+    "censored": 0,
+    "finished": 1,
+    "in_bound": 1,
+    "submitted": 1
+  },
+  "during_fault": {
+    "by_http_status": {
+      "200": 59,
+      "500": 61
+    },
+    "by_terminal": {
+      "complete_length": 2,
+      "complete_stop": 56,
+      "http_error": 61,
+      "truncated": 1
+    },
+    "censored": 0,
+    "finished": 120,
+    "in_bound": 58,
+    "submitted": 120
+  },
+  "post_restore": {
+    "by_http_status": {
+      "200": 301,
+      "500": 2
+    },
+    "by_terminal": {
+      "complete_length": 39,
+      "complete_stop": 261,
+      "http_error": 2,
+      "truncated": 1
+    },
+    "censored": 0,
+    "finished": 303,
+    "in_bound": 300,
+    "submitted": 303
+  },
+  "pre_fault": {
+    "by_http_status": {
+      "200": 122
+    },
+    "by_terminal": {
+      "complete_length": 16,
+      "complete_stop": 105,
+      "truncated": 1
+    },
+    "censored": 0,
+    "finished": 122,
+    "in_bound": 121,
+    "submitted": 122
+  },
+  "restoration": {
+    "by_http_status": {
+      "200": 4,
+      "500": 61
+    },
+    "by_terminal": {
+      "complete_length": 1,
+      "complete_stop": 3,
+      "http_error": 61
+    },
+    "censored": 0,
+    "finished": 65,
+    "in_bound": 4,
+    "submitted": 65
+  },
+  "unconfirmed_gap": {
+    "by_http_status": {
+      "200": 1
+    },
+    "by_terminal": {
+      "complete_stop": 1
+    },
+    "censored": 0,
+    "finished": 1,
+    "in_bound": 1,
+    "submitted": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "confirmed": true,
+  "detail": "spec replicas 0, ready picker pods 0, ready Service endpoints 0",
+  "evidence": {
+    "counts": {
+      "available": 0,
+      "ready": 0,
+      "spec": 0,
+      "updated": 0
+    },
+    "ready_endpoints": 0,
+    "ready_pods": 0
+  }
+}
