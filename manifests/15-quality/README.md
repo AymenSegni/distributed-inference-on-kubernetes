@@ -7,7 +7,7 @@ Part 15 gave the evaluator a `quality-eval` tenant on the production gateway and
 | [00-namespace.yaml](00-namespace.yaml) | Namespace `quality-eval` with Pod Security labels, and a quota of four GPUs |
 | [10-identity.yaml](10-identity.yaml) | Evaluator ServiceAccount without a token; a namespaced operator Role to create and delete the references and the Job |
 | [20-references.yaml](20-references.yaml) | The three arms: BF16 and FP8 single-pod references, and a copy of the FP8 serving path (scheduler, P/D, CPU tier). No `router.route`, so KServe generates no HTTPRoute |
-| [30-gateway.yaml](30-gateway.yaml) | A Gateway used only for evaluation, a SecurityPolicy that admits only JWTs with `tenant: quality-eval`, and a local rate limit |
+| [30-gateway.yaml](30-gateway.yaml) | A Gateway used only for evaluation, with a ClusterIP proxy Service and no load balancer, a SecurityPolicy that admits only JWTs with `tenant: quality-eval`, and a local rate limit |
 | [40-route.yaml](40-route.yaml) | Exact `POST` routes to `/v1/chat/completions` and `/v1/completions` of each arm; every other path returns 404 |
 | [50-network-policies.yaml](50-network-policies.yaml) | Default deny; the evaluator reaches only DNS and the evaluation gateway; the references accept traffic only from that gateway and each other |
 | [60-evaluator-job.yaml](60-evaluator-job.yaml) | The lm-evaluation-harness run, hardened, deleted one hour after it ends |

@@ -13,6 +13,21 @@
 # envoy-gateway-crds.yaml release asset); statically checked by
 # quality/tests/test_eval_manifests.py. Not applied to a cluster: no
 # integration test has shown the isolation it describes.
+# Envoy Gateway v1.8.1 defaults the proxy Service to LoadBalancer, which would
+# give the evaluation gateway a billed, public address. ClusterIP keeps it inside
+# the cluster, as manifests/09-security/10-gateway.yaml does for production.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: quality-eval-proxy
+  namespace: quality-eval
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: ClusterIP
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -20,6 +35,11 @@ metadata:
   namespace: quality-eval
 spec:
   gatewayClassName: envoy
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: quality-eval-proxy
   listeners:
     - name: http
       protocol: HTTP

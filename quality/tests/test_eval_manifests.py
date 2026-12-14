@@ -180,3 +180,11 @@ def test_gpu_quota_bounds_the_run():
     quota = kind("ResourceQuota")[0]["spec"]["hard"]
     gpus = sum(1 + (1 if s["spec"].get("prefill") else 0) for s in kind("LLMInferenceService"))
     assert int(quota["requests.nvidia.com/gpu"]) == gpus == 4
+
+
+def test_evaluation_gateway_gets_no_load_balancer():
+    gw = kind("Gateway")[0]["spec"]
+    ref = gw["infrastructure"]["parametersRef"]
+    proxy = next(p for p in kind("EnvoyProxy") if p["metadata"]["name"] == ref["name"])
+    assert ref["kind"] == "EnvoyProxy"
+    assert proxy["spec"]["provider"]["kubernetes"]["envoyService"]["type"] == "ClusterIP"

@@ -1,8 +1,8 @@
 # Validation status
 
-What has been checked for each artifact, by which tool, against which version, and what has not been checked. Nothing in this repository has run on a Kubernetes cluster or a GPU, so no artifact is runtime-validated. A passing CI run means the files are well formed for the pinned versions. It does not mean they serve a request.
+What has been checked for each artifact, by which tool, against which version, and what has not been checked. A passing CI run means the files are well formed for the pinned versions. It does not mean they serve a request.
 
-Two manifests have been run through KServe v0.21.0's admission and controller in envtest, which is an API server without nodes. That is marked where it applies, and it is not runtime validation.
+Until 14 December 2026 nothing in this repository had run on a Kubernetes cluster. Two manifests had been run through KServe v0.21.0's admission and controller in envtest, an API server without nodes; that is marked where it applies. On 14 December 2026 the CPU lab ([operations/cpu-lab](../operations/cpu-lab/)) ran end to end on kind with the llm-d inference simulator, and one failure exercise ran on it (see [Recorded runs](#recorded-runs)). Nothing has run on a GPU, so nothing is gpu-validated, and no composition is qualified: B2 does not exist.
 
 ## Statuses
 
@@ -12,6 +12,19 @@ Two manifests have been run through KServe v0.21.0's admission and controller in
 | Static-validated | Parsed and checked by the named tooling against the pinned versions and schemas |
 | Runtime-validated | Executed in a documented environment, with evidence. **No artifact has this status.** |
 | Experimental / untested | Proposed or incomplete; not claimed to work end to end |
+
+The operate work (DI-OPERATE-01) uses the vocabulary of its evidence model, which refines the statuses above without replacing their history. A single artifact can hold several statuses for different claims.
+
+| Status | Meaning | Relation to the statuses above |
+| --- | --- | --- |
+| source-derived | Inferred from a named upstream source at a named tag or commit | Refines documentation-derived |
+| design | A proposal, incomplete or untested | Same as experimental / untested |
+| static-validated | Syntax, schema, configuration loader or unit-level logic checked by a named tool, with its result | Same as static-validated |
+| integration-validated, with a subtype | Run against a real API server (`api-server`), a controller (`controller`), the CPU simulator (`cpu-simulator`) or the CPU simulator behind the real gateway (`cpu-gateway`), with evidence | New. The envtest runs of 2 December 2026 are `api-server` and `controller` |
+| gpu-validated | Run on real accelerators and connector paths, with evidence | The GPU form of runtime-validated. **Nothing has this status.** |
+| production-observed | A bounded observation under real operating conditions, with publishable evidence | **Nothing has this status.** |
+
+A passed unit test is not a passed cluster test. A record proves only its own scope, composition and verdict: an integration-validated record with verdict FAIL is evidence that the stack violated its contract, not that it works.
 
 ## Artifacts
 
@@ -40,10 +53,49 @@ Two manifests have been run through KServe v0.21.0's admission and controller in
 | Shell commands in the READMEs | Documentation-derived, adapted as listed in [provenance.md](provenance.md#command-adaptations-in-the-readmes) | Static-validated (syntax and lint only) | `bash -n` and shellcheck on every `bash` block | **Never executed.** gcloud, Helm and kubectl commands have not run against any project or cluster. |
 | `operations/runbook.md` | Derived | Documentation-derived | markdownlint, links | Not exercised |
 | `operations/failure-modes.md`, documented behaviour table | Derived | Documentation-derived | markdownlint, links | Not exercised |
-| `operations/failure-modes.md`, exercise steps and the `block-nixl` NetworkPolicy | Composed | Experimental / untested | `bash -n`, shellcheck; the policy's labels compared with the Deployments KServe's controller generates in envtest | Never run; no policy has been applied; enforcement is a property of your cluster |
+| `operations/failure-modes.md`, exercise steps and the `block-nixl` NetworkPolicy | Composed | Experimental / untested (the executable forms are the failure-runner exercises below) | `bash -n`, shellcheck; the policy's labels compared with the Deployments KServe's controller generates in envtest | Never run; no policy has been applied; enforcement is a property of your cluster |
 | `tests/kserve-v0.21.0/*_test.go` | Composed | Run on 2 December 2026, see its README | KServe v0.21.0's test suite, envtest Kubernetes 1.36.2 | Not in CI. Shows what KServe's code does with these files, not that they serve |
 | `post-training/README.md`, OpenRL quickstart | Derived | Documentation-derived | `bash -n`, shellcheck; the v0.0.9 bundle's checksum checked against the release's `checksums.sha256` | Never run; needs a DRA-enabled cluster |
 | `post-training/adapter-handoff-design.md` | Derived | Experimental / untested | markdownlint, links | A design; step 3 has no documented procedure |
+
+## Operate-closure artifacts (Parts 9 to 15)
+
+Statuses use the vocabulary above. Counts are from each package's test script, run on 15 December 2026 on macOS with no cluster.
+
+| Artifact | Status | Checked by | Not checked |
+| --- | --- | --- | --- |
+| `compositions/registry.yaml`, `compositions/*.lock.yaml` | source-derived (pins read at their tags), static-validated (yamllint; read by the runner and the release gate in their tests) | yamllint; runner and release-gate unit tests | B1 is proposed, not qualified; B2 does not exist; B3 is a candidate |
+| `schemas/*.schema.json` | static-validated | JSON parse; each package's tests validate their records against them | Nothing beyond the records the tests produce |
+| `docs/operate-closure/baseline.md`, `traceability.yaml` | source-derived | yamllint (traceability) | — |
+| `operations/failure-contract.yaml` | static-validated (schema and cross-reference checks); the `picker-unavailable` row also integration-validated (`cpu-gateway`), observed once, verdict FAIL | `scripts/test-failure-runner.sh` | Every other row is not observed |
+| `operations/failure-runner/` | static-validated: 201 offline tests, including reproductions of the defects of the harness published in Part 11; executed once against the CPU lab | `scripts/test-failure-runner.sh` (pytest, uv-locked) | Only one exercise has run on a cluster |
+| `operations/exercises/picker_unavailable.py` | integration-validated (`cpu-gateway`): run `20261214T230157Z-e07cd2`, verdict FAIL | Lifecycle tests; the recorded run | The GPU tier; the owner decision on its draining phase is pending |
+| `operations/exercises/` (the other four adapters) | static-validated | Lifecycle tests against a fake cluster in simulated time | Never run on a cluster |
+| `operations/gpu-qualification/` | design | markdownlint, links, shell blocks | Never executed; needs owner approval and a budget |
+| `operations/cpu-lab/` | integration-validated: bootstrap, readiness and the `picker-unavailable` exercise ran end to end on kind on 14 December 2026 | The recorded run and its environment capture | A clean rebuild from the scripts alone is not yet recorded |
+| `.github/workflows/failure-runner.yml` | static-validated | actionlint 1.7.12 | Never run on GitHub |
+| `security/tenant-salt/` | static-validated (77 unit tests and subtests) | `scripts/test-security.sh` (go vet, go test -race) | Not run with Envoy; image not built |
+| `security/request-recorder/` | static-validated (4 unit tests) | `scripts/test-security.sh` | Not run on a cluster |
+| `security/artifact-verifier/` | static-validated (24 tests) | `scripts/test-security.sh` (pytest) | Not run in a pod on a cluster |
+| `security/gateway-config/` | design | — | Not loaded by Envoy Gateway |
+| `tests/security/` | static-validated (37 offline tests); 9 CPU-lab cases written and not run | `scripts/test-security.sh` | The lab cases |
+| `manifests/09-security/` | static-validated | kubeconform, pinned schemas | Never applied |
+| `manifests/12-gitops/` | static-validated (Argo CD v3.6.6 CRDs) | kubeconform; `operations/release-gate/tests/test_gitops.py` | The custom Lua health check has not executed; never applied |
+| `operations/release-gate/`, `operations/change-classes.yaml`, `operations/release-policy.yaml` | static-validated (42 tests) | `scripts/test-release.sh` | No real release decided |
+| `operations/rollback-and-break-glass.md`, `operations/incident-response.md` | design | markdownlint, links | No step has run |
+| `benchmarks/finops/` | static-validated (78 tests; promtool rule tests) | `scripts/test-finops.sh` | Never read a real billing export; every example is synthetic |
+| `benchmarks/queries/` (corrected rules and tests) | static-validated | promtool 3.16.0 `check rules`, `test rules` | Never ran against a live Prometheus |
+| `governance/` | static-validated (71 tests) | `scripts/test-governance.sh` | Never read a running cluster, project or bucket |
+| `manifests/14-governance/`, `manifests/15-quality/` | design (kubeconform-valid) | kubeconform, pinned schemas | CEL expressions not evaluated by an API server; never applied |
+| `quality/` | static-validated (203 tests) | `scripts/test-quality.sh` | No evaluation has run; every score is a synthetic input |
+
+## Recorded runs
+
+| Run | Exercise | Composition and tier | Scope | Verdict | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| `20261214T230157Z-e07cd2` | `picker-unavailable` | B1, CPU (kind, llm-d-inference-sim v1.1.0) | integration-validated, `cpu-gateway` | FAIL (A2, A3, A4); A1, A5, A6, A7 PASS; cleanup verified; recovery 92.9 s against a 120 s target | [evidence](operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/) |
+
+What the run showed: for about 30 s after the scale to zero, the terminating picker kept serving requests (router v0.10.0's `--drain-timeout` default); after that, every request failed with HTTP 500 until the picker returned, after a median of about 9 s and up to 20 s. Fail-closed is confirmed on the CPU tier once the picker process is gone; the slow rejections fail the 5 s bound. Whether to split the exercise into a draining and an absent phase is an owner decision recorded in the failure contract, and the verdict stays FAIL until then.
 
 [provenance.md](provenance.md) gives the source of every file. [compatibility-matrix.md](compatibility-matrix.md) gives every pinned version.
 

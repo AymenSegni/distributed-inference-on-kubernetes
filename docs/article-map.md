@@ -4,6 +4,8 @@ Every code block in the series, with the file that carries it in this repository
 
 Series revision: blog commit `848834a5bf3a842c0bdafd1e832c8b617b780085` (2 December 2026), which includes the review corrections of 30 November and the corrections of 2 December; see [corrections.md](corrections.md).
 
+Parts 3 to 8 were corrected again on 14 December 2026: the model URI in Parts 5 to 7 pins a revision, and Part 8's failure table and runbook changed. The as-published manifests follow that text. Parts 9 to 15 are mapped against their drafts of 14 and 15 December 2026, which are not yet published; their links name the article, not a section.
+
 ## Part 1: The Mental Model
 
 | Section | Article block | In this repository |
@@ -86,6 +88,87 @@ Series revision: blog commit `848834a5bf3a842c0bdafd1e832c8b617b780085` (2 Decem
 | [What RL bought on a real benchmark](https://aymensegni.com/posts/distributed-inference-08-openrl-day-2#what-rl-bought-on-a-real-benchmark) | Upstream-reported pass rates | [post-training/README.md](../post-training/README.md), attributed to the OpenRL project |
 | [Closing the loop: from adapter to production](https://aymensegni.com/posts/distributed-inference-08-openrl-day-2#closing-the-loop-from-adapter-to-production) | Closed-loop design, `lora adapters (excerpt)` | [post-training/adapter-handoff-design.md](../post-training/adapter-handoff-design.md) (design, not executable); linked upstream: [LoRA adapter samples](https://github.com/kserve/kserve/tree/v0.21.0/docs/samples/llmisvc/lora-adapters) |
 | [Day 2: the runbook](https://aymensegni.com/posts/distributed-inference-08-openrl-day-2#day-2-the-runbook) | Runbook table, upgrade table | [operations/runbook.md](../operations/runbook.md) |
-| [Failure modes to test](https://aymensegni.com/posts/distributed-inference-08-openrl-day-2#failure-modes-to-test) | Failure-mode table; `check-enforcement`, `block-nixl.yaml` and `probe-nixl` | [operations/failure-modes.md](../operations/failure-modes.md), [benchmarks/results-template/failure-exercises.csv](../benchmarks/results-template/failure-exercises.csv) |
+| [Failure modes to test](https://aymensegni.com/posts/distributed-inference-08-openrl-day-2#failure-modes-to-test) | Failure-mode table; `check-enforcement`, `block-nixl.yaml` and `probe-nixl` | [operations/failure-modes.md](../operations/failure-modes.md); the executable forms are the exercises in [operations/failure-contract.yaml](../operations/failure-contract.yaml), [benchmarks/results-template/failure-exercises.csv](../benchmarks/results-template/failure-exercises.csv) |
 
 Part 8 has no Kubernetes manifests of its own, so there is no `manifests/08-*` directory.
+
+## Part 9: Security and Multi-Tenancy
+
+Article: [Part 9](https://aymensegni.com/posts/distributed-inference-09-security-multi-tenancy). Status of each artifact: [validation-status.md](validation-status.md).
+
+| Section | In this repository |
+| --- | --- |
+| Step 1: authentication | [manifests/09-security/10-gateway.yaml](../manifests/09-security/10-gateway.yaml) |
+| Step 2: authorization | [30-security-policies.yaml](../manifests/09-security/30-security-policies.yaml), [40-inference-route.yaml](../manifests/09-security/40-inference-route.yaml) |
+| Remove first, then set from identity | [20-client-traffic-policies.yaml](../manifests/09-security/20-client-traffic-policies.yaml) |
+| The salt and the KV fields travel in the body | [security/tenant-salt/](../security/tenant-salt/README.md), [50-tenant-salt.yaml](../manifests/09-security/50-tenant-salt.yaml) |
+| Step 4: tenant-specific quotas | [60-rate-limits.yaml](../manifests/09-security/60-rate-limits.yaml), [security/gateway-config/](../security/gateway-config/README.md) |
+| Step 5: network policies | [80-network-policies.yaml](../manifests/09-security/80-network-policies.yaml) |
+| Step 7: secrets management | [00-service-accounts.yaml](../manifests/09-security/00-service-accounts.yaml) |
+| Verifying before vLLM starts | [security/artifact-verifier/](../security/artifact-verifier/README.md), [90-support-assistant-hardened.yaml](../manifests/09-security/90-support-assistant-hardened.yaml) |
+| Security tests | [tests/security/](../tests/security/README.md), [security/request-recorder/](../security/request-recorder/README.md) |
+
+## Part 10: Failure-Mode Analysis
+
+Article: [Part 10](https://aymensegni.com/posts/distributed-inference-10-failure-mode-analysis).
+
+| Section | In this repository |
+| --- | --- |
+| The failure contract (the matrix as data, with Part 9's dependencies, streams, storage and draining) | [operations/failure-contract.yaml](../operations/failure-contract.yaml), schema [failure-contract.schema.json](../schemas/failure-contract.schema.json) |
+| Two paths to wrong output | [operations/incident-response.md](../operations/incident-response.md) |
+| The configuration that makes the contract true, the sheet | Not packaged as manifests: excerpts on Part 7's manifest; the hardened service is in [manifests/09-security/](../manifests/09-security/README.md) |
+
+## Part 11: Failure Injection as Executable Tests
+
+Article: [Part 11](https://aymensegni.com/posts/distributed-inference-11-failure-injection-tests).
+
+| Section | In this repository |
+| --- | --- |
+| The anatomy of an executable test, the harness and the load it drives | [operations/failure-runner/](../operations/failure-runner/README.md), [scripts/test-failure-runner.sh](../scripts/test-failure-runner.sh) |
+| One exercise per failure | [operations/exercises/](../operations/exercises/README.md), [operations/failure-contract.yaml](../operations/failure-contract.yaml) |
+| CPU on kind with the simulator | [operations/cpu-lab/](../operations/cpu-lab/) and its [service manifest](../operations/cpu-lab/manifests/support-assistant-sim.yaml) |
+| A GPU lab, and the GPU-only exercises | [operations/gpu-qualification/](../operations/gpu-qualification/README.md) |
+| The CI workflow | [.github/workflows/failure-runner.yml](../.github/workflows/failure-runner.yml) |
+| Recording results | [schemas/evidence-result.schema.json](../schemas/evidence-result.schema.json); the first recorded run is in [operate-closure/evidence/](operate-closure/evidence/) |
+
+## Part 12: GitOps and Release Engineering
+
+Article: [Part 12](https://aymensegni.com/posts/distributed-inference-12-gitops-release-engineering).
+
+| Section | In this repository |
+| --- | --- |
+| One Application per layer | [manifests/12-gitops/](../manifests/12-gitops/README.md) |
+| House rules as an admission policy | [security/artifact-verifier/kserve-render/](../security/artifact-verifier/kserve-render/README.md) |
+| A release gate that reads evidence | [operations/release-gate/](../operations/release-gate/README.md), [release-policy.yaml](../operations/release-policy.yaml), [change-classes.yaml](../operations/change-classes.yaml) |
+| Step 7: rollback | [operations/rollback-and-break-glass.md](../operations/rollback-and-break-glass.md) |
+| Compositions | [compositions/registry.yaml](../compositions/registry.yaml) and the lock files |
+
+## Part 13: FinOps and the Cost of a Successful Inference
+
+Article: [Part 13](https://aymensegni.com/posts/distributed-inference-13-finops).
+
+| Section | In this repository |
+| --- | --- |
+| What vLLM reports | [benchmarks/queries/](../benchmarks/queries/README.md) (corrected rules and their tests) |
+| The worksheet and the ledger | [benchmarks/finops/](../benchmarks/finops/README.md), [cost-worksheet.v1.yaml](../benchmarks/finops/worksheet/cost-worksheet.v1.yaml) |
+
+## Part 14: Inference Data Governance
+
+Article: [Part 14](https://aymensegni.com/posts/distributed-inference-14-data-governance).
+
+| Section | In this repository |
+| --- | --- |
+| Step 1: prompt retention | [manifests/14-governance/no-prompt-logging.yaml](../manifests/14-governance/no-prompt-logging.yaml), [governance/data-inventory.yaml](../governance/data-inventory.yaml) |
+| Step 3: cache persistence | [contract-review-pool.yaml](../manifests/14-governance/contract-review-pool.yaml), [volatile-cache-pools.yaml](../manifests/14-governance/volatile-cache-pools.yaml), [governance/placement/](../governance/placement/README.md) |
+| Test it with synthetic markers | [governance/telemetry-markers/](../governance/telemetry-markers/README.md) |
+
+## Part 15: Model Quality and Behavioral Assurance
+
+Article: [Part 15](https://aymensegni.com/posts/distributed-inference-15-model-quality).
+
+| Section | In this repository |
+| --- | --- |
+| Two comparisons: quantization and serving path | [manifests/15-quality/](../manifests/15-quality/README.md) |
+| Sample size and error bars | [quality/qgate/stats.py](../quality/qgate/stats.py) |
+| Settings that change the answer, evaluation datasets, judge bias, adapter provenance | [quality/examples/](../quality/examples/README.md) |
+| Quality-aware promotion criteria | [quality/](../quality/README.md) |

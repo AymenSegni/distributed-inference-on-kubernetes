@@ -2,6 +2,30 @@
 
 Each release names the series revision it was extracted from, so every artifact can be traced to the article text it came from.
 
+## Unreleased (proposed as 0.2.0, not tagged)
+
+Adds the Operate chapter, Parts 9 to 15, and the corrections of mission DI-OPERATE-01. Nothing is tagged or released until the owner approves it. The Build artifacts of 0.1.1 stay reproducible as composition B0; the Operate artifacts target B1, which is proposed and not qualified. B2 does not exist. No GPU result exists. The CPU lab ran end to end on kind on 14 December 2026, and its first exercise result is recorded, a FAIL, in [docs/corrections.md](docs/corrections.md).
+
+Added:
+
+- Compositions: [compositions/registry.yaml](compositions/registry.yaml) and lock files for B0, B1 and B3.
+- Common evidence record: [schemas/evidence-result.schema.json](schemas/evidence-result.schema.json), shared by failure, security, governance, quality, release and cost checks, and the traceability register [docs/operate-closure/traceability.yaml](docs/operate-closure/traceability.yaml).
+- Part 9: deployable trust boundary in [manifests/09-security/](manifests/09-security/), the tenant salt service, artifact verifier and request recorder in [security/](security/), and [tests/security/](tests/security/).
+- Parts 10 and 11: the failure contract, the [failure runner](operations/failure-runner/), exercise adapters, the [CPU lab](operations/cpu-lab/) and the [GPU qualification procedures](operations/gpu-qualification/README.md), which have not run.
+- Part 12: Argo CD layout in [manifests/12-gitops/](manifests/12-gitops/), the [release gate](operations/release-gate/), release policy and change classes.
+- Part 13: the [cost calculator and worksheet](benchmarks/finops/) and corrected recording rules with promtool tests in [benchmarks/queries/](benchmarks/queries/README.md).
+- Part 14: the data inventory, placement check and telemetry marker harness in [governance/](governance/), and [manifests/14-governance/](manifests/14-governance/).
+- Part 15: statistics, the promotion gate and dataset, record and provenance checks in [quality/](quality/), and the isolated evaluation environment in [manifests/15-quality/](manifests/15-quality/).
+- One offline test script per package: `scripts/test-security.sh`, `test-failure-runner.sh`, `test-release.sh`, `test-finops.sh`, `test-governance.sh`, `test-quality.sh`.
+
+Migration notes from 0.1.1:
+
+- **Pinned model revision.** B1 names the model by revision: `hf://Qwen/Qwen3.6-27B-FP8:a56219b8202864dc6d3e565be5ff1eea01f54cb4`. A manifest that still uses the bare `hf://Qwen/Qwen3.6-27B-FP8` follows the repository's `main` branch; add the revision before you compare results across runs.
+- **Results.** Every check now writes one record in the common evidence schema, whatever its outcome. The failure record moves from the v1 template [benchmarks/results-template/failure-exercises.csv](benchmarks/results-template/failure-exercises.csv) to `summary.csv` version 2, derived from the records by `failure-runner summarize`; [the column mapping](operations/failure-runner/README.md#summary-csv-and-migration) lists every renamed field. The v1 template held no rows, so nothing needs converting.
+- **Part 11 harness.** The published `run-exercise.sh` and `stream_outcomes.py` are replaced by `failure-runner`. Its exit codes differ: 0 PASS, 1 FAIL, 2 ERROR, 3 INCONCLUSIVE, 4 SKIPPED, 5 NOT_RUN. A failed cleanup is an ERROR, and a run against anything but an allowlisted disposable cluster is refused.
+- **Part 13 rules.** `support:vllm_idle_replicas` and `support:gpu_not_serving` no longer fall back to zero. While telemetry is incomplete they are absent, and `support:finops_telemetry_state{state="unknown"}` and `support:finops_telemetry_problem` say why. Dashboards and alerts that read a missing series as 0 must read the state series instead. kube-state-metrics needs `cloud.google.com/gke-nodepool` in `metricLabelsAllowlist`.
+- **Part 15 gate.** The published `quality/gate.py` is replaced by `python -m qgate gate`, which adds exit code 3 for invalid input and runner errors (held, never promoted) and requires the policy, both arms' lock hashes and the prerequisite evidence in its input.
+
 ## 0.1.1 (2 December 2026)
 
 Corrective release. It replaces the v0.1.0 Part 7 manifest, which KServe v0.21.0 rejects, and follows the corrections published on 2 December 2026 in blog commit `848834a5bf3a842c0bdafd1e832c8b617b780085`. The files marked "as published" match that commit. The pinned versions are the same as in 0.1.0. See [docs/corrections.md](docs/corrections.md).
