@@ -1,0 +1,17 @@
+# Negative fixture: must be rejected by kubeconform (unknown field failopen,
+# which would otherwise be ignored and leave the default). Not a manifest.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyExtensionPolicy
+metadata:
+  name: bad
+  namespace: support
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: support-assistant-inference
+  extProc:
+    - backendRefs:
+        - name: tenant-salt
+          port: 9000
+      failopen: false

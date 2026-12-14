@@ -1,0 +1,96 @@
+# Part 9, Steps 1 to 3: authentication, authorization and claim headers
+# https://aymensegni.com/posts/distributed-inference-09-security-multi-tenancy#step-2-authorization
+#
+# Form: composed for DI-OPERATE-01 (B1) from the article's three fragments,
+# assembled into complete objects; the batch listener gains an authorization
+# rule (the article relied on the API key alone).
+# Sources: Envoy Gateway v1.8.1 api/v1alpha1/securitypolicy_types.go,
+# jwt_types.go (ClaimToHeader), api_key_auth_types.go (forwardClientIDHeader,
+# sanitize), authorization_types.go (Principal.jwt, Principal.headers).
+# Filter order relied on, internal/xds/translator/httpfilters.go at v1.8.1:
+# API key 6, JWT 9, ext_proc 100+, RBAC (authorization) 301, rate limits
+# 302/303, router 310. Issuer, audience and JWKS URL are placeholders for a
+# disposable test identity provider. Not run on a cluster.
+# Validation status: static-validated (kubeconform, Envoy Gateway v1.8.1 CRDs).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: support-apps
+  namespace: kserve
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: kserve-ingress-gateway
+      sectionName: https
+  jwt:
+    # optional is left unset: its default, false, refuses a request without a token.
+    providers:
+      - name: idp
+        issuer: https://idp.example.com
+        audiences:
+          - support-assistant
+        remoteJWKS:
+          uri: https://idp.example.com/.well-known/jwks.json
+        claimToHeaders:
+          - header: x-llm-d-inference-objective
+            claim: objective
+          - header: x-llm-d-inference-fairness-id
+            claim: tenant
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: helpdesk-chat
+        action: Allow
+        operation:
+          methods: [POST]
+        principal:
+          jwt:
+            provider: idp
+            claims:
+              - name: tenant
+                values: [helpdesk]
+              - name: objective
+                values: [support-chat]
+      - name: contract-review-documents
+        action: Allow
+        operation:
+          methods: [POST]
+        principal:
+          jwt:
+            provider: idp
+            claims:
+              - name: tenant
+                values: [contract-review]
+              - name: objective
+                values: [support-documents]
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: support-batch
+  namespace: kserve
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: kserve-ingress-gateway
+      sectionName: batch
+  apiKeyAuth:
+    credentialRefs:
+      - name: support-batch-api-keys # Opaque Secret, key "support-ops"; synced by External Secrets, never committed
+    extractFrom:
+      - headers: [x-api-key]
+    forwardClientIDHeader: x-llm-d-inference-fairness-id
+    sanitize: true
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: support-ops-batch
+        action: Allow
+        operation:
+          methods: [POST]
+        principal:
+          headers: # written by the API key filter (6) after the client's copy was removed early
+            - name: x-llm-d-inference-fairness-id
+              values: [support-ops]

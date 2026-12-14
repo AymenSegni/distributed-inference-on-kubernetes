@@ -1,0 +1,74 @@
+# Part 9, Step 1: HTTPS listeners on a private address
+# https://aymensegni.com/posts/distributed-inference-09-security-multi-tenancy#step-1-authentication
+#
+# Form: composed for DI-OPERATE-01 (B1) from the article's Gateway, plus the
+# EnvoyProxy that Part 5 and Part 9 describe but did not write. Not run.
+# Sources: Gateway API v1.5.1 (listeners, TLS, allowedRoutes,
+# infrastructure.parametersRef); Envoy Gateway v1.8.1
+# api/v1alpha1/envoyproxy_types.go (provider.kubernetes.envoyService.type).
+# Validation status: static-validated (kubeconform against Gateway API v1.5.1
+# and Envoy Gateway v1.8.1 CRD schemas).
+#
+# Replaces the kserve-ingress-gateway that KServe's installer created (Part 5),
+# which has a plain HTTP listener on port 80 open to every namespace.
+# Prerequisite: a cert-manager Certificate that writes the Secret
+# kserve/support-assistant-tls for assistant.example.com (placeholder host).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: internal-proxy
+  namespace: kserve
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: ClusterIP # no address outside the cluster
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: kserve-ingress-gateway
+  namespace: kserve
+spec:
+  gatewayClassName: envoy
+  infrastructure:
+    labels:
+      serving.kserve.io/gateway: kserve-ingress-gateway
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: internal-proxy
+  listeners:
+    - name: https # helpdesk and contract-review, JWT
+      protocol: HTTPS
+      port: 443
+      hostname: assistant.example.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: support-assistant-tls
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: support
+    - name: batch # support-ops, API key
+      protocol: HTTPS
+      port: 8443
+      hostname: assistant.example.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: support-assistant-tls
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: support

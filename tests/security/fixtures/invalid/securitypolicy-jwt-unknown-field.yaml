@@ -1,0 +1,20 @@
+# Negative fixture: must be rejected by kubeconform (claimToHeader is not a
+# field; the real name is claimToHeaders). Not a manifest.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: bad
+  namespace: kserve
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: kserve-ingress-gateway
+  jwt:
+    providers:
+      - name: idp
+        remoteJWKS:
+          uri: https://idp.example.com/.well-known/jwks.json
+        claimToHeader:
+          - header: x-llm-d-inference-fairness-id
+            claim: tenant

@@ -1,0 +1,102 @@
+# CPU lab only: the request recorder behind its own lab route.
+# Form: composed for DI-OPERATE-01 (spec 5.1, "a request-recording simulator
+# or fixture with synthetic data"). Never apply this outside a disposable lab.
+# The image is security/request-recorder (not built; REGISTRY and DIGEST are
+# placeholders). Validation status: static-validated (kubeconform). Not run.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: request-recorder
+  namespace: support
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: request-recorder
+  namespace: support
+  labels:
+    app.kubernetes.io/name: request-recorder
+spec:
+  replicas: 1 # records are in memory; one replica keeps them in one place
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: request-recorder
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: request-recorder
+    spec:
+      serviceAccountName: request-recorder
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: recorder
+          image: REGISTRY/request-recorder@sha256:DIGEST
+          args: [--listen=:8000, --admin-listen=:8081]
+          ports:
+            - name: http
+              containerPort: 8000
+            - name: admin
+              containerPort: 8081
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: admin
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: request-recorder
+  namespace: support
+spec:
+  selector:
+    app.kubernetes.io/name: request-recorder
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+    - name: admin
+      port: 8081
+      targetPort: admin
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: request-recorder
+  namespace: support
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: request-recorder
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: # only the gateway's proxies reach the inference port; read records through port-forward
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: kserve-ingress-gateway
+              gateway.envoyproxy.io/owning-gateway-namespace: kserve
+      ports:
+        - protocol: TCP
+          port: 8000

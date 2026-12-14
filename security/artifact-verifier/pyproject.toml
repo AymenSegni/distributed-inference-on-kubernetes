@@ -1,0 +1,30 @@
+[project]
+name = "di-artifact-verifier"
+version = "0.1.0"
+description = "Download-then-verify gate for model and adapter artifacts (DI-OPERATE-01, Part 9 Step 8). Test-validated offline only."
+requires-python = "==3.12.*"
+dependencies = [
+  "model-signing==1.1.1",
+  "cryptography==51.0.1",
+  # model-signing 1.1.1 imports certifi and OpenSSL (_signing/sign_certificate.py) but does not
+  # declare them; sigstore 4.6.0 no longer pulls them in.
+  "certifi==2026.11.20",
+  "pyopenssl==26.5.1",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[project.scripts]
+di-artifact-verifier = "artifact_verifier.cli:main"
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/artifact_verifier"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

@@ -1,0 +1,178 @@
+# Part 9, Step 3: the tenant-salt body processor
+# https://aymensegni.com/posts/distributed-inference-09-security-multi-tenancy#the-salt-and-the-kv-fields-travel-in-the-body
+#
+# Form: composed for DI-OPERATE-01 (B1). The service is security/tenant-salt.
+# Sources: Envoy Gateway v1.8.1 api/v1alpha1/envoyextensionypolicy_types.go and
+# ext_proc_types.go (processingMode, failOpen, messageTimeout);
+# internal/xds/translator/extproc.go (request headers are sent whenever
+# processingMode.request is set; body Buffered maps to BUFFERED).
+# Validation status: static-validated (kubeconform; the ConfigMap equals
+# security/tenant-salt/testdata/entitlements.example.json, checked by
+# tests/security). Not run on a cluster; the image is not built.
+#
+# Placeholders: REGISTRY and DIGEST (build security/tenant-salt/Dockerfile and
+# pin the pushed digest). Secret tenant-salts holds one 256-bit hex salt per
+# tenant, synced by External Secrets from the secret manager; never commit it.
+#
+# Filter position: ext_proc runs at 100+, after JWT (9) and API key (6), and
+# before authorization (301) and the rate limits (302, 303). So the processor
+# sees the claim-derived fairness header, and also sees authenticated requests
+# that authorization or the rate limit will refuse afterwards.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tenant-salt-entitlements
+  namespace: support
+data:
+  entitlements.json: |
+    {
+      "schema_version": 1,
+      "fairness_header": "x-llm-d-inference-fairness-id",
+      "objective_header": "x-llm-d-inference-objective",
+      "max_body_bytes": 4194304,
+      "routes": {
+        "/support/support-assistant/v1/chat/completions": "chat-completions"
+      },
+      "strip_fields": ["kv_transfer_params"],
+      "tenants": {
+        "helpdesk": {"objectives": ["support-chat"], "models": ["support-assistant"]},
+        "contract-review": {"objectives": ["support-documents"], "models": ["support-assistant"]},
+        "support-ops": {"objectives": ["support-batch"], "models": ["support-assistant"]}
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tenant-salt
+  namespace: support
+  labels:
+    app.kubernetes.io/name: tenant-salt
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tenant-salt
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tenant-salt
+    spec:
+      serviceAccountName: tenant-salt
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway # a one-node CPU lab still schedules both
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenant-salt
+      containers:
+        - name: tenant-salt
+          image: REGISTRY/tenant-salt@sha256:DIGEST
+          args:
+            - --listen=:9000
+            - --entitlements=/etc/tenant-salt/entitlements.json
+            - --salt-dir=/var/run/tenant-salts
+            - --stream-timeout=5s
+          ports:
+            - name: grpc
+              containerPort: 9000
+              protocol: TCP
+          readinessProbe:
+            grpc:
+              port: 9000
+            periodSeconds: 5
+          livenessProbe:
+            grpc:
+              port: 9000
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: entitlements
+              mountPath: /etc/tenant-salt
+              readOnly: true
+            - name: salts
+              mountPath: /var/run/tenant-salts
+              readOnly: true
+      volumes:
+        - name: entitlements
+          configMap:
+            name: tenant-salt-entitlements
+        - name: salts
+          secret:
+            secretName: tenant-salts
+            defaultMode: 0440
+            items:
+              - key: helpdesk
+                path: helpdesk
+              - key: contract-review
+                path: contract-review
+              - key: support-ops
+                path: support-ops
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tenant-salt
+  namespace: support
+spec:
+  selector:
+    app.kubernetes.io/name: tenant-salt
+  ports:
+    - name: grpc
+      port: 9000
+      targetPort: grpc
+      protocol: TCP
+      appProtocol: kubernetes.io/h2c
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: tenant-salt
+  namespace: support
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tenant-salt
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyExtensionPolicy
+metadata:
+  name: tenant-salt
+  namespace: support
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: support-assistant-inference
+  extProc:
+    - backendRefs:
+        - name: tenant-salt
+          port: 9000
+      processingMode:
+        request:
+          body: Buffered # the whole JSON body in one message, so it can be rewritten
+      failOpen: false # no processor, no request
+      messageTimeout: 2s

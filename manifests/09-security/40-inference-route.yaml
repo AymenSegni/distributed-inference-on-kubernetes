@@ -1,0 +1,56 @@
+# Part 9, Step 2: the only route to the support assistant
+# https://aymensegni.com/posts/distributed-inference-09-security-multi-tenancy#step-2-authorization
+#
+# Form: derived for DI-OPERATE-01 (B1) from the article's HTTPRoute. Changes:
+# - Exact path instead of PathPrefix, so /v1/chat/completions/<anything> no
+#   longer reaches vLLM (with PathPrefix and ReplacePrefixMatch it did).
+# - method: POST in the match, so other methods get 404 on both listeners.
+# - ReplaceFullPath instead of ReplacePrefixMatch.
+# - Both listeners named explicitly.
+# Rule shape (backendRef, timeouts) from KServe v0.21.0
+# config/llmisvcconfig/config-llm-router-route.yaml; refs from
+# pkg/apis/serving/v1alpha2/llm_inference_service_types.go. Filter and match
+# fields from Gateway API v1.5.1 (HTTPRouteMatch.method, HTTPPathModifier
+# ReplaceFullPath). Not run on a cluster: whether RouterReady stays True with a
+# user-managed route next to a scheduler is untested (Part 9 says so too).
+# Validation status: static-validated (kubeconform, Gateway API v1.5.1).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: support-assistant-inference
+  namespace: support
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: kserve-ingress-gateway
+      namespace: kserve
+      sectionName: https
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: kserve-ingress-gateway
+      namespace: kserve
+      sectionName: batch
+  hostnames:
+    - assistant.example.com
+  rules:
+    - name: chat-completions
+      matches:
+        - path:
+            type: Exact
+            value: /support/support-assistant/v1/chat/completions
+          method: POST
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /v1/chat/completions
+      backendRefs:
+        - group: inference.networking.k8s.io
+          kind: InferencePool
+          name: support-assistant-inference-pool
+          port: 8000
+      timeouts:
+        request: 0s
+        backendRequest: 0s

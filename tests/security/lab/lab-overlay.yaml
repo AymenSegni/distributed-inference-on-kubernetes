@@ -1,0 +1,147 @@
+# CPU lab only: route the recorder through the same listeners, identity,
+# processor and quota as the service, and lower the quotas so a test can reach
+# them. Apply after manifests/09-security/ in a disposable lab; it replaces the
+# tenant-salt ConfigMap and the tenant-limits policy of the same names.
+# Form: composed for DI-OPERATE-01. Validation status: static-validated
+# (kubeconform). Not run on a cluster.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: support-lab-recorder
+  namespace: support
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: kserve-ingress-gateway
+      namespace: kserve
+      sectionName: https
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: kserve-ingress-gateway
+      namespace: kserve
+      sectionName: batch
+  hostnames:
+    - assistant.example.com
+  rules:
+    - name: recorder
+      matches:
+        - path:
+            type: Exact
+            value: /support/lab-recorder/v1/chat/completions
+          method: POST
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /v1/chat/completions
+      backendRefs:
+        - name: request-recorder
+          port: 8000
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyExtensionPolicy
+metadata:
+  name: tenant-salt-lab
+  namespace: support
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: support-lab-recorder
+  extProc:
+    - backendRefs:
+        - name: tenant-salt
+          port: 9000
+      processingMode:
+        request:
+          body: Buffered
+      failOpen: false
+      messageTimeout: 2s
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: tenant-limits
+  namespace: support
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: support-assistant-inference
+  rateLimit:
+    type: Global
+    global:
+      rules:
+        - clientSelectors:
+            - headers:
+                - name: x-llm-d-inference-fairness-id
+                  type: Exact
+                  value: helpdesk
+          limit:
+            requests: 5 # DI_SEC_QUOTA_HELPDESK_PER_MINUTE=5
+            unit: Minute
+        - clientSelectors:
+            - headers:
+                - name: x-llm-d-inference-fairness-id
+                  type: Exact
+                  value: contract-review
+          limit:
+            requests: 60
+            unit: Minute
+        - clientSelectors:
+            - headers:
+                - name: x-llm-d-inference-fairness-id
+                  type: Exact
+                  value: support-ops
+          limit:
+            requests: 60
+            unit: Minute
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tenant-salt-entitlements
+  namespace: support
+data:
+  entitlements.json: |
+    {
+      "schema_version": 1,
+      "fairness_header": "x-llm-d-inference-fairness-id",
+      "objective_header": "x-llm-d-inference-objective",
+      "max_body_bytes": 4194304,
+      "routes": {
+        "/support/support-assistant/v1/chat/completions": "chat-completions",
+        "/support/lab-recorder/v1/chat/completions": "chat-completions"
+      },
+      "strip_fields": [
+        "kv_transfer_params"
+      ],
+      "tenants": {
+        "helpdesk": {
+          "objectives": [
+            "support-chat"
+          ],
+          "models": [
+            "support-assistant"
+          ]
+        },
+        "contract-review": {
+          "objectives": [
+            "support-documents"
+          ],
+          "models": [
+            "support-assistant"
+          ]
+        },
+        "support-ops": {
+          "objectives": [
+            "support-batch"
+          ],
+          "models": [
+            "support-assistant"
+          ]
+        }
+      }
+    }

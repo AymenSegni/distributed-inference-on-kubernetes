@@ -1,0 +1,16 @@
+# Part 9, Step 4: a GPU quota for the namespace
+# https://aymensegni.com/posts/distributed-inference-09-security-multi-tenancy#step-4-tenant-specific-quotas
+#
+# Form: as published in the article (value and key), expanded to block style.
+# Source: Kubernetes resource quota documentation (extended resources take only
+# the requests. prefix). Value: Part 7's maxReplicas, 6 decode + 3 prefill, plus
+# one surge pod per role. Not run on a cluster.
+# Validation status: static-validated (kubeconform, Kubernetes v1.36.2 schema).
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: gpu
+  namespace: support
+spec:
+  hard:
+    requests.nvidia.com/gpu: "11"

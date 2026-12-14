@@ -1,0 +1,28 @@
+# Fragment of the EnvoyGateway configuration (not a Kubernetes object): the
+# global rate limit backend that Part 9, Step 4 needs, failing closed.
+#
+# Form: composed for DI-OPERATE-01 (B1). Fields from Envoy Gateway v1.8.1
+# api/v1alpha1/envoygateway_types.go: rateLimit.backend (type Redis, redis.url),
+# rateLimit.timeout (default 20ms) and rateLimit.failClosed ("If FailClosed is
+# false, let the traffic pass, otherwise, don't let the traffic pass and return
+# 500. If not set, FailClosed is False."). internal/xds/translator/ratelimit.go
+# copies failClosed into the rate limit filter's failure_mode_deny.
+#
+# Where it goes: the envoy-gateway.yaml key of the envoy-gateway-config
+# ConfigMap in envoy-gateway-system, or the Helm value config.envoyGateway,
+# merged with what KServe's installer and Envoy AI Gateway already set there
+# (the AI Gateway extension manager must stay). Validation status: design, not
+# loaded by Envoy Gateway here; whether failClosed covers a Redis outage behind
+# a running rate limit service, as well as the rate limit service itself being
+# down, is the failure exercise rate-limiter-unavailable (operations/failure-contract.yaml).
+#
+# Decision: the per-tenant quota is a security control (OWASP LLM10), so a
+# Redis or rate limit service outage refuses requests instead of lifting every
+# tenant's quota. The cost is availability: Redis is on the request path.
+rateLimit:
+  backend:
+    type: Redis
+    redis:
+      url: redis.envoy-gateway-system.svc.cluster.local:6379 # placeholder address of your Redis
+  timeout: 100ms
+  failClosed: true

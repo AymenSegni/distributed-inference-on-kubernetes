@@ -1,0 +1,348 @@
+# Part 9, Step 5: default deny, then the port map allowed back, per role
+# https://aymensegni.com/posts/distributed-inference-09-security-multi-tenancy#step-5-network-policies
+#
+# Form: derived for DI-OPERATE-01 (B1) from the article's four policies.
+# What changed and why:
+# - Peers are namespace AND pod selectors in one element. The article allowed
+#   every pod in envoy-gateway-system and in monitoring.
+# - Roles are told apart by llm-d.ai/role (decode, prefill) as KServe v0.21.0
+#   labels them (pkg/controller/v1alpha2/llmisvc/workload_single_node.go;
+#   pkg/constants/constants.go). The article's "workload to workload" rule
+#   allowed every port and every protocol (TCP, UDP, SCTP) in both directions,
+#   and its namespace-wide egress rule let every support pod reach every
+#   support-assistant pod on any port.
+# - Every port carries protocol TCP. Ports are the article's port map.
+# - UCX data ports are bounded to TCP 30000-30099 and both roles set
+#   UCX_TCP_PORT_RANGE=30000-30099 (90-support-assistant-hardened.yaml).
+#   Whether UCX in vllm/vllm-openai v0.35.0 honors the variable is unverified
+#   (UCX v1.23.0 src/uct/tcp/tcp_iface.c reads it). If it does not, KV transfer
+#   fails closed under this policy and P/D stays unqualified. Exit plan: confirm
+#   on the GPU lab; never widen to all ports without a recorded risk acceptance.
+# - The UCX range is allowed in both directions because the direction of UCX
+#   TCP connections in the NIXL path is unverified; 5600 (NIXL handshake) and
+#   8000 (remote prefill) only from decode to prefill, as the article's map says.
+# - tenant-salt gets only Envoy on 9000 and no egress at all.
+#
+# Peer labels:
+#   Envoy proxies: Envoy Gateway v1.8.1 internal/infrastructure/kubernetes/proxy/
+#     resource.go (EnvoyAppLabel) and internal/gatewayapi/helpers.go
+#     (owning-gateway labels); namespace envoy-gateway-system.
+#   Prometheus: app.kubernetes.io/name=prometheus in monitoring
+#     (prometheus-operator pod label; unverified for kube-prometheus-stack 94.2.2,
+#     check it on the lab with a positive connection test).
+#   DNS: k8s-app=kube-dns in kube-system (GKE and kind; check yours).
+# Placeholders (the API server rejects them until replaced):
+#   CONTROL_PLANE_IP/32  the API server endpoint the sidecar and picker watch
+#   MODEL_SOURCE_CIDR    the model mirror's address range (Step 8)
+# Kubelet probes come from the node; most CNIs admit node-to-pod traffic
+# regardless of policy (verify on the lab CNI).
+#
+# Requires an enforcing CNI (GKE Dataplane V2, chosen at cluster creation).
+# Validation status: static-validated (kubeconform; the effective allow set is
+# computed and compared with tests/security/connectivity-matrix.yaml by
+# tests/security/test_network_policy.py). Not run on a cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: support
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dns-egress
+  namespace: support
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: support-assistant
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: decode-ingress
+  namespace: support
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: support-assistant
+      kserve.io/component: workload
+      llm-d.ai/role: decode
+  policyTypes: [Ingress]
+  ingress:
+    - from: # Envoy, inference into the routing sidecar
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: kserve-ingress-gateway
+              gateway.envoyproxy.io/owning-gateway-namespace: kserve
+      ports:
+        - protocol: TCP
+          port: 8000
+    - from: # the Endpoint Picker reads metrics for scoring (inferred in Part 9)
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: support-assistant
+              app.kubernetes.io/component: llminferenceservice-router-scheduler
+      ports:
+        - protocol: TCP
+          port: 8000
+    - from: # Prometheus scrapes the sidecar port and vLLM behind it
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 8000
+        - protocol: TCP
+          port: 8001
+    - from: # UCX KV transfer, bounded range; direction unverified
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: support-assistant
+              kserve.io/component: workload
+              llm-d.ai/role: prefill
+      ports:
+        - protocol: TCP
+          port: 30000
+          endPort: 30099
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prefill-ingress
+  namespace: support
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: support-assistant
+      kserve.io/component: workload
+      llm-d.ai/role: prefill
+  policyTypes: [Ingress]
+  ingress:
+    - from: # decode sidecar remote prefill (8000), NIXL handshake (5600), UCX range
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: support-assistant
+              kserve.io/component: workload
+              llm-d.ai/role: decode
+      ports:
+        - protocol: TCP
+          port: 8000
+        - protocol: TCP
+          port: 5600
+        - protocol: TCP
+          port: 30000
+          endPort: 30099
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: support-assistant
+              app.kubernetes.io/component: llminferenceservice-router-scheduler
+      ports:
+        - protocol: TCP
+          port: 8000
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: picker-ingress
+  namespace: support
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: support-assistant
+      app.kubernetes.io/component: llminferenceservice-router-scheduler
+  policyTypes: [Ingress]
+  ingress:
+    - from: # ext_proc gRPC from Envoy
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: kserve-ingress-gateway
+              gateway.envoyproxy.io/owning-gateway-namespace: kserve
+      ports:
+        - protocol: TCP
+          port: 9002
+    - from: # metrics, bearer token required by the picker
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 9090
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tenant-salt-ingress
+  namespace: support
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: tenant-salt
+  policyTypes: [Ingress, Egress] # no egress rule: tenant-salt calls nothing
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: kserve-ingress-gateway
+              gateway.envoyproxy.io/owning-gateway-namespace: kserve
+      ports:
+        - protocol: TCP
+          port: 9000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: decode-egress
+  namespace: support
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: support-assistant
+      kserve.io/component: workload
+      llm-d.ai/role: decode
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: support-assistant
+              kserve.io/component: workload
+              llm-d.ai/role: prefill
+      ports:
+        - protocol: TCP
+          port: 8000
+        - protocol: TCP
+          port: 5600
+        - protocol: TCP
+          port: 30000
+          endPort: 30099
+    - to: # the routing sidecar watches pods and the InferencePool
+        - ipBlock:
+            cidr: CONTROL_PLANE_IP/32
+      ports:
+        - protocol: TCP
+          port: 443
+    - to: # GKE metadata server, Workload Identity for the model download (Dataplane V2)
+        - ipBlock:
+            cidr: 169.254.169.254/32
+      ports:
+        - protocol: TCP
+          port: 80
+    - to: # the model mirror, read by the fetch-and-verify init container
+        - ipBlock:
+            cidr: MODEL_SOURCE_CIDR
+      ports:
+        - protocol: TCP
+          port: 443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prefill-egress
+  namespace: support
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: support-assistant
+      kserve.io/component: workload
+      llm-d.ai/role: prefill
+  policyTypes: [Egress]
+  egress:
+    - to: # UCX KV transfer, bounded range; direction unverified
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: support-assistant
+              kserve.io/component: workload
+              llm-d.ai/role: decode
+      ports:
+        - protocol: TCP
+          port: 30000
+          endPort: 30099
+    - to:
+        - ipBlock:
+            cidr: 169.254.169.254/32
+      ports:
+        - protocol: TCP
+          port: 80
+    - to:
+        - ipBlock:
+            cidr: MODEL_SOURCE_CIDR
+      ports:
+        - protocol: TCP
+          port: 443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: picker-egress
+  namespace: support
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: support-assistant
+      app.kubernetes.io/component: llminferenceservice-router-scheduler
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: support-assistant
+              kserve.io/component: workload
+      ports:
+        - protocol: TCP
+          port: 8000
+    - to:
+        - ipBlock:
+            cidr: CONTROL_PLANE_IP/32
+      ports:
+        - protocol: TCP
+          port: 443

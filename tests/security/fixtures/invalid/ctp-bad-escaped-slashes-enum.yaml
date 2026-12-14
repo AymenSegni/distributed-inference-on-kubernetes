@@ -1,0 +1,13 @@
+# Negative fixture: must be rejected by kubeconform (enum). Not a manifest.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: bad
+  namespace: kserve
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: kserve-ingress-gateway
+  path:
+    escapedSlashesAction: Reject
