@@ -16,7 +16,8 @@
 #                                 checkout (security/artifact-verifier/kserve-render/README.md)
 #
 # Usage: scripts/test-security.sh [--strict]
-#   --strict  a missing tool (go, uv, kubeconform, yamllint) or checkout fails the run
+#   --strict  a missing tool (go, uv, kubeconform, yamllint) fails the run; the
+#             KServe render test stays opt-in
 # Network: Go modules, Python wheels and schemas are downloaded on first use only.
 set -euo pipefail
 
@@ -119,7 +120,11 @@ if have yamllint; then run "yamllint (this package)" yaml_lint; else skip "yamll
 if [ -n "${KSERVE_V0210_CHECKOUT:-}" ]; then
   run "KServe v0.21.0 render order (go test in checkout)" kserve_render
 else
-  skip "KServe v0.21.0 render order" "KSERVE_V0210_CHECKOUT not set"
+  # Opt-in: never a failure, even with --strict.
+  echo
+  echo "=== KServe v0.21.0 render order"
+  echo "SKIPPED: KSERVE_V0210_CHECKOUT not set (opt-in)"
+  SKIPPED+=("KServe v0.21.0 render order (KSERVE_V0210_CHECKOUT not set, opt-in)")
 fi
 
 echo

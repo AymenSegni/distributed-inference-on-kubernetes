@@ -61,6 +61,46 @@ The shell commands in the READMEs are the article's, with these changes. Each is
 
 The article quotes excerpts of these upstream files. They are not adapted to the support assistant, so this repository links them at their tags: KServe v0.21.0's default `EndpointPickerConfig` text in `scheduler.go`, the KV cache offloading sample's secondary tiers, the precise prefix routing sample, the P/D sample's RDMA additions and the LoRA adapter samples; llm-d v1.0.0's precise routing excerpts and `inferenceobjective.md`; OpenRL's `tiny_rl.py`. [article-map.md](article-map.md) has the links.
 
+## Operate artifacts (Parts 9 to 15)
+
+Added for DI-OPERATE-01. Every file carries its provenance and validation status in a header comment or README. Hashes are the first 16 hex digits of the file's SHA-256 on 15 December 2026; recompute with `sha256sum` (or `shasum -a 256`) to compare. Apart from the one fixture marked as published, these files are new and are not in the articles verbatim, so `scripts/check_against_series.py` does not check them.
+
+| File | Article section | Form | Sources | SHA-256 (prefix) |
+| --- | --- | --- | --- | --- |
+| `manifests/09-security/00-service-accounts.yaml` | Part 9, Steps 5 and 7 | Composed | KServe v0.21.0 workload_single_node.go (account choice, Role binding) | `c14c0811d296790b` |
+| `manifests/09-security/10-gateway.yaml` | Part 9, Step 1 | Derived | The article's Gateway; Gateway API v1.5.1; Envoy Gateway v1.8.1 envoyproxy_types.go | `4a18976f0e63c0cd` |
+| `manifests/09-security/20-client-traffic-policies.yaml` | Part 9, Step 3 | Derived | Envoy Gateway v1.8.1 clienttrafficpolicy_types.go; llm-d-router v0.10.0 and v1.0.0 header names | `cccdbf46d5c3adfe` |
+| `manifests/09-security/30-security-policies.yaml` | Part 9, Steps 1 to 3 | Derived | Envoy Gateway v1.8.1 securitypolicy, jwt, api_key_auth and authorization types | `d2562e37b0a6dec5` |
+| `manifests/09-security/40-inference-route.yaml` | Part 9, Step 2 | Derived | KServe v0.21.0 config-llm-router-route.yaml; Gateway API v1.5.1 | `09f19c58beb6d223` |
+| `manifests/09-security/50-tenant-salt.yaml` | Part 9, Step 3 | Composed | Envoy Gateway v1.8.1 ext_proc types and extproc.go | `f73be3c624eaff99` |
+| `manifests/09-security/60-rate-limits.yaml` | Part 9, Step 4 | Derived | Envoy Gateway v1.8.1 ratelimit_types.go | `2f9714389423ec9b` |
+| `manifests/09-security/70-resource-quota.yaml` | Part 9, Step 4 | As published, reformatted | Kubernetes resource quota documentation | `6c7a324a6553c0f8` |
+| `manifests/09-security/80-network-policies.yaml` | Part 9, Step 5 | Derived | KServe v0.21.0 pod labels; Envoy Gateway v1.8.1 proxy labels | `e1f5cf367851546a` |
+| `manifests/09-security/90-support-assistant-hardened.yaml` | Part 9, Steps 7 and 8 | Derived | manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml; KServe v0.21.0 workload_storage.go | `9b1c687684a2554a` |
+| `manifests/12-gitops/00-argocd-cm-health.yaml` | Part 12, Step 1 | Composed | Argo CD v3.6.6 docs/operator-manual/health.md (Application check verbatim) | `ae4e56e334b78c4a` |
+| `manifests/12-gitops/01-appproject.yaml` | Part 12, Step 1 | Composed | Argo CD v3.6.6 AppProject CRD | `0da46282208426a3` |
+| `manifests/12-gitops/02-root-application.yaml` | Part 12, Step 1 | Composed | Argo CD v3.6.6 Application CRD | `8d9bacb1c3d6219a` |
+| `operations/change-classes.yaml` | Part 12, Change classes | Composed | The article's table; Part 10 generation rule | `632e16120182fea6` |
+| `operations/release-policy.yaml` | Part 12, Steps 5 to 7 | Composed | Mission spec 9.4; failure-contract.yaml IDs | `d5f351df8f9249bc` |
+| `operations/rollback-and-break-glass.md` | Part 12, Step 7 | Composed | Argo CD v3.6.6 sync docs; KServe v0.21.0 stop annotation | `c16ececc0931bf63` |
+| `operations/incident-response.md` | Part 10, Part 12 | Composed | Part 10's KV integrity findings | `8445706a69f2d79a` |
+| `schemas/change-classes.schema.json` | Part 12 | Composed | None | `ae960d02f85202ea` |
+| `schemas/release-policy.schema.json` | Part 12 | Composed | None | `5817f8bcf301a9cb` |
+| `schemas/release-decision.schema.json` | Part 12 | Composed | None | `0fbe1bfab1914b9b` |
+| `security/tenant-salt/go.sum` | Part 9, Step 3 | Composed (module hashes) | go-control-plane envoy v1.38.0, grpc v1.84.0 | `53ef3e766ee0f5e4` |
+| `security/artifact-verifier/uv.lock` | Part 9, Step 8 | Composed (lock) | model-signing 1.1.1 and its resolved dependencies | `1f1774e8dc6933e0` |
+| `operations/release-gate/uv.lock` | Part 12 | Composed (lock) | PyYAML 6.0.4, jsonschema 4.26.0 | `c2fa4c32429666a8` |
+| `tests/security/uv.lock` | Part 9 | Composed (lock) | PyYAML 6.0.4, jsonschema 4.26.0 | `48d0470a47c7219c` |
+| `tests/security/connectivity-matrix.yaml` | Part 9, Step 5 | Composed | The article's port map | `9d45551691de40a5` |
+| `tests/security/fixtures/part9-article-network-policies.yaml` | Part 9, Step 5 | As published | The article's policies, kept as a regression fixture | `91d5bc9c06fb89ea` |
+
+Code, without per-file hashes because the unit tests pin its behavior: [security/tenant-salt](../security/tenant-salt/) (Go ext_proc service and the test-only fault processor), [security/request-recorder](../security/request-recorder/) (test-only backend), [security/artifact-verifier](../security/artifact-verifier/) (download-then-verify init container and the KServe v0.21.0 render test, written against KServe's test packages with no KServe code copied), [tests/security](../tests/security/) (offline policy checks and CPU-lab cases), [operations/release-gate](../operations/release-gate/), [security/kubeconform](../security/kubeconform/) and [security/gateway-config](../security/gateway-config/). All are composed for this repository.
+
+The failure runner and exercises (`operations/failure-runner`, `operations/exercises`, `operations/failure-contract.yaml`, `operations/cpu-lab`, `operations/gpu-qualification`), the FinOps, governance and quality packages (`benchmarks/finops`, `benchmarks/queries/finops-rules.yaml`, `governance`, `quality`, `manifests/14-governance`, `manifests/15-quality`), the compositions and the evidence schema carry their own provenance headers and READMEs; their hashes are recorded by the evidence records that use them (`tool_versions` and `artifacts`), not here.
+
+CPU-lab evidence: [docs/operate-closure/evidence](operate-closure/evidence/) holds per-run records, each with a `MANIFEST.sha256` listing the SHA-256 of every file in the run directory.
+
+
 ## Reconciliation findings
 
 Checked against the upstream files at the pinned tags. None of these changes a file in this repository except where stated. The ones that changed an article are in [corrections.md](corrections.md). Where a finding says what an article says, or that something is not in it, it means the article as first published, at blog commit `6807b4c`, before the corrections of 2 December.
