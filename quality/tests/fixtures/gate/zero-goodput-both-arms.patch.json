@@ -1,0 +1,17 @@
+{
+ "description": "zero goodput both arms",
+ "expected_decision": "HOLD",
+ "expected_check": "goodput/request-goodput",
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/goodput/candidate/request_goodput",
+   "value": 0.0
+  },
+  {
+   "op": "replace",
+   "path": "/goodput/baseline/request_goodput",
+   "value": 0.0
+  }
+ ]
+}

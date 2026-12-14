@@ -1,0 +1,60 @@
+# Adapter provenance record (Part 15, "Adapter provenance"; DI-OPERATE-01 spec 12.4).
+#
+# Provenance: composed for DI-OPERATE-01 (M9). Form: new artifact.
+# Validation status: static-validated (quality/tests/test_provenance.py runs
+# `python -m qgate provenance` on it with --adapter-dir synthetic-adapter and the B1 lock).
+# SYNTHETIC example: the adapter directory holds placeholder bytes, the run ids name
+# no real run, and the status is research-only, which is the most this example may claim.
+# OpenRL trained against BF16 Qwen/Qwen3.6-27B while B1 serves the FP8 build; the
+# record says so, and promotion would need a paired evaluation on FP8.
+schema_version: 1
+adapter:
+  name: support-answers
+  version: v2-synthetic
+  files:
+    - path: README.md
+      sha256: 822da35b05a8175b53723e596ebdb48c8931d2703c07a3b0c1e94142a9ff6308
+    - path: adapter_config.json
+      sha256: 29f60241b0f6b555f18e9170948bb5c0c3b5e272352ed6c74fb464ed46ece3da
+    - path: weights.synthetic.txt
+      sha256: 81013b03d8307413bb08eb69ff6439dc692c8915209cfba3d0a3e89febb2d9aa
+  manifest_sha256: 2b297e4a4f0627fab207295570f4f8629529384194e0394cb0dba7c5b274fd49
+base_model:
+  repository: Qwen/Qwen3.6-27B-FP8
+  revision: a56219b8202864dc6d3e565be5ff1eea01f54cb4
+  tokenizer_revision: a56219b8202864dc6d3e565be5ff1eea01f54cb4  # gitleaks:allow - a public model commit, not a secret
+  precision_trained: bf16
+  precision_served: fp8
+lora: {rank: 16, alpha: 32, target_modules: [q_proj, v_proj]}
+training:
+  framework: openrl
+  version: v0.0.9
+  image_digest: null
+  run_id: synthetic-run-not-executed
+  config_sha256: 8e86d2d8680c250ed2a6045b19972bdf2057a4d6eb945fd1675c2513e4242ee4
+  checkpoint: synthetic-checkpoint
+datasets:
+  - {dataset_id: support-golden-synthetic, revision: content-sha256-c57027c126f0, split: train, privacy_review: synthetic-only}
+reward:
+  code_revision: synthetic
+  judge_model: null
+  judge_version: null
+  rubric_version: null
+  reward_error_rate: null
+signing:
+  method: oms-v1.0-sigstore
+  signer_identity: PUBLISHER_IDENTITY
+  issuer: OIDC_ISSUER
+  verified_at_publication: null
+  verified_before_load: null
+evaluation:
+  gate_run_id: null
+  decision: null
+  paired_record_run_ids: []
+rollout:
+  path: separate-generation
+  qualification_ref: null
+promotion:
+  status: research-only
+  approved_by_role: null
+license: Apache-2.0 base; adapter terms set by its data and base model

@@ -1,0 +1,21 @@
+# Dataset manifest for the synthetic support golden set (Part 15, Evaluation datasets).
+#
+# Provenance: composed for DI-OPERATE-01 (M9, F26, F28). Form: new artifact; every item
+# is SYNTHETIC and written for this repository. A real golden set, and any
+# contract-review item, stays in access-controlled storage, never in Git.
+# Validation status: static-validated (quality/tests/test_dataset.py and
+# `python -m qgate dataset quality/examples/datasets/support-golden.manifest.yaml`).
+schema_version: 1
+kind: DatasetManifest
+dataset_id: support-golden-synthetic
+revision: content-sha256-c57027c126f0
+items_file: support-golden.synthetic.jsonl
+items_sha256: c57027c126f03298cc7552d0446d5b74c5134c7c93f5d06a9d5c75f792623e83
+sensitivity: synthetic
+provenance: Written for the companion repository; no item comes from real traffic.
+owners_by_slice:
+  helpdesk: ROLE:helpdesk-owner
+  contract-review: ROLE:contract-review-owner
+  support-ops: ROLE:support-ops-owner
+selection_log:
+  - {split: dev-validation, purpose: checkpoint-selection, run_id: synthetic-example-run}

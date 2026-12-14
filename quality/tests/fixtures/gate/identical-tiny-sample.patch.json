@@ -1,0 +1,29 @@
+{
+ "description": "identical tiny sample",
+ "expected_decision": "HOLD",
+ "expected_check": "quality/overall",
+ "pairs_spec": [
+  [
+   "helpdesk",
+   8,
+   0,
+   0,
+   0
+  ],
+  [
+   "contract-review",
+   6,
+   0,
+   0,
+   0
+  ],
+  [
+   "support-ops",
+   6,
+   0,
+   0,
+   0
+  ]
+ ],
+ "operations": []
+}

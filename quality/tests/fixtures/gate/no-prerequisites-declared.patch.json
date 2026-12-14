@@ -1,0 +1,12 @@
+{
+ "description": "no prerequisites declared",
+ "expected_decision": "HOLD",
+ "expected_check": "prerequisites/policy",
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/policy/prerequisites",
+   "value": []
+  }
+ ]
+}

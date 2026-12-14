@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/adapter-provenance.schema.json",
+  "title": "Adapter provenance record (schema_version 1)",
+  "description": "Provenance: composed for DI-OPERATE-01 (M9, F03, F04; spec 12.4). Validation status: static-validated by quality/tests/test_provenance.py. Binds the adapter's file digests to its base model, tokenizer, training and reward configuration, datasets, signer, evaluation evidence and promotion decision. Signature verification itself belongs to security/ (artifact verifier); this record only references its evidence runs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "adapter", "base_model", "lora", "training", "datasets", "reward", "signing", "evaluation", "rollout", "promotion", "license"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "adapter": {
+      "type": "object", "additionalProperties": false, "required": ["name", "version", "files", "manifest_sha256"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "version": { "type": "string", "minLength": 1 },
+        "files": {
+          "type": "array", "minItems": 1,
+          "items": { "type": "object", "additionalProperties": false, "required": ["path", "sha256"],
+                     "properties": { "path": { "type": "string", "minLength": 1 }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } } }
+        },
+        "manifest_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of the sorted lines '<sha256>  <path>\\n' over files" }
+      }
+    },
+    "base_model": {
+      "type": "object", "additionalProperties": false, "required": ["repository", "revision", "tokenizer_revision", "precision_trained", "precision_served"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "tokenizer_revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "precision_trained": { "enum": ["bf16", "fp8"] },
+        "precision_served": { "enum": ["bf16", "fp8"] }
+      }
+    },
+    "lora": {
+      "type": "object", "additionalProperties": false, "required": ["rank", "alpha", "target_modules"],
+      "properties": { "rank": { "type": "integer", "minimum": 1 }, "alpha": { "type": "number" }, "target_modules": { "type": "array", "minItems": 1, "items": { "type": "string" } } }
+    },
+    "training": {
+      "type": "object", "additionalProperties": false, "required": ["framework", "version", "image_digest", "run_id", "config_sha256", "checkpoint"],
+      "properties": {
+        "framework": { "type": "string" }, "version": { "type": "string" },
+        "image_digest": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" },
+        "run_id": { "type": "string" }, "config_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "checkpoint": { "type": "string" }
+      }
+    },
+    "datasets": {
+      "type": "array", "minItems": 1,
+      "items": { "type": "object", "additionalProperties": false, "required": ["dataset_id", "revision", "split", "privacy_review"],
+                 "properties": { "dataset_id": { "type": "string" }, "revision": { "type": "string" }, "split": { "enum": ["train", "dev-validation", "release-test", "canary"] },
+                                 "privacy_review": { "enum": ["synthetic-only", "approved", "pending"] } } }
+    },
+    "reward": {
+      "type": "object", "additionalProperties": false, "required": ["code_revision", "judge_model", "judge_version", "rubric_version", "reward_error_rate"],
+      "properties": { "code_revision": { "type": "string" }, "judge_model": { "type": ["string", "null"] }, "judge_version": { "type": ["string", "null"] },
+                      "rubric_version": { "type": ["string", "null"] }, "reward_error_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1 } }
+    },
+    "signing": {
+      "type": "object", "additionalProperties": false, "required": ["method", "signer_identity", "issuer", "verified_at_publication", "verified_before_load"],
+      "properties": {
+        "method": { "const": "oms-v1.0-sigstore" },
+        "signer_identity": { "type": "string", "minLength": 1 }, "issuer": { "type": "string", "minLength": 1 },
+        "verified_at_publication": { "type": ["string", "null"], "description": "evidence run_id of the security/ verifier at publication" },
+        "verified_before_load": { "type": ["string", "null"], "description": "evidence run_id of the verifier before the engine loads it" }
+      }
+    },
+    "evaluation": {
+      "type": "object", "additionalProperties": false, "required": ["gate_run_id", "decision", "paired_record_run_ids"],
+      "properties": { "gate_run_id": { "type": ["string", "null"] }, "decision": { "enum": ["PROMOTE_ELIGIBLE", "REJECT", "HOLD", null] },
+                      "paired_record_run_ids": { "type": "array", "items": { "type": "string" } } }
+    },
+    "rollout": {
+      "type": "object", "additionalProperties": false, "required": ["path", "qualification_ref"],
+      "properties": {
+        "path": { "enum": ["separate-generation", "inference-model-rewrite"], "description": "inference-model-rewrite stays unqualified until a pinned gateway and router integration test shows selection, entitlement, routing and loaded artifact identity" },
+        "qualification_ref": { "type": ["string", "null"] }
+      }
+    },
+    "promotion": {
+      "type": "object", "additionalProperties": false, "required": ["status", "approved_by_role"],
+      "properties": { "status": { "enum": ["research-only", "release-candidate", "promoted"] }, "approved_by_role": { "type": ["string", "null"], "pattern": "^ROLE:[a-z0-9-]+$" } }
+    },
+    "license": { "type": "string", "minLength": 1 }
+  }
+}

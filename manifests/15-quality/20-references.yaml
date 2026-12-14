@@ -1,0 +1,164 @@
+# Part 15: the three arms of the paired comparison (20-references.yaml)
+# https://aymensegni.com/posts/distributed-inference-15-model-quality#two-comparisons-quantization-and-serving-path
+#
+# Form: composed for DI-OPERATE-01 (M9, F02). Built on Part 15's reference-bf16.yaml
+# and Part 7's support-assistant-pd.yaml, with B1's image digest and model revision
+# (compositions/b1-operating-target.lock.yaml) and these changes:
+#   - every arm runs in quality-eval, never in support, so no live route reaches it;
+#   - no router.route: KServe v0.21.0 then creates no HTTPRoute (router.go,
+#     "Router == nil || Route == nil"), removing the generated catch-all rules
+#     that would expose every vLLM endpoint. The only way in is 40-route.yaml;
+#   - the third arm is a copy of the production serving path (scheduler, P/D,
+#     CPU tier), not the production service, so the evaluator never needs a
+#     production entitlement. It measures the composite serving-path effect of
+#     this copy; it does not isolate one component (use ablations for that).
+#   - the P/D copy uses kv_load_failure_policy recompute as in the B1 lock.
+# Composition: B1 (proposed, not qualified).
+# Validation status: design. Schema-validated with kubeconform (core schemas, the
+# repository's pinned CRDs and, for Envoy Gateway kinds, the v1.8.1
+# envoy-gateway-crds.yaml release asset); statically checked by
+# quality/tests/test_eval_manifests.py. Not applied to a cluster: no
+# integration test has shown the isolation it describes.
+#
+# Blocker: the BF16 repository revision is not pinned anywhere in this repository
+# (Part 15 says its main branch moved on 20 November 2026). Replace
+# BF16_REVISION_40_HEX with a verified 40-character commit before applying.
+# Whether the workload Service speaks HTTPS (KServe's EnableTLS) and what CA the
+# gateway must trust for it is unverified; see README.md.
+# Each arm holds GPUs while it exists: 1 + 1 + 2.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: ref-bf16
+  namespace: quality-eval
+  labels:
+    governance.dik8s.io/purpose: evaluation
+spec:
+  model:
+    uri: hf://Qwen/Qwen3.6-27B:BF16_REVISION_40_HEX   # placeholder: pin before use
+    name: ref-bf16
+  replicas: 1
+  template:
+    nodeSelector:
+      cloud.google.com/gke-accelerator: nvidia-h100-80gb
+    containers:
+      - name: main
+        image: docker.io/vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+        securityContext:
+          runAsUser: 2000
+        env:
+          - name: VLLM_ADDITIONAL_ARGS
+            value: >-
+              --max-model-len=131072
+        resources:
+          limits:
+            cpu: "16"
+            memory: 120Gi
+            nvidia.com/gpu: "1"
+          requests:
+            cpu: "8"
+            memory: 64Gi
+            nvidia.com/gpu: "1"
+---
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: ref-fp8
+  namespace: quality-eval
+  labels:
+    governance.dik8s.io/purpose: evaluation
+spec:
+  model:
+    uri: hf://Qwen/Qwen3.6-27B-FP8:a56219b8202864dc6d3e565be5ff1eea01f54cb4
+    name: ref-fp8
+  replicas: 1
+  template:
+    nodeSelector:
+      cloud.google.com/gke-accelerator: nvidia-h100-80gb
+    containers:
+      - name: main
+        image: docker.io/vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+        securityContext:
+          runAsUser: 2000
+        env:
+          - name: VLLM_ADDITIONAL_ARGS
+            value: >-
+              --max-model-len=131072
+        resources:
+          limits:
+            cpu: "16"
+            memory: 120Gi
+            nvidia.com/gpu: "1"
+          requests:
+            cpu: "8"
+            memory: 64Gi
+            nvidia.com/gpu: "1"
+---
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: ref-fp8-pd
+  namespace: quality-eval
+  labels:
+    governance.dik8s.io/purpose: evaluation
+spec:
+  model:
+    uri: hf://Qwen/Qwen3.6-27B-FP8:a56219b8202864dc6d3e565be5ff1eea01f54cb4
+    name: ref-fp8-pd
+  replicas: 1
+  router:
+    scheduler: {}                   # InferencePool ref-fp8-pd-inference-pool; no route
+  template:
+    nodeSelector:
+      cloud.google.com/gke-accelerator: nvidia-h100-80gb
+    containers:
+      - name: main
+        image: docker.io/vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+        securityContext:
+          runAsUser: 2000
+        env:
+          - name: VLLM_NIXL_SIDE_CHANNEL_HOST
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          - name: VLLM_ADDITIONAL_ARGS
+            value: >-
+              --max-model-len=131072
+              --kv-transfer-config '{"kv_connector":"MultiConnector","kv_role":"kv_both","kv_load_failure_policy":"recompute","kv_connector_extra_config":{"connectors":[{"kv_connector":"NixlConnector","kv_role":"kv_consumer"},{"kv_connector":"OffloadingConnector","kv_role":"kv_both","kv_connector_extra_config":{"cpu_bytes_to_use":107374182400}}]}}'
+        resources:
+          limits:
+            cpu: "16"
+            memory: 180Gi
+            nvidia.com/gpu: "1"
+          requests:
+            cpu: "8"
+            memory: 160Gi
+            nvidia.com/gpu: "1"
+  prefill:
+    replicas: 1
+    template:
+      nodeSelector:
+        cloud.google.com/gke-accelerator: nvidia-h100-80gb
+      containers:
+        - name: main
+          image: docker.io/vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+          securityContext:
+            runAsUser: 2000
+          env:
+            - name: VLLM_NIXL_SIDE_CHANNEL_HOST
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: VLLM_ADDITIONAL_ARGS
+              value: >-
+                --max-model-len=131072
+                --kv-transfer-config '{"kv_connector":"NixlConnector","kv_role":"kv_producer"}'
+          resources:
+            limits:
+              cpu: "16"
+              memory: 96Gi
+              nvidia.com/gpu: "1"
+            requests:
+              cpu: "8"
+              memory: 64Gi
+              nvidia.com/gpu: "1"

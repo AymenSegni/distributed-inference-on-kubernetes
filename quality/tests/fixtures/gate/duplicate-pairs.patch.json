@@ -1,0 +1,18 @@
+{
+ "description": "duplicate pairs",
+ "expected_decision": "ERROR",
+ "expected_check": null,
+ "operations": [
+  {
+   "op": "add",
+   "path": "/quality/pairs/-",
+   "value": {
+    "pair_id": "p00000",
+    "task_id": "helpdesk-t0000",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 0
+   }
+  }
+ ]
+}

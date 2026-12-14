@@ -1,0 +1,12 @@
+{
+ "description": "prerequisite for other lock",
+ "expected_decision": "HOLD",
+ "expected_check": "prerequisites/security:route-entitlement",
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/prerequisites/0/composition_sha256",
+   "value": "6693cf757eb9b6c3bed0a906efc80246d7f30bb167705db8ffe3f494553b8e62"
+  }
+ ]
+}

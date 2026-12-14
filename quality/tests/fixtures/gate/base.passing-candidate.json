@@ -1,0 +1,2539 @@
+{
+ "schema_version": 1,
+ "evaluated_at": "2026-12-14T12:00:00Z",
+ "policy": {
+  "policy_id": "support-assistant-promotion",
+  "policy_version": "1.0.0-fixture",
+  "composition_id": "B1",
+  "confidence_level": 0.95,
+  "approval": {
+   "required_roles": [
+    "ROLE:release-owner",
+    "ROLE:quality-owner"
+   ]
+  },
+  "quality": {
+   "method": "tango-paired-binary",
+   "margin": 0.05,
+   "min_independent_tasks": 200,
+   "score_range": [
+    0,
+    1
+   ],
+   "max_missing_pair_fraction": 0.02,
+   "critical_slices": [
+    {
+     "slice": "contract-review",
+     "margin": 0.08,
+     "min_independent_tasks": 50
+    },
+    {
+     "slice": "helpdesk",
+     "margin": 0.05,
+     "min_independent_tasks": 100
+    }
+   ],
+   "min_canary_cases": 10,
+   "required_split": "release-test",
+   "judge": {
+    "required": true,
+    "min_items": 200,
+    "min_agreement_lower_bound": 0.8
+   }
+  },
+  "latency": {
+   "percentile_method": "inference-perf-0.7.1-per-request",
+   "min_requests": 5000,
+   "metrics": [
+    {
+     "name": "ttft_p95_s",
+     "slo_s": 1.0,
+     "max_ratio": 1.1,
+     "required": true
+    },
+    {
+     "name": "tpot_p95_s",
+     "slo_s": 0.05,
+     "max_ratio": 1.1,
+     "required": true
+    },
+    {
+     "name": "ttft_p99_s",
+     "slo_s": 2.0,
+     "max_ratio": 1.2,
+     "required": true,
+     "min_requests": 10000
+    }
+   ]
+  },
+  "goodput": {
+   "min_ratio_vs_baseline": 1.0,
+   "min_submitted_attainment": 0.95,
+   "min_replay_rate_ratio": 1.0
+  },
+  "errors": {
+   "max_error_rate": 0.01,
+   "max_error_rate_increase": 0.001,
+   "max_length_share_increase": 0.005,
+   "max_abort_share_increase": 0.002,
+   "max_preemptions_per_1k_increase": 0.5,
+   "max_unfinished": 0,
+   "require_sse_terminal": true
+  },
+  "cost": {
+   "max_ratio_vs_baseline": 1.05
+  },
+  "prerequisites": [
+   {
+    "check_id": "route-entitlement",
+    "check_kind": "security",
+    "min_scope": "integration-validated",
+    "max_age_hours": 168
+   },
+   {
+    "check_id": "artifact-verification",
+    "check_kind": "security",
+    "min_scope": "static-validated",
+    "max_age_hours": 168
+   },
+   {
+    "check_id": "picker-unavailable",
+    "check_kind": "failure",
+    "min_scope": "integration-validated",
+    "max_age_hours": 168
+   },
+   {
+    "check_id": "telemetry-markers",
+    "check_kind": "governance",
+    "min_scope": "integration-validated",
+    "max_age_hours": 168
+   },
+   {
+    "check_id": "generation-isolation",
+    "check_kind": "release",
+    "min_scope": "integration-validated",
+    "max_age_hours": 168
+   }
+  ]
+ },
+ "candidate": {
+  "composition_id": "B1",
+  "composition_sha256": "6e7486b7d435b4fbedeaebe5eb134bd54c0fc62eeca8f43b63ac4657b06ae407",
+  "workload_id": "support-replay-fixture",
+  "label": "fp8-candidate"
+ },
+ "baseline": {
+  "composition_id": "B1",
+  "composition_sha256": "6693cf757eb9b6c3bed0a906efc80246d7f30bb167705db8ffe3f494553b8e62",
+  "workload_id": "support-replay-fixture",
+  "label": "current-production"
+ },
+ "quality": {
+  "dataset": {
+   "manifest_sha256": "a2c006f1081c2ee0c5d0faa0db2a002c1df41f7948988289939c5f5dd5335a61",
+   "split": "release-test",
+   "selection_reuse_count": 0
+  },
+  "pairs": [
+   {
+    "pair_id": "p00000",
+    "task_id": "helpdesk-t0000",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00001",
+    "task_id": "helpdesk-t0001",
+    "slice": "helpdesk",
+    "candidate": 0,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00002",
+    "task_id": "helpdesk-t0002",
+    "slice": "helpdesk",
+    "candidate": 0,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00003",
+    "task_id": "helpdesk-t0003",
+    "slice": "helpdesk",
+    "candidate": 0,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00004",
+    "task_id": "helpdesk-t0004",
+    "slice": "helpdesk",
+    "candidate": 0,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00005",
+    "task_id": "helpdesk-t0005",
+    "slice": "helpdesk",
+    "candidate": 0,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00006",
+    "task_id": "helpdesk-t0006",
+    "slice": "helpdesk",
+    "candidate": 0,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00007",
+    "task_id": "helpdesk-t0007",
+    "slice": "helpdesk",
+    "candidate": 0,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00008",
+    "task_id": "helpdesk-t0008",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00009",
+    "task_id": "helpdesk-t0009",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00010",
+    "task_id": "helpdesk-t0010",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00011",
+    "task_id": "helpdesk-t0011",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00012",
+    "task_id": "helpdesk-t0012",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00013",
+    "task_id": "helpdesk-t0013",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00014",
+    "task_id": "helpdesk-t0014",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00015",
+    "task_id": "helpdesk-t0015",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00016",
+    "task_id": "helpdesk-t0016",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00017",
+    "task_id": "helpdesk-t0017",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00018",
+    "task_id": "helpdesk-t0018",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00019",
+    "task_id": "helpdesk-t0019",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00020",
+    "task_id": "helpdesk-t0020",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00021",
+    "task_id": "helpdesk-t0021",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00022",
+    "task_id": "helpdesk-t0022",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00023",
+    "task_id": "helpdesk-t0023",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00024",
+    "task_id": "helpdesk-t0024",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00025",
+    "task_id": "helpdesk-t0025",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00026",
+    "task_id": "helpdesk-t0026",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00027",
+    "task_id": "helpdesk-t0027",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00028",
+    "task_id": "helpdesk-t0028",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00029",
+    "task_id": "helpdesk-t0029",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00030",
+    "task_id": "helpdesk-t0030",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00031",
+    "task_id": "helpdesk-t0031",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00032",
+    "task_id": "helpdesk-t0032",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00033",
+    "task_id": "helpdesk-t0033",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00034",
+    "task_id": "helpdesk-t0034",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00035",
+    "task_id": "helpdesk-t0035",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00036",
+    "task_id": "helpdesk-t0036",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00037",
+    "task_id": "helpdesk-t0037",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00038",
+    "task_id": "helpdesk-t0038",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00039",
+    "task_id": "helpdesk-t0039",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00040",
+    "task_id": "helpdesk-t0040",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00041",
+    "task_id": "helpdesk-t0041",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00042",
+    "task_id": "helpdesk-t0042",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00043",
+    "task_id": "helpdesk-t0043",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00044",
+    "task_id": "helpdesk-t0044",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00045",
+    "task_id": "helpdesk-t0045",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00046",
+    "task_id": "helpdesk-t0046",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00047",
+    "task_id": "helpdesk-t0047",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00048",
+    "task_id": "helpdesk-t0048",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00049",
+    "task_id": "helpdesk-t0049",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00050",
+    "task_id": "helpdesk-t0050",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00051",
+    "task_id": "helpdesk-t0051",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00052",
+    "task_id": "helpdesk-t0052",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00053",
+    "task_id": "helpdesk-t0053",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00054",
+    "task_id": "helpdesk-t0054",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00055",
+    "task_id": "helpdesk-t0055",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00056",
+    "task_id": "helpdesk-t0056",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00057",
+    "task_id": "helpdesk-t0057",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00058",
+    "task_id": "helpdesk-t0058",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00059",
+    "task_id": "helpdesk-t0059",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00060",
+    "task_id": "helpdesk-t0060",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00061",
+    "task_id": "helpdesk-t0061",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00062",
+    "task_id": "helpdesk-t0062",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00063",
+    "task_id": "helpdesk-t0063",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00064",
+    "task_id": "helpdesk-t0064",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00065",
+    "task_id": "helpdesk-t0065",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00066",
+    "task_id": "helpdesk-t0066",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00067",
+    "task_id": "helpdesk-t0067",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00068",
+    "task_id": "helpdesk-t0068",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00069",
+    "task_id": "helpdesk-t0069",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00070",
+    "task_id": "helpdesk-t0070",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00071",
+    "task_id": "helpdesk-t0071",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00072",
+    "task_id": "helpdesk-t0072",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00073",
+    "task_id": "helpdesk-t0073",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00074",
+    "task_id": "helpdesk-t0074",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00075",
+    "task_id": "helpdesk-t0075",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00076",
+    "task_id": "helpdesk-t0076",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00077",
+    "task_id": "helpdesk-t0077",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00078",
+    "task_id": "helpdesk-t0078",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00079",
+    "task_id": "helpdesk-t0079",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00080",
+    "task_id": "helpdesk-t0080",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00081",
+    "task_id": "helpdesk-t0081",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00082",
+    "task_id": "helpdesk-t0082",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00083",
+    "task_id": "helpdesk-t0083",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00084",
+    "task_id": "helpdesk-t0084",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00085",
+    "task_id": "helpdesk-t0085",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00086",
+    "task_id": "helpdesk-t0086",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00087",
+    "task_id": "helpdesk-t0087",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00088",
+    "task_id": "helpdesk-t0088",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00089",
+    "task_id": "helpdesk-t0089",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00090",
+    "task_id": "helpdesk-t0090",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00091",
+    "task_id": "helpdesk-t0091",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00092",
+    "task_id": "helpdesk-t0092",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00093",
+    "task_id": "helpdesk-t0093",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00094",
+    "task_id": "helpdesk-t0094",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00095",
+    "task_id": "helpdesk-t0095",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00096",
+    "task_id": "helpdesk-t0096",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00097",
+    "task_id": "helpdesk-t0097",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00098",
+    "task_id": "helpdesk-t0098",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00099",
+    "task_id": "helpdesk-t0099",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00100",
+    "task_id": "helpdesk-t0100",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00101",
+    "task_id": "helpdesk-t0101",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00102",
+    "task_id": "helpdesk-t0102",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00103",
+    "task_id": "helpdesk-t0103",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00104",
+    "task_id": "helpdesk-t0104",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00105",
+    "task_id": "helpdesk-t0105",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00106",
+    "task_id": "helpdesk-t0106",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00107",
+    "task_id": "helpdesk-t0107",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00108",
+    "task_id": "helpdesk-t0108",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00109",
+    "task_id": "helpdesk-t0109",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00110",
+    "task_id": "helpdesk-t0110",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00111",
+    "task_id": "helpdesk-t0111",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00112",
+    "task_id": "helpdesk-t0112",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00113",
+    "task_id": "helpdesk-t0113",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00114",
+    "task_id": "helpdesk-t0114",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00115",
+    "task_id": "helpdesk-t0115",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00116",
+    "task_id": "helpdesk-t0116",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00117",
+    "task_id": "helpdesk-t0117",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00118",
+    "task_id": "helpdesk-t0118",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00119",
+    "task_id": "helpdesk-t0119",
+    "slice": "helpdesk",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00120",
+    "task_id": "contract-review-t0000",
+    "slice": "contract-review",
+    "candidate": 0,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00121",
+    "task_id": "contract-review-t0001",
+    "slice": "contract-review",
+    "candidate": 0,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00122",
+    "task_id": "contract-review-t0002",
+    "slice": "contract-review",
+    "candidate": 0,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00123",
+    "task_id": "contract-review-t0003",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00124",
+    "task_id": "contract-review-t0004",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00125",
+    "task_id": "contract-review-t0005",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00126",
+    "task_id": "contract-review-t0006",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00127",
+    "task_id": "contract-review-t0007",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00128",
+    "task_id": "contract-review-t0008",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00129",
+    "task_id": "contract-review-t0009",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00130",
+    "task_id": "contract-review-t0010",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00131",
+    "task_id": "contract-review-t0011",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00132",
+    "task_id": "contract-review-t0012",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00133",
+    "task_id": "contract-review-t0013",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00134",
+    "task_id": "contract-review-t0014",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00135",
+    "task_id": "contract-review-t0015",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00136",
+    "task_id": "contract-review-t0016",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00137",
+    "task_id": "contract-review-t0017",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00138",
+    "task_id": "contract-review-t0018",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00139",
+    "task_id": "contract-review-t0019",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00140",
+    "task_id": "contract-review-t0020",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00141",
+    "task_id": "contract-review-t0021",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00142",
+    "task_id": "contract-review-t0022",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00143",
+    "task_id": "contract-review-t0023",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00144",
+    "task_id": "contract-review-t0024",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00145",
+    "task_id": "contract-review-t0025",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00146",
+    "task_id": "contract-review-t0026",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00147",
+    "task_id": "contract-review-t0027",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00148",
+    "task_id": "contract-review-t0028",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00149",
+    "task_id": "contract-review-t0029",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00150",
+    "task_id": "contract-review-t0030",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00151",
+    "task_id": "contract-review-t0031",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00152",
+    "task_id": "contract-review-t0032",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00153",
+    "task_id": "contract-review-t0033",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00154",
+    "task_id": "contract-review-t0034",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00155",
+    "task_id": "contract-review-t0035",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00156",
+    "task_id": "contract-review-t0036",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00157",
+    "task_id": "contract-review-t0037",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00158",
+    "task_id": "contract-review-t0038",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00159",
+    "task_id": "contract-review-t0039",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00160",
+    "task_id": "contract-review-t0040",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00161",
+    "task_id": "contract-review-t0041",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00162",
+    "task_id": "contract-review-t0042",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00163",
+    "task_id": "contract-review-t0043",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00164",
+    "task_id": "contract-review-t0044",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00165",
+    "task_id": "contract-review-t0045",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00166",
+    "task_id": "contract-review-t0046",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00167",
+    "task_id": "contract-review-t0047",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00168",
+    "task_id": "contract-review-t0048",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00169",
+    "task_id": "contract-review-t0049",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00170",
+    "task_id": "contract-review-t0050",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00171",
+    "task_id": "contract-review-t0051",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00172",
+    "task_id": "contract-review-t0052",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00173",
+    "task_id": "contract-review-t0053",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00174",
+    "task_id": "contract-review-t0054",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00175",
+    "task_id": "contract-review-t0055",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00176",
+    "task_id": "contract-review-t0056",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00177",
+    "task_id": "contract-review-t0057",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00178",
+    "task_id": "contract-review-t0058",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00179",
+    "task_id": "contract-review-t0059",
+    "slice": "contract-review",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00180",
+    "task_id": "support-ops-t0000",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00181",
+    "task_id": "support-ops-t0001",
+    "slice": "support-ops",
+    "candidate": 0,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00182",
+    "task_id": "support-ops-t0002",
+    "slice": "support-ops",
+    "candidate": 0,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00183",
+    "task_id": "support-ops-t0003",
+    "slice": "support-ops",
+    "candidate": 0,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00184",
+    "task_id": "support-ops-t0004",
+    "slice": "support-ops",
+    "candidate": 0,
+    "baseline": 0
+   },
+   {
+    "pair_id": "p00185",
+    "task_id": "support-ops-t0005",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00186",
+    "task_id": "support-ops-t0006",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00187",
+    "task_id": "support-ops-t0007",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00188",
+    "task_id": "support-ops-t0008",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00189",
+    "task_id": "support-ops-t0009",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00190",
+    "task_id": "support-ops-t0010",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00191",
+    "task_id": "support-ops-t0011",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00192",
+    "task_id": "support-ops-t0012",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00193",
+    "task_id": "support-ops-t0013",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00194",
+    "task_id": "support-ops-t0014",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00195",
+    "task_id": "support-ops-t0015",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00196",
+    "task_id": "support-ops-t0016",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00197",
+    "task_id": "support-ops-t0017",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00198",
+    "task_id": "support-ops-t0018",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00199",
+    "task_id": "support-ops-t0019",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00200",
+    "task_id": "support-ops-t0020",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00201",
+    "task_id": "support-ops-t0021",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00202",
+    "task_id": "support-ops-t0022",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00203",
+    "task_id": "support-ops-t0023",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00204",
+    "task_id": "support-ops-t0024",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00205",
+    "task_id": "support-ops-t0025",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00206",
+    "task_id": "support-ops-t0026",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00207",
+    "task_id": "support-ops-t0027",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00208",
+    "task_id": "support-ops-t0028",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00209",
+    "task_id": "support-ops-t0029",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00210",
+    "task_id": "support-ops-t0030",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00211",
+    "task_id": "support-ops-t0031",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00212",
+    "task_id": "support-ops-t0032",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00213",
+    "task_id": "support-ops-t0033",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00214",
+    "task_id": "support-ops-t0034",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00215",
+    "task_id": "support-ops-t0035",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00216",
+    "task_id": "support-ops-t0036",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00217",
+    "task_id": "support-ops-t0037",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00218",
+    "task_id": "support-ops-t0038",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00219",
+    "task_id": "support-ops-t0039",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00220",
+    "task_id": "support-ops-t0040",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00221",
+    "task_id": "support-ops-t0041",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00222",
+    "task_id": "support-ops-t0042",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00223",
+    "task_id": "support-ops-t0043",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00224",
+    "task_id": "support-ops-t0044",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00225",
+    "task_id": "support-ops-t0045",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00226",
+    "task_id": "support-ops-t0046",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00227",
+    "task_id": "support-ops-t0047",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00228",
+    "task_id": "support-ops-t0048",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00229",
+    "task_id": "support-ops-t0049",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00230",
+    "task_id": "support-ops-t0050",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00231",
+    "task_id": "support-ops-t0051",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00232",
+    "task_id": "support-ops-t0052",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00233",
+    "task_id": "support-ops-t0053",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00234",
+    "task_id": "support-ops-t0054",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00235",
+    "task_id": "support-ops-t0055",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00236",
+    "task_id": "support-ops-t0056",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00237",
+    "task_id": "support-ops-t0057",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00238",
+    "task_id": "support-ops-t0058",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   },
+   {
+    "pair_id": "p00239",
+    "task_id": "support-ops-t0059",
+    "slice": "support-ops",
+    "candidate": 1,
+    "baseline": 1
+   }
+  ],
+  "canary": {
+   "cases_run": 12,
+   "baseline_failures": [
+    "canary-07"
+   ],
+   "candidate_failures": [
+    "canary-07"
+   ]
+  },
+  "judge_calibration": {
+   "schema_version": 1,
+   "judge": {
+    "model": "fixture-judge",
+    "version": "0",
+    "family": "fixture-family",
+    "location": {
+     "kind": "in-cluster",
+     "region": "REGION",
+     "approved_for_data": [
+      "synthetic",
+      "redacted"
+     ]
+    }
+   },
+   "rubric_version": "rubric-v1",
+   "reference": "human-labels",
+   "data_sensitivity": "synthetic",
+   "by_slice": {
+    "helpdesk": {
+     "agree": 190,
+     "disagree": 10,
+     "grader_errors": 0,
+     "inconclusive": 0
+    },
+    "contract-review": {
+     "agree": 95,
+     "disagree": 5,
+     "grader_errors": 1,
+     "inconclusive": 0
+    }
+   },
+   "inconclusive_handling": "counted-as-disagreement",
+   "synthetic": true
+  }
+ },
+ "latency": {
+  "percentile_method": "inference-perf-0.7.1-per-request",
+  "candidate": {
+   "requests": 20000,
+   "metrics_s": {
+    "ttft_p95_s": 0.8,
+    "tpot_p95_s": 0.04,
+    "ttft_p99_s": 1.6
+   }
+  },
+  "baseline": {
+   "requests": 20000,
+   "metrics_s": {
+    "ttft_p95_s": 0.78,
+    "tpot_p95_s": 0.039,
+    "ttft_p99_s": 1.5
+   }
+  }
+ },
+ "goodput": {
+  "candidate": {
+   "request_goodput": 41.0,
+   "submitted_attainment": 0.97,
+   "replay_rate_ratio": 1.0,
+   "quality_adjusted_goodput": null
+  },
+  "baseline": {
+   "request_goodput": 40.0,
+   "submitted_attainment": 0.96,
+   "replay_rate_ratio": 1.0,
+   "quality_adjusted_goodput": null
+  }
+ },
+ "errors": {
+  "candidate": {
+   "submitted": 20000,
+   "completed": 19960,
+   "errored": 30,
+   "finish_length": 40,
+   "finish_abort": 10,
+   "preemptions": 4,
+   "unfinished": 0,
+   "sse_terminal_ok": true
+  },
+  "baseline": {
+   "submitted": 20000,
+   "completed": 19962,
+   "errored": 28,
+   "finish_length": 38,
+   "finish_abort": 10,
+   "preemptions": 4,
+   "unfinished": 0,
+   "sse_terminal_ok": true
+  }
+ },
+ "cost": {
+  "candidate": {
+   "schema_version": 1,
+   "worksheet_version": "1.0.0",
+   "composition_id": "B1",
+   "data_origin": "synthetic",
+   "status": "COMPLETE",
+   "currency": "XTS",
+   "window": {
+    "start": "2026-12-01T00:00:00Z",
+    "end": "2026-12-02T00:00:00Z"
+   },
+   "errors": [],
+   "warnings": [],
+   "billed_total": "1230.00",
+   "billed_by_category": {
+    "commitments_credits": "-24.00",
+    "cpu_ram": "48.00",
+    "gpu_compute": "1200.00",
+    "network": "6.00"
+   },
+   "reconciliation": {
+    "status": "RECONCILED",
+    "billed_gpu_hours": "120",
+    "estimated_gpu_hours": "120.5",
+    "difference_ratio": "0.004167",
+    "note": "capacity estimate within tolerance of billed GPU-hours"
+   },
+   "idle_line": {
+    "status": "estimate",
+    "value": "120.00",
+    "lower": null,
+    "upper": null,
+    "method": "idle GPU-hours (telemetry estimate) x effective billed GPU-hour rate",
+    "notes": [
+     "allocated to shared_unallocated, owned by whoever set the minReplicas floors"
+    ]
+   },
+   "ledger": {
+    "status": "CONSERVED",
+    "provisional": false,
+    "fleet_total": "1230.00",
+    "tenants": [
+     {
+      "tenant_id": "helpdesk",
+      "weighted_share": "0.347197",
+      "allocated_shared": "299.98",
+      "direct": "0.00",
+      "allocated_total": "299.98",
+      "attribution_verified": true
+     },
+     {
+      "tenant_id": "contract-review",
+      "weighted_share": "0.401447",
+      "allocated_shared": "346.85",
+      "direct": "240.00",
+      "allocated_total": "586.85",
+      "attribution_verified": true
+     },
+     {
+      "tenant_id": "support-ops",
+      "weighted_share": "0.251356",
+      "allocated_shared": "217.17",
+      "direct": "0.00",
+      "allocated_total": "217.17",
+      "attribution_verified": true
+     }
+    ],
+    "shared_unallocated": {
+     "total": "126.00",
+     "idle": "120.00",
+     "shared_lines": "6.00",
+     "unattributed_usage": "0.00"
+    },
+    "conservation_residual": "0.00"
+   },
+   "interruption": {
+    "events": 1,
+    "overhead": {
+     "status": "estimate",
+     "value": "50.00",
+     "lower": null,
+     "upper": null,
+     "method": "billed total - comparable counterfactual billed total",
+     "notes": [
+      "counterfactual (comparable-window): SYNTHETIC: same fleet, same weekday one week earlier, no reclaim",
+      "replacement GPU time is inside both totals' compute lines; it is not added again",
+      "retries ran on GPUs already billed; no separate retry cost"
+     ]
+    },
+    "replacement_unserved_gpu_hours": {
+     "status": "estimate",
+     "value": "0.2667",
+     "lower": null,
+     "upper": null,
+     "method": "sum over events of (first good request, else Ready) - replacement node created, x GPUs",
+     "notes": [
+      "already inside the billed total; reported, not added again",
+      "provisioning before the replacement node exists is not billable VM time and is not counted"
+     ]
+    },
+    "lost_work_approximation": {
+     "status": "estimate",
+     "value": "0.546040",
+     "lower": "0.546040",
+     "upper": "0.546040",
+     "method": "failed requests x fleet cost per good request",
+     "notes": [
+      "opportunity approximation, not cash, not added to any total",
+      "assumes each failed request would have been a good request at the fleet's fully loaded cost per good request"
+     ]
+    }
+   },
+   "success": {
+    "fleet": {
+     "submitted": 100000,
+     "completed": 98500,
+     "errored": 1000,
+     "aborted": 300,
+     "unfinished": 200,
+     "good": {
+      "status": "exact",
+      "value": "90100",
+      "lower": "90100",
+      "upper": "90100",
+      "method": "paired-census",
+      "notes": [
+       "every submitted request has a paired latency and quality outcome"
+      ]
+     }
+    },
+    "tenants": {
+     "helpdesk": {
+      "submitted": 70000,
+      "completed": 69000,
+      "errored": 700,
+      "aborted": 200,
+      "unfinished": 100,
+      "good": {
+       "status": "exact",
+       "value": "64000",
+       "lower": "64000",
+       "upper": "64000",
+       "method": "paired-census",
+       "notes": [
+        "every submitted request has a paired latency and quality outcome"
+       ]
+      }
+     },
+     "contract-review": {
+      "submitted": 5000,
+      "completed": 4900,
+      "errored": 80,
+      "aborted": 20,
+      "unfinished": 0,
+      "good": {
+       "status": "exact",
+       "value": "4600",
+       "lower": "4600",
+       "upper": "4600",
+       "method": "paired-census",
+       "notes": [
+        "every submitted request has a paired latency and quality outcome"
+       ]
+      }
+     },
+     "support-ops": {
+      "submitted": 25000,
+      "completed": 24600,
+      "errored": 220,
+      "aborted": 80,
+      "unfinished": 100,
+      "good": {
+       "status": "exact",
+       "value": "21500",
+       "lower": "21500",
+       "upper": "21500",
+       "method": "paired-census",
+       "notes": [
+        "every submitted request has a paired latency and quality outcome"
+       ]
+      }
+     }
+    }
+   },
+   "cost_per_good_request": {
+    "fleet_fully_loaded": {
+     "status": "exact",
+     "value": "0.013000",
+     "lower": "0.013000",
+     "upper": "0.013000",
+     "method": "fully loaded billed total / jointly good requests",
+     "notes": []
+    },
+    "tenants_active_allocated": {
+     "helpdesk": {
+      "status": "exact",
+      "value": "0.004687",
+      "lower": "0.004687",
+      "upper": "0.004687",
+      "method": "active allocated cost / jointly good requests (excludes idle and shared lines)",
+      "notes": []
+     },
+     "contract-review": {
+      "status": "exact",
+      "value": "0.127576",
+      "lower": "0.127576",
+      "upper": "0.127576",
+      "method": "active allocated cost / jointly good requests (excludes idle and shared lines)",
+      "notes": []
+     },
+     "support-ops": {
+      "status": "exact",
+      "value": "0.010101",
+      "lower": "0.010101",
+      "upper": "0.010101",
+      "method": "active allocated cost / jointly good requests (excludes idle and shared lines)",
+      "notes": []
+     }
+    }
+   }
+  },
+  "baseline": {
+   "schema_version": 1,
+   "worksheet_version": "1.0.0",
+   "composition_id": "B1",
+   "data_origin": "synthetic",
+   "status": "COMPLETE",
+   "currency": "XTS",
+   "window": {
+    "start": "2026-12-01T00:00:00Z",
+    "end": "2026-12-02T00:00:00Z"
+   },
+   "errors": [],
+   "warnings": [],
+   "billed_total": "1230.00",
+   "billed_by_category": {
+    "commitments_credits": "-24.00",
+    "cpu_ram": "48.00",
+    "gpu_compute": "1200.00",
+    "network": "6.00"
+   },
+   "reconciliation": {
+    "status": "RECONCILED",
+    "billed_gpu_hours": "120",
+    "estimated_gpu_hours": "120.5",
+    "difference_ratio": "0.004167",
+    "note": "capacity estimate within tolerance of billed GPU-hours"
+   },
+   "idle_line": {
+    "status": "estimate",
+    "value": "120.00",
+    "lower": null,
+    "upper": null,
+    "method": "idle GPU-hours (telemetry estimate) x effective billed GPU-hour rate",
+    "notes": [
+     "allocated to shared_unallocated, owned by whoever set the minReplicas floors"
+    ]
+   },
+   "ledger": {
+    "status": "CONSERVED",
+    "provisional": false,
+    "fleet_total": "1230.00",
+    "tenants": [
+     {
+      "tenant_id": "helpdesk",
+      "weighted_share": "0.347197",
+      "allocated_shared": "299.98",
+      "direct": "0.00",
+      "allocated_total": "299.98",
+      "attribution_verified": true
+     },
+     {
+      "tenant_id": "contract-review",
+      "weighted_share": "0.401447",
+      "allocated_shared": "346.85",
+      "direct": "240.00",
+      "allocated_total": "586.85",
+      "attribution_verified": true
+     },
+     {
+      "tenant_id": "support-ops",
+      "weighted_share": "0.251356",
+      "allocated_shared": "217.17",
+      "direct": "0.00",
+      "allocated_total": "217.17",
+      "attribution_verified": true
+     }
+    ],
+    "shared_unallocated": {
+     "total": "126.00",
+     "idle": "120.00",
+     "shared_lines": "6.00",
+     "unattributed_usage": "0.00"
+    },
+    "conservation_residual": "0.00"
+   },
+   "interruption": {
+    "events": 1,
+    "overhead": {
+     "status": "estimate",
+     "value": "50.00",
+     "lower": null,
+     "upper": null,
+     "method": "billed total - comparable counterfactual billed total",
+     "notes": [
+      "counterfactual (comparable-window): SYNTHETIC: same fleet, same weekday one week earlier, no reclaim",
+      "replacement GPU time is inside both totals' compute lines; it is not added again",
+      "retries ran on GPUs already billed; no separate retry cost"
+     ]
+    },
+    "replacement_unserved_gpu_hours": {
+     "status": "estimate",
+     "value": "0.2667",
+     "lower": null,
+     "upper": null,
+     "method": "sum over events of (first good request, else Ready) - replacement node created, x GPUs",
+     "notes": [
+      "already inside the billed total; reported, not added again",
+      "provisioning before the replacement node exists is not billable VM time and is not counted"
+     ]
+    },
+    "lost_work_approximation": {
+     "status": "estimate",
+     "value": "0.546040",
+     "lower": "0.546040",
+     "upper": "0.546040",
+     "method": "failed requests x fleet cost per good request",
+     "notes": [
+      "opportunity approximation, not cash, not added to any total",
+      "assumes each failed request would have been a good request at the fleet's fully loaded cost per good request"
+     ]
+    }
+   },
+   "success": {
+    "fleet": {
+     "submitted": 100000,
+     "completed": 98500,
+     "errored": 1000,
+     "aborted": 300,
+     "unfinished": 200,
+     "good": {
+      "status": "exact",
+      "value": "90100",
+      "lower": "90100",
+      "upper": "90100",
+      "method": "paired-census",
+      "notes": [
+       "every submitted request has a paired latency and quality outcome"
+      ]
+     }
+    },
+    "tenants": {
+     "helpdesk": {
+      "submitted": 70000,
+      "completed": 69000,
+      "errored": 700,
+      "aborted": 200,
+      "unfinished": 100,
+      "good": {
+       "status": "exact",
+       "value": "64000",
+       "lower": "64000",
+       "upper": "64000",
+       "method": "paired-census",
+       "notes": [
+        "every submitted request has a paired latency and quality outcome"
+       ]
+      }
+     },
+     "contract-review": {
+      "submitted": 5000,
+      "completed": 4900,
+      "errored": 80,
+      "aborted": 20,
+      "unfinished": 0,
+      "good": {
+       "status": "exact",
+       "value": "4600",
+       "lower": "4600",
+       "upper": "4600",
+       "method": "paired-census",
+       "notes": [
+        "every submitted request has a paired latency and quality outcome"
+       ]
+      }
+     },
+     "support-ops": {
+      "submitted": 25000,
+      "completed": 24600,
+      "errored": 220,
+      "aborted": 80,
+      "unfinished": 100,
+      "good": {
+       "status": "exact",
+       "value": "21500",
+       "lower": "21500",
+       "upper": "21500",
+       "method": "paired-census",
+       "notes": [
+        "every submitted request has a paired latency and quality outcome"
+       ]
+      }
+     }
+    }
+   },
+   "cost_per_good_request": {
+    "fleet_fully_loaded": {
+     "status": "exact",
+     "value": "0.013651",
+     "lower": "0.013651",
+     "upper": "0.013651",
+     "method": "fully loaded billed total / jointly good requests",
+     "notes": []
+    },
+    "tenants_active_allocated": {
+     "helpdesk": {
+      "status": "exact",
+      "value": "0.004687",
+      "lower": "0.004687",
+      "upper": "0.004687",
+      "method": "active allocated cost / jointly good requests (excludes idle and shared lines)",
+      "notes": []
+     },
+     "contract-review": {
+      "status": "exact",
+      "value": "0.127576",
+      "lower": "0.127576",
+      "upper": "0.127576",
+      "method": "active allocated cost / jointly good requests (excludes idle and shared lines)",
+      "notes": []
+     },
+     "support-ops": {
+      "status": "exact",
+      "value": "0.010101",
+      "lower": "0.010101",
+      "upper": "0.010101",
+      "method": "active allocated cost / jointly good requests (excludes idle and shared lines)",
+      "notes": []
+     }
+    }
+   }
+  }
+ },
+ "prerequisites": [
+  {
+   "schema_version": 1,
+   "run_id": "fixture-security-route-entitlement",
+   "check_kind": "security",
+   "check_id": "route-entitlement",
+   "composition_id": "B1",
+   "composition_sha256": "6e7486b7d435b4fbedeaebe5eb134bd54c0fc62eeca8f43b63ac4657b06ae407",
+   "source_commit": null,
+   "validation_scope": "integration-validated",
+   "status": "PASS",
+   "started_at": "2026-12-14T07:00:00Z",
+   "finished_at": "2026-12-14T08:00:00Z",
+   "environment": {
+    "name": "synthetic-fixture",
+    "kind": "local-unit"
+   },
+   "events": [],
+   "assertions": [
+    {
+     "id": "a1",
+     "requirement": "fixture",
+     "status": "PASS",
+     "expected": true,
+     "observed": true
+    }
+   ],
+   "cleanup": {
+    "status": "NOT_NEEDED"
+   },
+   "artifacts": [],
+   "limitations": [
+    "SYNTHETIC FIXTURE: not evidence of anything"
+   ],
+   "integration_subtype": "cpu-gateway"
+  },
+  {
+   "schema_version": 1,
+   "run_id": "fixture-security-artifact-verification",
+   "check_kind": "security",
+   "check_id": "artifact-verification",
+   "composition_id": "B1",
+   "composition_sha256": "6e7486b7d435b4fbedeaebe5eb134bd54c0fc62eeca8f43b63ac4657b06ae407",
+   "source_commit": null,
+   "validation_scope": "static-validated",
+   "status": "PASS",
+   "started_at": "2026-12-14T07:00:00Z",
+   "finished_at": "2026-12-14T08:00:00Z",
+   "environment": {
+    "name": "synthetic-fixture",
+    "kind": "local-unit"
+   },
+   "events": [],
+   "assertions": [
+    {
+     "id": "a1",
+     "requirement": "fixture",
+     "status": "PASS",
+     "expected": true,
+     "observed": true
+    }
+   ],
+   "cleanup": {
+    "status": "NOT_NEEDED"
+   },
+   "artifacts": [],
+   "limitations": [
+    "SYNTHETIC FIXTURE: not evidence of anything"
+   ]
+  },
+  {
+   "schema_version": 1,
+   "run_id": "fixture-failure-picker-unavailable",
+   "check_kind": "failure",
+   "check_id": "picker-unavailable",
+   "composition_id": "B1",
+   "composition_sha256": "6e7486b7d435b4fbedeaebe5eb134bd54c0fc62eeca8f43b63ac4657b06ae407",
+   "source_commit": null,
+   "validation_scope": "integration-validated",
+   "status": "PASS",
+   "started_at": "2026-12-14T07:00:00Z",
+   "finished_at": "2026-12-14T08:00:00Z",
+   "environment": {
+    "name": "synthetic-fixture",
+    "kind": "local-unit"
+   },
+   "events": [],
+   "assertions": [
+    {
+     "id": "a1",
+     "requirement": "fixture",
+     "status": "PASS",
+     "expected": true,
+     "observed": true
+    }
+   ],
+   "cleanup": {
+    "status": "NOT_NEEDED"
+   },
+   "artifacts": [],
+   "limitations": [
+    "SYNTHETIC FIXTURE: not evidence of anything"
+   ],
+   "integration_subtype": "cpu-gateway"
+  },
+  {
+   "schema_version": 1,
+   "run_id": "fixture-governance-telemetry-markers",
+   "check_kind": "governance",
+   "check_id": "telemetry-markers",
+   "composition_id": "B1",
+   "composition_sha256": "6e7486b7d435b4fbedeaebe5eb134bd54c0fc62eeca8f43b63ac4657b06ae407",
+   "source_commit": null,
+   "validation_scope": "integration-validated",
+   "status": "PASS",
+   "started_at": "2026-12-14T07:00:00Z",
+   "finished_at": "2026-12-14T08:00:00Z",
+   "environment": {
+    "name": "synthetic-fixture",
+    "kind": "local-unit"
+   },
+   "events": [],
+   "assertions": [
+    {
+     "id": "a1",
+     "requirement": "fixture",
+     "status": "PASS",
+     "expected": true,
+     "observed": true
+    }
+   ],
+   "cleanup": {
+    "status": "NOT_NEEDED"
+   },
+   "artifacts": [],
+   "limitations": [
+    "SYNTHETIC FIXTURE: not evidence of anything"
+   ],
+   "integration_subtype": "cpu-gateway"
+  },
+  {
+   "schema_version": 1,
+   "run_id": "fixture-release-generation-isolation",
+   "check_kind": "release",
+   "check_id": "generation-isolation",
+   "composition_id": "B1",
+   "composition_sha256": "6e7486b7d435b4fbedeaebe5eb134bd54c0fc62eeca8f43b63ac4657b06ae407",
+   "source_commit": null,
+   "validation_scope": "integration-validated",
+   "status": "PASS",
+   "started_at": "2026-12-14T07:00:00Z",
+   "finished_at": "2026-12-14T08:00:00Z",
+   "environment": {
+    "name": "synthetic-fixture",
+    "kind": "local-unit"
+   },
+   "events": [],
+   "assertions": [
+    {
+     "id": "a1",
+     "requirement": "fixture",
+     "status": "PASS",
+     "expected": true,
+     "observed": true
+    }
+   ],
+   "cleanup": {
+    "status": "NOT_NEEDED"
+   },
+   "artifacts": [],
+   "limitations": [
+    "SYNTHETIC FIXTURE: not evidence of anything"
+   ],
+   "integration_subtype": "cpu-gateway"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "description": "prerequisite not run",
+ "expected_decision": "HOLD",
+ "expected_check": "prerequisites/governance:telemetry-markers",
+ "operations": [
+  {
+   "op": "remove",
+   "path": "/prerequisites/3"
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "description": "stale prerequisite",
+ "expected_decision": "HOLD",
+ "expected_check": "prerequisites/failure:picker-unavailable",
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/prerequisites/2/finished_at",
+   "value": "2026-11-01T00:00:00Z"
+  }
+ ]
+}

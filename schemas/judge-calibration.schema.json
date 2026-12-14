@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/judge-calibration.schema.json",
+  "title": "Judge calibration record (schema_version 1)",
+  "description": "Provenance: composed for DI-OPERATE-01 (M9, F24, F25). Validation status: static-validated by quality/tests. Agreement of a model grader with human labels or approved reference judgments, by slice. A different model family is recorded but is not evidence of independence or lack of bias.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "judge", "rubric_version", "reference", "data_sensitivity", "by_slice", "inconclusive_handling", "synthetic"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "judge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "version", "family", "location"],
+      "properties": {
+        "model": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "family": { "type": "string", "minLength": 1 },
+        "location": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "region", "approved_for_data"],
+          "properties": {
+            "kind": { "enum": ["in-cluster", "approved-provider", "unapproved-external"] },
+            "region": { "type": "string", "minLength": 1 },
+            "approved_for_data": { "type": "array", "items": { "enum": ["synthetic", "redacted", "internal", "confidential"] } }
+          }
+        }
+      }
+    },
+    "rubric_version": { "type": "string", "minLength": 1 },
+    "reference": { "enum": ["human-labels", "approved-reference-judgments"] },
+    "data_sensitivity": { "enum": ["synthetic", "redacted", "internal", "confidential"] },
+    "by_slice": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["agree", "disagree", "grader_errors", "inconclusive"],
+        "properties": {
+          "agree": { "type": "integer", "minimum": 0 },
+          "disagree": { "type": "integer", "minimum": 0 },
+          "grader_errors": { "type": "integer", "minimum": 0 },
+          "inconclusive": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "inconclusive_handling": { "enum": ["counted-as-disagreement", "excluded-and-reported"] },
+    "synthetic": { "type": "boolean" }
+  }
+}

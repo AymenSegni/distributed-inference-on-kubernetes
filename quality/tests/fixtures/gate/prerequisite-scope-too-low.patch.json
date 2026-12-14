@@ -1,0 +1,16 @@
+{
+ "description": "prerequisite scope too low",
+ "expected_decision": "HOLD",
+ "expected_check": "prerequisites/security:route-entitlement",
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/prerequisites/0/validation_scope",
+   "value": "static-validated"
+  },
+  {
+   "op": "remove",
+   "path": "/prerequisites/0/integration_subtype"
+  }
+ ]
+}

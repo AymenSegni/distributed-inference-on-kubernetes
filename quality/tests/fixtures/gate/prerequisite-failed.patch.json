@@ -1,0 +1,27 @@
+{
+ "description": "prerequisite failed",
+ "expected_decision": "REJECT",
+ "expected_check": "prerequisites/release:generation-isolation",
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/prerequisites/4/status",
+   "value": "FAIL"
+  },
+  {
+   "op": "replace",
+   "path": "/prerequisites/4/assertions/0/status",
+   "value": "FAIL"
+  },
+  {
+   "op": "replace",
+   "path": "/prerequisites/4/assertions/0/observed",
+   "value": false
+  },
+  {
+   "op": "add",
+   "path": "/prerequisites/4/status_reason",
+   "value": "fixture"
+  }
+ ]
+}

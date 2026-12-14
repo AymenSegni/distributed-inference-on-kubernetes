@@ -1,0 +1,7 @@
+{
+ "description": "malformed json",
+ "expected_decision": "ERROR",
+ "expected_check": null,
+ "raw_text": "truncate",
+ "operations": []
+}

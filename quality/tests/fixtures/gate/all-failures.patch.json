@@ -1,0 +1,98 @@
+{
+ "description": "all failures",
+ "expected_decision": "REJECT",
+ "expected_check": null,
+ "pairs_spec": [
+  [
+   "helpdesk",
+   120,
+   0,
+   50,
+   6
+  ],
+  [
+   "contract-review",
+   60,
+   0,
+   25,
+   3
+  ],
+  [
+   "support-ops",
+   60,
+   0,
+   25,
+   3
+  ]
+ ],
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/quality/canary/candidate_failures",
+   "value": [
+    "canary-01",
+    "canary-07"
+   ]
+  },
+  {
+   "op": "replace",
+   "path": "/latency/candidate/metrics_s/ttft_p95_s",
+   "value": 1.5
+  },
+  {
+   "op": "replace",
+   "path": "/latency/candidate/metrics_s/tpot_p95_s",
+   "value": 0.09
+  },
+  {
+   "op": "replace",
+   "path": "/latency/candidate/metrics_s/ttft_p99_s",
+   "value": 3.0
+  },
+  {
+   "op": "replace",
+   "path": "/goodput/candidate/request_goodput",
+   "value": 10.0
+  },
+  {
+   "op": "replace",
+   "path": "/goodput/candidate/submitted_attainment",
+   "value": 0.5
+  },
+  {
+   "op": "replace",
+   "path": "/errors/candidate/errored",
+   "value": 2000
+  },
+  {
+   "op": "replace",
+   "path": "/errors/candidate/finish_abort",
+   "value": 500
+  },
+  {
+   "op": "replace",
+   "path": "/errors/candidate/unfinished",
+   "value": 3
+  },
+  {
+   "op": "replace",
+   "path": "/errors/candidate/sse_terminal_ok",
+   "value": false
+  },
+  {
+   "op": "replace",
+   "path": "/cost/candidate/cost_per_good_request/fleet_fully_loaded/value",
+   "value": "0.050000"
+  },
+  {
+   "op": "replace",
+   "path": "/cost/candidate/cost_per_good_request/fleet_fully_loaded/lower",
+   "value": "0.050000"
+  },
+  {
+   "op": "replace",
+   "path": "/cost/candidate/cost_per_good_request/fleet_fully_loaded/upper",
+   "value": "0.050000"
+  }
+ ]
+}

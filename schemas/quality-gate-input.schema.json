@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/quality-gate-input.schema.json",
+  "title": "Promotion gate input (schema_version 1)",
+  "description": "Provenance: composed for DI-OPERATE-01 (M9, F06, F20, F25). Validation status: static-validated by quality/tests. Replaces the gate-input.json implied by Part 15's quality/gate.py. Structure only: numeric domains, cross-field consistency, uniqueness and composition matching are enforced by quality/qgate/gate.py, which treats any violation as an input error (decision HOLD, never PROMOTE_ELIGIBLE). Optional evidence blocks may be absent; an absent block required by the policy holds the gate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "evaluated_at", "policy", "candidate", "baseline"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "evaluated_at": { "type": "string", "format": "date-time" },
+    "policy": { "$ref": "#/$defs/policy" },
+    "candidate": { "$ref": "#/$defs/arm" },
+    "baseline": { "$ref": "#/$defs/arm" },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dataset", "pairs", "canary"],
+      "properties": {
+        "dataset": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["manifest_sha256", "split", "selection_reuse_count"],
+          "properties": {
+            "manifest_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "split": { "enum": ["train", "dev-validation", "release-test", "canary"] },
+            "selection_reuse_count": { "type": "integer", "minimum": 0, "description": "How many checkpoint or prompt selections used this split. Any reuse makes it development validation." }
+          }
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pair_id", "task_id", "slice", "candidate", "baseline"],
+            "properties": {
+              "pair_id": { "type": "string", "minLength": 1 },
+              "task_id": { "type": "string", "minLength": 1 },
+              "attempt": { "type": "integer", "minimum": 0 },
+              "slice": { "type": "string", "minLength": 1 },
+              "candidate": { "type": ["number", "null"], "description": "null: missing output or failed judgment; never imputed" },
+              "baseline": { "type": ["number", "null"] }
+            }
+          }
+        },
+        "canary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cases_run", "baseline_failures", "candidate_failures"],
+          "properties": {
+            "cases_run": { "type": "integer", "minimum": 0 },
+            "baseline_failures": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+            "candidate_failures": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+          }
+        },
+        "judge_calibration": { "oneOf": [{ "type": "null" }, { "$ref": "judge-calibration.schema.json" }] }
+      }
+    },
+    "latency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["percentile_method", "candidate", "baseline"],
+      "properties": {
+        "percentile_method": { "type": "string", "minLength": 1 },
+        "candidate": { "$ref": "#/$defs/latency_arm" },
+        "baseline": { "$ref": "#/$defs/latency_arm" }
+      }
+    },
+    "goodput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate", "baseline"],
+      "properties": {
+        "candidate": { "$ref": "#/$defs/goodput_arm" },
+        "baseline": { "$ref": "#/$defs/goodput_arm" }
+      }
+    },
+    "errors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate", "baseline"],
+      "properties": {
+        "candidate": { "$ref": "#/$defs/error_arm" },
+        "baseline": { "$ref": "#/$defs/error_arm" }
+      }
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate", "baseline"],
+      "properties": {
+        "candidate": { "$ref": "cost-report.schema.json" },
+        "baseline": { "$ref": "cost-report.schema.json" }
+      }
+    },
+    "prerequisites": { "type": "array", "items": { "$ref": "evidence-result.schema.json" } }
+  },
+  "$defs": {
+    "sha": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "arm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["composition_id", "composition_sha256", "workload_id", "label"],
+      "properties": {
+        "composition_id": { "enum": ["B0", "B1", "B2", "B3"] },
+        "composition_sha256": { "$ref": "#/$defs/sha" },
+        "workload_id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 }
+      }
+    },
+    "latency_arm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requests", "metrics_s"],
+      "properties": {
+        "requests": { "type": "integer", "minimum": 0 },
+        "metrics_s": { "type": "object", "additionalProperties": { "type": ["number", "null"] } }
+      }
+    },
+    "goodput_arm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_goodput", "submitted_attainment", "replay_rate_ratio"],
+      "properties": {
+        "request_goodput": { "type": ["number", "null"], "description": "inference-perf request_goodput, requests per second meeting every SLO" },
+        "submitted_attainment": { "type": ["number", "null"], "description": "share of submitted requests that met every SLO" },
+        "replay_rate_ratio": { "type": ["number", "null"], "description": "replay request rate divided by the production rate it represents" },
+        "quality_adjusted_goodput": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["value", "lower", "upper", "method"],
+          "properties": {
+            "value": { "type": ["number", "null"] }, "lower": { "type": ["number", "null"] },
+            "upper": { "type": ["number", "null"] }, "method": { "type": "string" }
+          }
+        }
+      }
+    },
+    "error_arm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["submitted", "completed", "errored", "finish_length", "finish_abort", "preemptions", "unfinished", "sse_terminal_ok"],
+      "properties": {
+        "submitted": { "type": ["integer", "null"] },
+        "completed": { "type": ["integer", "null"] },
+        "errored": { "type": ["integer", "null"] },
+        "finish_length": { "type": ["integer", "null"] },
+        "finish_abort": { "type": ["integer", "null"] },
+        "preemptions": { "type": ["integer", "null"] },
+        "unfinished": { "type": ["integer", "null"] },
+        "sse_terminal_ok": { "type": ["boolean", "null"], "description": "every completed stream ended with a finish_reason and [DONE] (Part 11 classifier)" }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy_id", "policy_version", "composition_id", "confidence_level", "approval", "quality", "latency", "goodput", "errors", "cost", "prerequisites"],
+      "properties": {
+        "policy_id": { "type": "string", "minLength": 1 },
+        "policy_version": { "type": "string", "minLength": 1 },
+        "composition_id": { "enum": ["B0", "B1", "B3"] },
+        "confidence_level": { "enum": [0.9, 0.95, 0.99] },
+        "approval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["required_roles"],
+          "properties": { "required_roles": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^ROLE:[a-z0-9-]+$" } } }
+        },
+        "quality": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "margin", "min_independent_tasks", "score_range", "max_missing_pair_fraction", "critical_slices", "min_canary_cases", "required_split", "judge"],
+          "properties": {
+            "method": { "enum": ["tango-paired-binary", "task-cluster-bootstrap"] },
+            "margin": { "type": "number" },
+            "min_independent_tasks": { "type": "integer", "minimum": 1 },
+            "score_range": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+            "max_missing_pair_fraction": { "type": "number" },
+            "bootstrap": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["resamples", "seed"],
+              "properties": { "resamples": { "type": "integer", "minimum": 1000 }, "seed": { "type": "integer" } }
+            },
+            "critical_slices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["slice", "margin", "min_independent_tasks"],
+                "properties": {
+                  "slice": { "type": "string", "minLength": 1 },
+                  "margin": { "type": "number" },
+                  "min_independent_tasks": { "type": "integer", "minimum": 1 }
+                }
+              }
+            },
+            "min_canary_cases": { "type": "integer", "minimum": 1 },
+            "required_split": { "const": "release-test" },
+            "judge": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["required", "min_items", "min_agreement_lower_bound"],
+              "properties": {
+                "required": { "type": "boolean" },
+                "min_items": { "type": "integer", "minimum": 1 },
+                "min_agreement_lower_bound": { "type": "number" }
+              }
+            }
+          }
+        },
+        "latency": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["percentile_method", "min_requests", "metrics"],
+          "properties": {
+            "percentile_method": { "type": "string", "minLength": 1 },
+            "min_requests": { "type": "integer", "minimum": 1 },
+            "metrics": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "slo_s", "max_ratio", "required"],
+                "properties": {
+                  "name": { "type": "string", "pattern": "^(ttft|tpot|itl|e2e)_p(50|90|95|99)_s$" },
+                  "slo_s": { "type": "number" },
+                  "max_ratio": { "type": "number" },
+                  "required": { "type": "boolean" },
+                  "min_requests": { "type": "integer", "minimum": 1 },
+                  "optional_reason": { "type": "string", "minLength": 1 }
+                },
+                "if": { "properties": { "required": { "const": false } } },
+                "then": { "required": ["optional_reason"] }
+              }
+            }
+          }
+        },
+        "goodput": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min_ratio_vs_baseline", "min_submitted_attainment", "min_replay_rate_ratio"],
+          "properties": {
+            "min_ratio_vs_baseline": { "type": "number" },
+            "min_submitted_attainment": { "type": "number" },
+            "min_replay_rate_ratio": { "type": "number" }
+          }
+        },
+        "errors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max_error_rate", "max_error_rate_increase", "max_length_share_increase", "max_abort_share_increase", "max_preemptions_per_1k_increase", "max_unfinished", "require_sse_terminal"],
+          "properties": {
+            "max_error_rate": { "type": "number" },
+            "max_error_rate_increase": { "type": "number", "description": "Absolute, so it is defined for a zero baseline." },
+            "max_length_share_increase": { "type": "number" },
+            "max_abort_share_increase": { "type": "number" },
+            "max_preemptions_per_1k_increase": { "type": "number" },
+            "max_unfinished": { "type": "integer", "minimum": 0 },
+            "require_sse_terminal": { "type": "boolean" }
+          }
+        },
+        "cost": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max_ratio_vs_baseline"],
+          "properties": { "max_ratio_vs_baseline": { "type": "number" } }
+        },
+        "prerequisites": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["check_id", "check_kind", "min_scope", "max_age_hours"],
+            "properties": {
+              "check_id": { "type": "string", "minLength": 1 },
+              "check_kind": { "enum": ["failure", "security", "governance", "quality", "release", "cost", "static"] },
+              "min_scope": { "enum": ["static-validated", "integration-validated", "gpu-validated", "production-observed"] },
+              "max_age_hours": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+ "description": "judge unapproved external",
+ "expected_decision": "HOLD",
+ "expected_check": "quality/judge",
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/quality/judge_calibration/judge/location/kind",
+   "value": "unapproved-external"
+  }
+ ]
+}

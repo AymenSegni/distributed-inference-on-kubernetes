@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/quality-eval-record.schema.json",
+  "title": "Evaluation run record (schema_version 1)",
+  "description": "Provenance: composed for DI-OPERATE-01 (M9, F27). Derived from Part 15's results/record.yaml, corrected: valid YAML, nested paired_comparison, nullable values instead of <placeholders>, explicit evaluation type, the image digest separate from its tag, and thinking as a string so YAML 1.1 cannot turn 'on' into a boolean. Validation status: static-validated by quality/tests/test_eval_record.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "recorded_at", "composition_id", "service", "image", "model", "kv_cache", "thinking", "sampling", "harness", "dataset", "evaluation_type", "score", "paired_comparison", "judge", "synthetic"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "run_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{5,79}$" },
+    "recorded_at": { "type": "string", "format": "date-time" },
+    "composition_id": { "enum": ["B0", "B1", "B3"] },
+    "service": { "type": "string", "minLength": 1 },
+    "image": {
+      "type": "object", "additionalProperties": false, "required": ["reference", "digest"],
+      "properties": { "reference": { "type": "string", "minLength": 1 }, "digest": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" } }
+    },
+    "model": {
+      "type": "object", "additionalProperties": false, "required": ["uri", "revision", "tokenizer_revision"],
+      "properties": {
+        "uri": { "type": "string", "minLength": 1 },
+        "revision": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+        "tokenizer_revision": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" }
+      }
+    },
+    "kv_cache": {
+      "type": "object", "additionalProperties": false, "required": ["dtype", "scales"],
+      "properties": { "dtype": { "enum": ["auto", "fp8"] }, "scales": { "enum": ["not-applicable", "calibrated", "uncalibrated"] } }
+    },
+    "thinking": { "enum": ["on", "off"] },
+    "sampling": {
+      "type": "object", "additionalProperties": false, "required": ["temperature", "top_p", "max_tokens"],
+      "properties": {
+        "temperature": { "type": ["number", "null"], "minimum": 0 },
+        "top_p": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 1 },
+        "max_tokens": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "harness": {
+      "type": "object", "additionalProperties": false, "required": ["name", "version", "task", "task_revision"],
+      "properties": {
+        "name": { "enum": ["lm-evaluation-harness", "inspect-ai", "promptfoo"] },
+        "version": { "type": "string", "minLength": 1 },
+        "task": { "type": "string", "minLength": 1 },
+        "task_revision": { "type": ["string", "null"], "pattern": "^[0-9a-f]{7,40}$" }
+      }
+    },
+    "dataset": {
+      "type": "object", "additionalProperties": false, "required": ["dataset_id", "revision", "split", "items"],
+      "properties": {
+        "dataset_id": { "type": "string", "minLength": 1 },
+        "revision": { "type": ["string", "null"] },
+        "split": { "enum": ["dev-validation", "release-test", "canary"] },
+        "items": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "evaluation_type": { "enum": ["exact_match", "rubric", "structured_output", "tool_execution", "refusal"] },
+    "score": {
+      "type": "object", "additionalProperties": false, "required": ["mean", "stderr"],
+      "properties": { "mean": { "type": ["number", "null"] }, "stderr": { "type": ["number", "null"], "minimum": 0 } }
+    },
+    "paired_comparison": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["baseline_service", "baseline_run_id", "method", "confidence_level", "independent_tasks", "mean_difference", "interval"],
+          "properties": {
+            "baseline_service": { "type": "string", "minLength": 1 },
+            "baseline_run_id": { "type": "string", "minLength": 1 },
+            "method": { "enum": ["tango-paired-binary", "task-cluster-bootstrap"] },
+            "confidence_level": { "enum": [0.9, 0.95, 0.99] },
+            "independent_tasks": { "type": ["integer", "null"], "minimum": 0 },
+            "mean_difference": { "type": ["number", "null"] },
+            "interval": {
+              "type": "object", "additionalProperties": false, "required": ["lower", "upper"],
+              "properties": { "lower": { "type": ["number", "null"] }, "upper": { "type": ["number", "null"] } }
+            }
+          }
+        }
+      ]
+    },
+    "judge": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object", "additionalProperties": false, "required": ["model", "version", "calibration_ref"],
+          "properties": { "model": { "type": "string" }, "version": { "type": "string" }, "calibration_ref": { "type": ["string", "null"] } }
+        }
+      ]
+    },
+    "synthetic": { "type": "boolean", "description": "true for examples and fixtures; their numbers are not measurements" }
+  }
+}

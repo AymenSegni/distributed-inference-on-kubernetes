@@ -1,0 +1,22 @@
+{
+ "description": "negative cost",
+ "expected_decision": "ERROR",
+ "expected_check": null,
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/cost/candidate/cost_per_good_request/fleet_fully_loaded/value",
+   "value": "-0.013000"
+  },
+  {
+   "op": "replace",
+   "path": "/cost/candidate/cost_per_good_request/fleet_fully_loaded/lower",
+   "value": "-0.013000"
+  },
+  {
+   "op": "replace",
+   "path": "/cost/candidate/cost_per_good_request/fleet_fully_loaded/upper",
+   "value": "-0.013000"
+  }
+ ]
+}

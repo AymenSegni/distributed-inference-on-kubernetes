@@ -1,0 +1,12 @@
+{
+ "description": "missing request goodput",
+ "expected_decision": "HOLD",
+ "expected_check": "goodput/request-goodput",
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/goodput/candidate/request_goodput",
+   "value": null
+  }
+ ]
+}

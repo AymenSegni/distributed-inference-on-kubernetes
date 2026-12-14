@@ -1,0 +1,24 @@
+# Judge calibration record (Part 15, "Judge bias").
+#
+# Provenance: composed for DI-OPERATE-01 (M9, F24, F25). Form: new artifact.
+# Validation status: static-validated against schemas/judge-calibration.schema.json.
+# SYNTHETIC example: the counts are invented test inputs, not an agreement measurement.
+# A grader from another model family is recorded in `family`; that is not evidence of
+# independence. The judge runs in the cluster and receives synthetic data only.
+schema_version: 1
+judge:
+  model: JUDGE_MODEL
+  version: JUDGE_VERSION
+  family: JUDGE_FAMILY
+  location:
+    kind: in-cluster
+    region: REGION
+    approved_for_data: [synthetic, redacted]
+rubric_version: contract-termination-v1
+reference: human-labels
+data_sensitivity: synthetic
+by_slice:
+  helpdesk: {agree: 190, disagree: 10, grader_errors: 0, inconclusive: 0}
+  contract-review: {agree: 95, disagree: 5, grader_errors: 1, inconclusive: 0}
+inconclusive_handling: counted-as-disagreement
+synthetic: true

@@ -1,0 +1,29 @@
+{
+ "description": "regression hidden by aggregate",
+ "expected_decision": "REJECT",
+ "expected_check": "quality/slice:contract-review",
+ "pairs_spec": [
+  [
+   "helpdesk",
+   120,
+   14,
+   1,
+   6
+  ],
+  [
+   "contract-review",
+   60,
+   0,
+   18,
+   3
+  ],
+  [
+   "support-ops",
+   60,
+   7,
+   1,
+   3
+  ]
+ ],
+ "operations": []
+}

@@ -1,0 +1,12 @@
+{
+ "description": "new canary failure",
+ "expected_decision": "REJECT",
+ "expected_check": "quality/canary",
+ "operations": [
+  {
+   "op": "add",
+   "path": "/quality/canary/candidate_failures/-",
+   "value": "canary-11"
+  }
+ ]
+}
