@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/evidence-result.schema.json",
+  "title": "Evidence result record (schema_version 1)",
+  "description": "One terminal result of one check against one composition. Shared by failure, security, governance, quality, release, cost and static checks. A record proves only its validation_scope.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "run_id", "check_kind", "check_id", "composition_id",
+    "composition_sha256", "source_commit", "validation_scope", "status",
+    "started_at", "finished_at", "environment", "events", "assertions",
+    "cleanup", "artifacts", "limitations"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "run_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{5,79}$" },
+    "check_kind": { "enum": ["failure", "security", "governance", "quality", "release", "cost", "static"] },
+    "check_id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "composition_id": { "enum": ["B0", "B1", "B2", "B3"] },
+    "composition_sha256": {
+      "description": "SHA-256 of the composition lock file the run used; null only when status is NOT_RUN.",
+      "oneOf": [{ "type": "string", "pattern": "^[0-9a-f]{64}$" }, { "type": "null" }]
+    },
+    "source_commit": { "oneOf": [{ "type": "string", "pattern": "^[0-9a-f]{7,40}$" }, { "type": "null" }] },
+    "validation_scope": {
+      "enum": ["source-derived", "design", "static-validated", "integration-validated", "gpu-validated", "production-observed"]
+    },
+    "integration_subtype": { "enum": ["api-server", "controller", "cpu-simulator", "cpu-gateway"] },
+    "status": { "enum": ["PASS", "FAIL", "ERROR", "INCONCLUSIVE", "SKIPPED", "NOT_RUN"] },
+    "status_reason": { "type": "string", "minLength": 1 },
+    "started_at": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+    "finished_at": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+    "environment": { "$ref": "#/$defs/environment" },
+    "events": { "type": "array", "items": { "$ref": "#/$defs/event" } },
+    "assertions": { "type": "array", "items": { "$ref": "#/$defs/assertion" } },
+    "cleanup": { "$ref": "#/$defs/cleanup" },
+    "artifacts": { "type": "array", "items": { "$ref": "#/$defs/artifact" } },
+    "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "evidence_uri": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "validation_scope": { "const": "integration-validated" } } },
+      "then": { "required": ["integration_subtype"] }
+    },
+    {
+      "if": { "properties": { "status": { "enum": ["SKIPPED", "NOT_RUN", "ERROR", "INCONCLUSIVE"] } } },
+      "then": { "required": ["status_reason"] }
+    },
+    {
+      "if": { "properties": { "status": { "const": "NOT_RUN" } } },
+      "then": { "properties": { "started_at": { "type": "null" }, "assertions": { "maxItems": 0 } } },
+      "else": {
+        "properties": {
+          "composition_sha256": { "type": "string" },
+          "started_at": { "type": "string" },
+          "finished_at": { "type": "string" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "PASS" } } },
+      "then": {
+        "properties": {
+          "assertions": { "minItems": 1, "items": { "properties": { "status": { "const": "PASS" } } } },
+          "cleanup": { "properties": { "status": { "enum": ["VERIFIED", "NOT_NEEDED"] } } }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["local-unit", "ci-unit", "kind-cpu", "gpu-lab", "production"] },
+        "cluster_identity": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+        "kubernetes_version": { "oneOf": [{ "type": "string" }, { "type": "null" }] },
+        "effective_images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["workload", "container", "reference"],
+            "properties": {
+              "workload": { "type": "string" },
+              "container": { "type": "string" },
+              "reference": { "type": "string" },
+              "image_id": { "oneOf": [{ "type": "string" }, { "type": "null" }] }
+            }
+          }
+        },
+        "tool_versions": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "utc", "monotonic_s"],
+      "properties": {
+        "type": {
+          "enum": [
+            "environment_verified", "state_captured", "load_ready", "baseline_qualified",
+            "injection_started", "fault_confirmed", "observation_started", "observation_finished",
+            "restore_started", "fault_cleared", "service_recovered", "load_finished",
+            "cleanup_verified", "cleanup_failed", "error"
+          ]
+        },
+        "utc": { "type": "string", "format": "date-time" },
+        "monotonic_s": { "type": "number", "minimum": 0 },
+        "detail": { "type": "string" }
+      }
+    },
+    "assertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "requirement", "status", "expected", "observed"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "requirement": { "type": "string", "minLength": 1, "description": "The contract requirement this assertion checks, e.g. failure-contract.yaml#picker-unavailable/expected/1." },
+        "status": { "enum": ["PASS", "FAIL", "ERROR", "INCONCLUSIVE"] },
+        "expected": {},
+        "observed": {},
+        "evidence_ref": { "type": "string" }
+      }
+    },
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["VERIFIED", "FAILED", "NOT_NEEDED", "NOT_ATTEMPTED"] },
+        "actions": { "type": "array", "items": { "type": "string" } },
+        "verified_at": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+        "detail": { "type": "string" }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

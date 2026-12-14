@@ -1,0 +1,31 @@
+# B3 lock: the KServe v0.22.0-rc1 upgrade candidate. Status: candidate.
+# Form: composed from kserve-deps.env at tag v0.22.0-rc1, read 14 December 2026.
+# Recording a version here claims nothing about the set working together.
+schema_version: 1
+composition_id: B3
+status: candidate
+source: https://github.com/kserve/kserve/blob/v0.22.0-rc1/kserve-deps.env
+control_plane:
+  kserve: {version: v0.22.0-rc1, prerelease: true}
+  gateway_api: {version: v1.6.2}
+  gateway_api_inference_extension: {version: v1.6.2}
+  llmd_router: {version: v1.0.0}
+  envoy_gateway: {version: v1.8.1}
+  envoy_ai_gateway: {version: v1.3.0, renamed: Agent Router since v1.2.0}
+  leaderworkerset: {version: v1.0.0}
+  cert_manager: {version: v1.17.0}
+  keda: {version: 2.20.2}
+  kube_prometheus_stack_chart: {version: 83.4.0}
+  istio: {version: 1.31.2}
+images:
+  model_server: docker.io/vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+known_incompatibilities:
+  - id: B3-weighted-pools
+    statement: Weighted routing across several InferencePools needs Envoy Gateway v1.11 or later; on v1.10 such a rule returns HTTP 500; AIGatewayRoute rules accept one InferencePool.
+    source: Agent Router v1.3.0 release notes (18 November 2026)
+    consequence: No weighted pool canary in B3. Latest Envoy Gateway release on 14 December 2026 is v1.10.1.
+  - id: B3-gateway-pairing
+    statement: Agent Router v1.3.0's upgrade guide moves Envoy Gateway to v1.10.0; rc1 pins Envoy Gateway v1.8.1.
+    source: Agent Router v1.3.0 release notes; kserve-deps.env at v0.22.0-rc1
+    consequence: The pairing must be qualified on its own; it is not a documented combination.
+qualification: none

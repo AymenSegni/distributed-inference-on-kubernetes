@@ -1,0 +1,43 @@
+# B0 lock: the historical Build baseline (Parts 5 to 8), as pinned on
+# 30 November 2026. Form: composed from docs/compatibility-matrix.md.
+# Desired references only. Effective running image IDs are captured per run
+# in evidence records (environment.effective_images), never assumed from tags.
+schema_version: 1
+composition_id: B0
+status: historical
+platform:
+  kubernetes: GKE rapid channel, default 1.37.1-gke.2097000 on 30 November 2026 (mutable)
+  cni: GKE default at cluster creation; Dataplane V2 not selected in Part 5 (NetworkPolicy not enforced)
+  hardware: a3-highgpu-1g Spot, 1x H100 80 GB per pod, TCP pod network, no RDMA
+control_plane:
+  kserve: {version: v0.21.0, crd_chart_sha256: be27803c432cb8db70f1c9c1f72ee8f6d14eaa74393df572212b41f603db081e}
+  gateway_api: {version: v1.5.1, standard_install_sha256: 751002b3b91a87f7ae3bd2517c79a47a8d7ed6702901808a1cf9bd97d284f9b8}
+  gateway_api_inference_extension: {version: v1.5.0}
+  llmd_router: {version: v0.10.0, manifests_sha256: 488c0f48f4d41067d2319e20761bae1e531cfcfc8c73ba979067365302ec1df0}
+  envoy_gateway: {version: v1.8.1, digest: null}  # tag only
+  envoy_ai_gateway: {version: v1.1.0, digest: null}  # tag only
+  leaderworkerset: {version: v0.8.0}
+  cert_manager: {version: v1.17.0}
+  keda: {version: 2.20.2, chart_digest: db60b1fa60f0565fefa4ce2f87e855b6a8854363ee82962fbe28a12a70d64c4c}
+  kube_prometheus_stack: {version: 94.2.2, crds_sha256: 355fa811104a0b0b0366814b7d2df952a10a47549dd16989f245f4de20a3f649}
+images:
+  endpoint_picker: ghcr.io/llm-d/llm-d-router-endpoint-picker:v0.10.0@sha256:2e516fa1310da7be59b82beb1445362139597d6d553ef04d546716abe3aaaa70
+  routing_sidecar: ghcr.io/llm-d/llm-d-router-disagg-sidecar:v0.10.0@sha256:fe7b0bbd09be6695e094ba9a512fb947532c28c6c3565408c8c28a9dc5423da0
+  model_server: ghcr.io/llm-d/llm-d-cuda:v0.9.0@sha256:094fb7bc018af54cb6a93999f72b0f38b7c89960f285f3718fbd95adc192fc27  # vLLM v0.26.0
+  model_server_fallback: docker.io/vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
+engine:
+  args: ["--max-model-len=131072"]
+  connectors:
+    decode: MultiConnector [NixlConnector kv_consumer, OffloadingConnector kv_both 107374182400 bytes], kv_load_failure_policy fail
+    prefill: NixlConnector kv_producer
+model:
+  uri: hf://Qwen/Qwen3.6-27B-FP8          # no revision: mutable (correction 6)
+  revision_observed_2026_12_01: a56219b8202864dc6d3e565be5ff1eea01f54cb4
+  tokenizer: same repository and revision as the model
+artifact_verification: none               # KServe v0.21.0 has no verification hook
+harness:
+  inference_perf: {version: 0.7.1, wheel_sha256: 15a5088040a8d4200dbaffc8f9218413c1468a8780493c129f7404e2dcd702a5}
+constraints:
+  - FailOpen on the InferencePool has no effect on Envoy AI Gateway v1.1.0 (fail-closed picker filter).
+  - Weighted route-group canaries with InferencePool backends do not split on this gateway; weight 0 leaks.
+  - Default Spot shutdown gives regular Pods 15 s against the preset's 60 s drain chain.

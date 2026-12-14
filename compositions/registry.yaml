@@ -1,0 +1,72 @@
+# Composition registry for the support assistant (DI-OPERATE-01, M1).
+#
+# Form: composed for this repository. Every executable manifest, test and
+# evidence record names one of these IDs. A lock file is the exact pin set; the
+# registry says what each ID means and what status it has earned.
+#
+# Status values:
+#   historical  - the Build baseline as published, kept reproducible
+#   proposed    - a target that has not passed its qualification gates
+#   qualified   - every required gate passed with evidence (none yet)
+#   candidate   - an upgrade line under evaluation; no claim that it works
+schema_version: 1
+compositions:
+  - id: B0
+    name: Historical Build baseline (Parts 5 to 8)
+    status: historical
+    lock: b0-build-baseline.lock.yaml
+    meaning: >-
+      KServe v0.21.0 and the dependency set its kserve-deps.env was tested
+      with, the KServe preset model-server image (llm-d-cuda v0.9.0, vLLM
+      v0.26.0) and the manifests as published in Parts 5 to 8, with the
+      corrections in docs/corrections.md.
+    known_limitations:
+      - The preset vLLM v0.26.0 predates the vLLM v0.35.0 security fixes.
+      - The model URI in the published manifests names no revision.
+      - Nothing in B0 has run on a cluster or a GPU.
+  - id: B1
+    name: Hardened operating target (Parts 9 to 15)
+    status: proposed
+    lock: b1-operating-target.lock.yaml
+    meaning: >-
+      B0's control plane (KServe v0.21.0, router v0.10.0, Envoy Gateway
+      v1.8.1, Envoy AI Gateway v1.1.0) with a security-patched vLLM image by
+      digest in both roles, a pinned model revision, and the Part 9 to 15
+      policies, verifiers and gates.
+    qualification_required:
+      - G3 CPU integration for every behavior the articles call integration-tested
+      - G6 GPU qualification for KV transfer, NIXL in the chosen image, drain,
+        isolation, quality, performance and cost
+    known_limitations:
+      - Source analysis used vLLM v0.34.0; the execution pin is v0.35.0. Claims
+        derived from v0.34.0 source must be re-checked against v0.35.0.
+      - Whether vllm/vllm-openai v0.35.0 ships NIXL is unverified; P/D on B1
+        stays unqualified until a GPU run confirms the connectors load.
+  - id: B2
+    name: Qualified operating composition
+    status: not-instantiated
+    lock: null
+    meaning: >-
+      Exactly B1, or an approved replacement, plus evidence of every required
+      qualification gate. It has no lock file until that evidence exists, and
+      no tool, article or record may claim B2.
+  - id: B3
+    name: Upgrade candidate (KServe v0.22.0-rc1 line)
+    status: candidate
+    lock: b3-upgrade-candidate.lock.yaml
+    meaning: >-
+      The dependency set of the KServe v0.22.0-rc1 pre-release, recorded so
+      that it can be qualified separately. No implication that its components
+      work together.
+    known_incompatibilities:
+      - >-
+        Weighted routing across several InferencePools needs Envoy Gateway
+        v1.11 or later (Agent Router v1.3.0 release notes). rc1 pins Envoy
+        Gateway v1.8.1, and the latest Envoy Gateway release on 14 December
+        2026 is v1.10.1, where such a rule returns HTTP 500. Weighted pool
+        canaries are therefore unavailable in B3.
+      - >-
+        Agent Router v1.3.0's own upgrade guide moves Envoy Gateway to
+        v1.10.0; rc1 pairs it with v1.8.1. That pairing is outside the
+        gateway project's documented dependency and must be qualified, not
+        assumed.

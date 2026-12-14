@@ -1,0 +1,642 @@
+# F01 to F53 traceability register (DI-OPERATE-01).
+# Generated from the mission specification's section 14 table on 14 December 2026, then maintained by hand.
+# status: open | resolved | blocked | deferred-with-qualification | not-applicable-with-evidence
+# A finding about an executable control is never resolved by prose alone.
+schema_version: 1
+findings:
+  - id: F01
+    priority: P0
+    parts: "9,13–15"
+    package: "M2"
+    required_evidence: "Trusted body processor deployed/tested, or feature disabled and all claims scoped; effective picker/backend request evidence"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F02
+    priority: P0
+    parts: "9,15"
+    package: "M2,M9"
+    required_evidence: "Exact authenticated inference routes and isolated evaluator; bypass/entitlement tests"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F03
+    priority: P0
+    parts: "9,12,15"
+    package: "M2,M6,M9"
+    required_evidence: "Verified immutable artifact chain and negative mutation/signature tests"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F04
+    priority: P0
+    parts: "10,12,15"
+    package: "M3,M6,M9"
+    required_evidence: "Generation isolation during rollout and rollback; GPU semantics explicitly qualified"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F05
+    priority: P0
+    parts: "8,12,15"
+    package: "M6"
+    required_evidence: "Tagged BOM proof; weighted pool prerequisites; supported alternative"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F06
+    priority: P0
+    parts: "15"
+    package: "M9"
+    required_evidence: "Complete schema-driven gate and regression fixtures; incomplete evidence holds"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F07
+    priority: P0
+    parts: "9,14,15"
+    package: "M8"
+    required_evidence: "Logical vs physical deletion distinction; no unsupported erasure promise"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F08
+    priority: P0
+    parts: "1–8"
+    package: "M3,M6,M10"
+    required_evidence: "Historical fallback, rollback, artifact and monitoring guidance reconciled"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F09
+    priority: P0
+    parts: "10–12,15"
+    package: "M4,M5"
+    required_evidence: "Part 11 reviewed and required tests/evidence integrated; actual CPU execution"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F10
+    priority: P1
+    parts: "All"
+    package: "M1"
+    required_evidence: "Exact B0/B1/B2/B3 registry and per-claim applicability"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F11
+    priority: P1
+    parts: "9"
+    package: "M2"
+    required_evidence: "Effective least-privilege policies, enforcing CNI, positive/negative tests"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F12
+    priority: P1
+    parts: "10–11"
+    package: "M3,M5"
+    required_evidence: "Hardened dependency failure contract and mapped tests"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F13
+    priority: P1
+    parts: "10"
+    package: "M3"
+    required_evidence: "Placement/failure-domain policy and observed placement evidence"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F14
+    priority: P1
+    parts: "10"
+    package: "M3"
+    required_evidence: "Configured timing separated from actual recovery measurements"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F15
+    priority: P1
+    parts: "12"
+    package: "M6"
+    required_evidence: "Auditable emergency control and rollback state procedures/tests"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F16
+    priority: P1
+    parts: "9,12"
+    package: "M2,M6"
+    required_evidence: "Effective PodSpec/image/artifact policy coverage including injected/init containers"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F17
+    priority: P1
+    parts: "13"
+    package: "M7"
+    required_evidence: "Spot accounting vs interruption impact; no duplicate compute cost"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F18
+    priority: P1
+    parts: "13"
+    package: "M7"
+    required_evidence: "Operational capacity estimate vs authoritative billing reconciliation"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F19
+    priority: P1
+    parts: "10,13"
+    package: "M4,M7"
+    required_evidence: "Unknown/missing metric tests; no zero substitution"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F20
+    priority: P1
+    parts: "13,15"
+    package: "M7,M9"
+    required_evidence: "Joint SLO vs quality-adjusted goodput and denominator validation"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F21
+    priority: P1
+    parts: "13"
+    package: "M7"
+    required_evidence: "Conserved tenant/shared cost ledger and clear cost scopes"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F22
+    priority: P1
+    parts: "14"
+    package: "M8"
+    required_evidence: "Soft deletion, noncurrent versions, backups, Redis and retention inventory"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F23
+    priority: P1
+    parts: "14"
+    package: "M8"
+    required_evidence: "Synthetic marker/positive-control tests with telemetry coverage evidence"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F24
+    priority: P1
+    parts: "14–15"
+    package: "M8,M9"
+    required_evidence: "Authorized grader processing, retention and residency constraints"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F25
+    priority: P1
+    parts: "15"
+    package: "M9"
+    required_evidence: "Justified paired statistical method and per-critical-slice gates"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F26
+    priority: P1
+    parts: "15"
+    package: "M9"
+    required_evidence: "Independent final holdout vs development/checkpoint selection"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F27
+    priority: P1
+    parts: "15"
+    package: "M9"
+    required_evidence: "Correct evaluation-record YAML and parse/schema validation"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F28
+    priority: P2
+    parts: "15"
+    package: "M9"
+    required_evidence: "Explicit golden-set evaluation types and dataset schema"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F29
+    priority: P2
+    parts: "9–15"
+    package: "M10"
+    required_evidence: "Authentic supplied field notes or documented omission; no invented incidents"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F30
+    priority: P2
+    parts: "All"
+    package: "M10"
+    required_evidence: "Fifteen-part registry, landing, navigation and artifact map"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F31
+    priority: P1
+    parts: "9–15"
+    package: "M10"
+    required_evidence: "Draft/date metadata and preview/production visibility tests"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F32
+    priority: P0
+    parts: "11"
+    package: "M4"
+    required_evidence: "Event-driven stage alignment and proof/restore timestamps"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F33
+    priority: P0
+    parts: "11"
+    package: "M4"
+    required_evidence: "Positive valid baseline, minimum samples, baseline failure fixture"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F34
+    priority: P0
+    parts: "11"
+    package: "M4"
+    required_evidence: "Nonzero failed assertion/required result exit semantics"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F35
+    priority: P0
+    parts: "11"
+    package: "M4"
+    required_evidence: "Explicit failure propagation; intermediate failure regression"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F36
+    priority: P0
+    parts: "11,13"
+    package: "M4,M7"
+    required_evidence: "Typed Prometheus result validation; missing/error/zero distinguished"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F37
+    priority: P0
+    parts: "11"
+    package: "M4"
+    required_evidence: "Bounded recovery, load termination, verified cleanup and cleanup failure result"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F38
+    priority: P0
+    parts: "11"
+    package: "M4,M5"
+    required_evidence: "Independently authorized sandbox, scoped identity, denied unsafe target test"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F39
+    priority: P0
+    parts: "11"
+    package: "M4,M5"
+    required_evidence: "Separate simulator functional and GPU performance profiles; no invalid baseline"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F40
+    priority: P0
+    parts: "11"
+    package: "M4"
+    required_evidence: "SSE terminal and error classifier fixtures, including abort"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F41
+    priority: P0
+    parts: "8–11"
+    package: "M2,M5"
+    required_evidence: "Effective additive NetworkPolicy conflict resolved and proof of actual fault"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F42
+    priority: P0
+    parts: "11"
+    package: "M5"
+    required_evidence: "Separate picker outage/index/events/cache scenarios and coherent assertions"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F43
+    priority: P1
+    parts: "11"
+    package: "M4,M5"
+    required_evidence: "Every written pass condition linked to executable assertion or bounded qualification"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F44
+    priority: P1
+    parts: "11"
+    package: "M5"
+    required_evidence: "Separate faults; active victim and causal chain proof"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F45
+    priority: P1
+    parts: "10–11"
+    package: "M4"
+    required_evidence: "Request-level recovery, actual windows, percentile and evidence floor"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F46
+    priority: P1
+    parts: "11"
+    package: "M4,M5"
+    required_evidence: "Per-run immutable evidence including unsuccessful exercises and summary"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F47
+    priority: P1
+    parts: "11,12"
+    package: "M1,M4"
+    required_evidence: "Effective composition captured dynamically with lock hash"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F48
+    priority: P1
+    parts: "11"
+    package: "M5"
+    required_evidence: "Complete pinned CPU dependencies, simulator and CNI qualification"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F49
+    priority: P1
+    parts: "11"
+    package: "M5"
+    required_evidence: "Fast/extended/GPU schedules and credible observed CI time budget"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F50
+    priority: P1
+    parts: "9–11"
+    package: "M5"
+    required_evidence: "Security dependency and policy tests in common framework"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F51
+    priority: P1
+    parts: "11–15"
+    package: "M1,M6,M9"
+    required_evidence: "Common evidence schema and required release/quality checks"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F52
+    priority: P1
+    parts: "10–11"
+    package: "M4"
+    required_evidence: "RTO target vs observed duration; latency-inclusive budget accounting"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
+  - id: F53
+    priority: P2
+    parts: "11"
+    package: "M4,M10"
+    required_evidence: "Versioned CSV/result schema migration and authentic field note decision"
+    source_anchor: null
+    artifact: []
+    test: []
+    status: open
+    evidence: []
+    owner: null
+    limitations: []
