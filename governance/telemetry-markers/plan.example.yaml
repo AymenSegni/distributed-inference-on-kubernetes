@@ -1,0 +1,48 @@
+# Example marker plan for the support assistant (Part 14, Step 6).
+#
+# Provenance: composed for DI-OPERATE-01 (M8, F23). Form: new artifact.
+# Validation status: static-validated (governance/tests/test_markers.py loads it
+# against schemas/telemetry-marker-plan.schema.json). Never run against a lab.
+#
+# Sinks are export files you produce after the collection window, for example:
+#   gcloud logging read 'resource.labels.namespace_name="support"' --freshness=2h --format=json > exports/cloud-logging.json
+#   kubectl logs -n support -l app.kubernetes.io/name=support-assistant --all-containers --since=2h > exports/engine.log
+#   (traces) the collector's file exporter output, one OTLP JSON document per line
+#   (metrics) curl of each /metrics endpoint saved as text
+schema_version: 1
+run_id: example-marker-plan
+composition_id: B1
+window: {start: "2026-12-14T10:00:00Z", end: "2026-12-14T10:30:00Z"}
+paths:
+  - {id: chat, kind: normal, description: "Short chat completion through the gateway"}
+  - {id: stream, kind: stream, description: "Streamed completion read to [DONE]"}
+  - {id: abort, kind: abort, description: "Streamed completion closed by the client after the first byte"}
+  - {id: unknown-model, kind: unknown-model, description: "Model name the route does not serve; error path"}
+  - {id: no-token, kind: auth-failure, description: "No bearer token; rejected at the gateway"}
+  - {id: oversize, kind: oversize, description: "Prompt above max-model-len; engine error path"}
+sinks:
+  - id: cloud-logging
+    format: json
+    glob: exports/cloud-logging.json
+    required: true
+    timestamp_field: timestamp
+    positive_control: marker
+    covers: [gateway access log, vLLM access log, picker, sidecars, init containers]
+  - id: engine-stdout
+    format: text
+    glob: exports/engine.log
+    required: true
+    positive_control: marker
+    covers: [model server stdout and stderr, all containers]
+  - id: traces
+    format: jsonl
+    glob: exports/traces/*.jsonl
+    required: true
+    positive_control: records-in-window
+    covers: [vLLM spans after the collector's redaction processor]
+  - id: metrics
+    format: text
+    glob: exports/metrics/*.txt
+    required: true
+    positive_control: records-in-window
+    covers: [vLLM and picker metric label values]

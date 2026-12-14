@@ -1,0 +1,22 @@
+# Provenance: composed for DI-OPERATE-01 (M8, Part 14). Form: new artifact.
+# Validation status: static-validated (unit tests in tests/, run by scripts/test-governance.sh).
+[project]
+name = "dik8s-governance"
+version = "1.0.0"
+description = "Data inventory checks, tenant placement policy and a synthetic telemetry marker harness (Part 14)."
+requires-python = "==3.12.*"
+dependencies = [
+  "jsonschema==4.25.1",
+  "PyYAML==6.0.2",
+]
+
+[dependency-groups]
+dev = ["pytest==8.4.2"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q -p no:cacheprovider"

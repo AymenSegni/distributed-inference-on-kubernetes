@@ -1,0 +1,61 @@
+# Part 14, Step 2 and Step 3: a dedicated, volatile-cache pool for contract-review
+# (contract-review-pool.yaml)
+# https://aymensegni.com/posts/distributed-inference-14-data-governance#step-2-sensitive-documents
+#
+# Form: composed for DI-OPERATE-01 (M8, F07). Built on Part 5's baseline
+# manifest (manifests/05-baseline/support-assistant-baseline.yaml) with B1's
+# pinned image and model revision (compositions/b1-operating-target.lock.yaml).
+# Composition: B1 (proposed, not qualified).
+# Validation status: design. Schema-validated with kubeconform against the
+# KServe v0.21.0 LLMInferenceService CRD; checked by governance/govtools/
+# placement.py (GPU prefix cache only, no connector, no KV events, no logging
+# flags, no NIXL). Not applied to a cluster. Whether KServe v0.21.0 accepts a
+# scheduler without router.route is unverified.
+#
+# Why a separate pool: no API deletes one tenant's blocks from a shared cache,
+# and NIXL transfers are plaintext. A dedicated, aggregated pool keeps
+# contract-review's KV cache in its own GPUs' memory. Replacing these pods makes
+# their process state unavailable to serving; it is not erasure
+# (governance/data-inventory.yaml, operation pod-replacement).
+#
+# No router.route: KServe then generates no HTTPRoute (v0.21.0
+# pkg/controller/v1alpha2/llmisvc/router.go, "Router == nil || Route == nil"), so
+# the only way in is the tenant route in manifests/09-security that targets
+# InferencePool support-assistant-contract-review-inference-pool.
+# Holds one GPU while it exists; delete it to release the node.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: support-assistant-contract-review
+  namespace: support
+  labels:
+    governance.dik8s.io/tenant: contract-review
+    governance.dik8s.io/cache-persistence: volatile
+spec:
+  model:
+    uri: hf://Qwen/Qwen3.6-27B-FP8:a56219b8202864dc6d3e565be5ff1eea01f54cb4
+    name: support-assistant
+  replicas: 1
+  router:
+    scheduler: {}
+  template:
+    nodeSelector:
+      cloud.google.com/gke-accelerator: nvidia-h100-80gb
+    containers:
+      - name: main
+        image: docker.io/vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+        securityContext:
+          runAsUser: 2000
+        env:
+          - name: VLLM_ADDITIONAL_ARGS
+            value: >-
+              --max-model-len=131072
+        resources:
+          limits:
+            cpu: "16"
+            memory: 120Gi
+            nvidia.com/gpu: "1"
+          requests:
+            cpu: "8"
+            memory: 64Gi
+            nvidia.com/gpu: "1"

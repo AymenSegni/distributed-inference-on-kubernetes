@@ -1,0 +1,122 @@
+# Part 14, Step 1: prompt retention (no-prompt-logging.yaml)
+# https://aymensegni.com/posts/distributed-inference-14-data-governance#step-1-prompt-retention
+#
+# Form: derived. The article's ValidatingAdmissionPolicy, extended:
+#   - also matches llminferenceserviceconfigs, the presets KServe merges after
+#     admission, which the article names as the policy's gap;
+#   - also checks worker templates and initContainers of both roles;
+#   - also rejects VLLM_SERVER_DEV_MODE, which serves /reset_prefix_cache and
+#     other development endpoints;
+#   - rejects VLLM_ADDITIONAL_ARGS taken from valueFrom, which admission cannot read.
+# Composition: B1 (proposed).
+# Validation status: schema-validated with kubeconform (core
+# admissionregistration.k8s.io/v1 schema). The CEL expressions have not been
+# evaluated by an API server; governance/govtools/placement.py implements the same
+# rules in Python and is unit-tested. Prompt-free logs are a policy goal this
+# admission rule supports, not a guarantee: see governance/README.md.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: no-prompt-logging
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [serving.kserve.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [llminferenceservices, llminferenceserviceconfigs]
+  variables:  # one variable per container list; lists of different schema types are not concatenated
+    - name: decodeContainers
+      expression: >-
+        object.spec.?template.?containers.orValue([])
+    - name: decodeInitContainers
+      expression: >-
+        object.spec.?template.?initContainers.orValue([])
+    - name: decodeWorkerContainers
+      expression: >-
+        object.spec.?worker.?containers.orValue([])
+    - name: prefillContainers
+      expression: >-
+        object.spec.?prefill.?template.?containers.orValue([])
+    - name: prefillInitContainers
+      expression: >-
+        object.spec.?prefill.?template.?initContainers.orValue([])
+    - name: prefillWorkerContainers
+      expression: >-
+        object.spec.?prefill.?worker.?containers.orValue([])
+  validations:
+    - expression: >-
+        variables.decodeContainers.all(c,
+          c.?env.orValue([]).all(e,
+            !e.?value.orValue('').matches('--enable-log-(requests|outputs)') &&
+            !(e.name == 'VLLM_LOGGING_LEVEL' && e.?value.orValue('').upperAscii() == 'DEBUG') &&
+            !(e.name == 'VLLM_SERVER_DEV_MODE' && !(e.?value.orValue('') in ['', '0'])) &&
+            !(e.name == 'VLLM_ADDITIONAL_ARGS' && has(e.valueFrom))) &&
+          c.?args.orValue([]).all(a, !a.matches('--enable-log-(requests|outputs)')) &&
+          c.?command.orValue([]).all(a, !a.matches('--enable-log-(requests|outputs)')))
+      message: "Request and output logging, DEBUG logging and development endpoints stay off (Part 14) (decodeContainers)"
+    - expression: >-
+        variables.decodeInitContainers.all(c,
+          c.?env.orValue([]).all(e,
+            !e.?value.orValue('').matches('--enable-log-(requests|outputs)') &&
+            !(e.name == 'VLLM_LOGGING_LEVEL' && e.?value.orValue('').upperAscii() == 'DEBUG') &&
+            !(e.name == 'VLLM_SERVER_DEV_MODE' && !(e.?value.orValue('') in ['', '0'])) &&
+            !(e.name == 'VLLM_ADDITIONAL_ARGS' && has(e.valueFrom))) &&
+          c.?args.orValue([]).all(a, !a.matches('--enable-log-(requests|outputs)')) &&
+          c.?command.orValue([]).all(a, !a.matches('--enable-log-(requests|outputs)')))
+      message: "Request and output logging, DEBUG logging and development endpoints stay off (Part 14) (decodeInitContainers)"
+    - expression: >-
+        variables.decodeWorkerContainers.all(c,
+          c.?env.orValue([]).all(e,
+            !e.?value.orValue('').matches('--enable-log-(requests|outputs)') &&
+            !(e.name == 'VLLM_LOGGING_LEVEL' && e.?value.orValue('').upperAscii() == 'DEBUG') &&
+            !(e.name == 'VLLM_SERVER_DEV_MODE' && !(e.?value.orValue('') in ['', '0'])) &&
+            !(e.name == 'VLLM_ADDITIONAL_ARGS' && has(e.valueFrom))) &&
+          c.?args.orValue([]).all(a, !a.matches('--enable-log-(requests|outputs)')) &&
+          c.?command.orValue([]).all(a, !a.matches('--enable-log-(requests|outputs)')))
+      message: "Request and output logging, DEBUG logging and development endpoints stay off (Part 14) (decodeWorkerContainers)"
+    - expression: >-
+        variables.prefillContainers.all(c,
+          c.?env.orValue([]).all(e,
+            !e.?value.orValue('').matches('--enable-log-(requests|outputs)') &&
+            !(e.name == 'VLLM_LOGGING_LEVEL' && e.?value.orValue('').upperAscii() == 'DEBUG') &&
+            !(e.name == 'VLLM_SERVER_DEV_MODE' && !(e.?value.orValue('') in ['', '0'])) &&
+            !(e.name == 'VLLM_ADDITIONAL_ARGS' && has(e.valueFrom))) &&
+          c.?args.orValue([]).all(a, !a.matches('--enable-log-(requests|outputs)')) &&
+          c.?command.orValue([]).all(a, !a.matches('--enable-log-(requests|outputs)')))
+      message: "Request and output logging, DEBUG logging and development endpoints stay off (Part 14) (prefillContainers)"
+    - expression: >-
+        variables.prefillInitContainers.all(c,
+          c.?env.orValue([]).all(e,
+            !e.?value.orValue('').matches('--enable-log-(requests|outputs)') &&
+            !(e.name == 'VLLM_LOGGING_LEVEL' && e.?value.orValue('').upperAscii() == 'DEBUG') &&
+            !(e.name == 'VLLM_SERVER_DEV_MODE' && !(e.?value.orValue('') in ['', '0'])) &&
+            !(e.name == 'VLLM_ADDITIONAL_ARGS' && has(e.valueFrom))) &&
+          c.?args.orValue([]).all(a, !a.matches('--enable-log-(requests|outputs)')) &&
+          c.?command.orValue([]).all(a, !a.matches('--enable-log-(requests|outputs)')))
+      message: "Request and output logging, DEBUG logging and development endpoints stay off (Part 14) (prefillInitContainers)"
+    - expression: >-
+        variables.prefillWorkerContainers.all(c,
+          c.?env.orValue([]).all(e,
+            !e.?value.orValue('').matches('--enable-log-(requests|outputs)') &&
+            !(e.name == 'VLLM_LOGGING_LEVEL' && e.?value.orValue('').upperAscii() == 'DEBUG') &&
+            !(e.name == 'VLLM_SERVER_DEV_MODE' && !(e.?value.orValue('') in ['', '0'])) &&
+            !(e.name == 'VLLM_ADDITIONAL_ARGS' && has(e.valueFrom))) &&
+          c.?args.orValue([]).all(a, !a.matches('--enable-log-(requests|outputs)')) &&
+          c.?command.orValue([]).all(a, !a.matches('--enable-log-(requests|outputs)')))
+      message: "Request and output logging, DEBUG logging and development endpoints stay off (Part 14) (prefillWorkerContainers)"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: no-prompt-logging
+spec:
+  policyName: no-prompt-logging
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [support, kserve]

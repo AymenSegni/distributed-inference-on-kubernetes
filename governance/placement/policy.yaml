@@ -1,0 +1,68 @@
+# Tenant placement policy for the support assistant (Part 14, Step 2 and Step 3).
+#
+# Provenance: composed for DI-OPERATE-01 (M8, F07). Form: new artifact. It
+# replaces Part 14's per-tenant rules and its "A rolling restart is the only
+# purge" callout for the contract-review tenant with an enforceable placement:
+#   - cache persistence is a property of a deployment, not of a request, so a
+#     tenant that requires volatile-only caching is routed only to pools whose
+#     manifests prove it (governance/govtools/placement.py derives the cache
+#     tiers from the engine arguments);
+#   - no API deletes one tenant's blocks from a shared cache (Part 14, Step 3),
+#     so contract-review gets a dedicated pool. Replacing that pool's pods then
+#     removes only its own process state from serving; it is still logical
+#     invalidation, not erasure (data-inventory.yaml, operation pod-replacement);
+#   - NIXL moves KV blocks over the pod network in plaintext (Part 14, Step 2).
+#     The policy forbids plaintext KV transfer for confidential data, so the
+#     contract-review pool is aggregated (no prefill role). Owner decision:
+#     relax only with an encrypted transport qualified on the pinned stack.
+# Validation status: static-validated (governance/tests/test_placement.py).
+# Not applied to a cluster. The routing that enforces it lives in the tenant
+# HTTPRoutes of manifests/09-security (another work package); routing.yaml
+# below records the mapping they must implement, and the checker can read it
+# from HTTPRoutes labeled governance.dik8s.io/tenant.
+schema_version: 1
+kind: PlacementPolicy
+tenants:
+  - id: helpdesk
+    data_class: internal
+    requires:
+      allowed_cache_tiers: [gpu, cpu-host-memory]
+      kv_events: forbidden
+      request_logging: forbidden
+      plaintext_kv_transfer: allowed
+      dedicated_pool: false
+      dev_endpoints: forbidden
+  - id: support-ops
+    data_class: internal
+    requires:
+      allowed_cache_tiers: [gpu, cpu-host-memory]
+      kv_events: forbidden
+      request_logging: forbidden
+      plaintext_kv_transfer: allowed
+      dedicated_pool: false
+      dev_endpoints: forbidden
+  - id: contract-review
+    data_class: confidential
+    requires:
+      allowed_cache_tiers: [gpu, cpu-host-memory]
+      kv_events: forbidden
+      request_logging: forbidden
+      plaintext_kv_transfer: forbidden
+      dedicated_pool: true
+      dev_endpoints: forbidden
+      rationale: >-
+        Volatile cache only, no cross-tenant cache sharing, and cache
+        invalidation on demand without touching other tenants. The shared pool
+        cannot provide the last two at the pinned versions.
+pools:
+  - id: support-assistant
+    manifest: manifests/07-disaggregation-autoscaling/support-assistant-pd.yaml
+    ownership: shared
+    tenants_admitted: [helpdesk, support-ops]
+    declared_cache_persistence: volatile
+  - id: contract-review-volatile
+    manifest: manifests/14-governance/contract-review-pool.yaml
+    ownership: dedicated
+    dedicated_to: contract-review
+    tenants_admitted: [contract-review]
+    declared_cache_persistence: volatile

@@ -1,0 +1,38 @@
+# Negative fixture for governance/tests/test_placement.py: KV events published. Synthetic; never apply.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: support-assistant-contract-review
+  namespace: support
+  labels:
+    governance.dik8s.io/tenant: contract-review
+    governance.dik8s.io/cache-persistence: volatile
+spec:
+  model:
+    uri: hf://Qwen/Qwen3.6-27B-FP8:a56219b8202864dc6d3e565be5ff1eea01f54cb4
+    name: support-assistant
+  replicas: 1
+  router:
+    scheduler: {}
+  template:
+    nodeSelector:
+      cloud.google.com/gke-accelerator: nvidia-h100-80gb
+    containers:
+      - name: main
+        image: docker.io/vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+        securityContext:
+          runAsUser: 2000
+        env:
+          - name: VLLM_ADDITIONAL_ARGS
+            value: >-
+              --max-model-len=131072
+              --kv-events-config '{"enable_kv_cache_events":true,"publisher":"zmq"}'
+        resources:
+          limits:
+            cpu: "16"
+            memory: 120Gi
+            nvidia.com/gpu: "1"
+          requests:
+            cpu: "8"
+            memory: 64Gi
+            nvidia.com/gpu: "1"

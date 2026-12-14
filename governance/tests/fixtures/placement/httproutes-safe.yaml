@@ -1,0 +1,58 @@
+# Fixture: tenant HTTPRoutes that implement governance/placement/routing.yaml. Synthetic; never apply.
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: helpdesk
+  namespace: support
+  labels:
+    governance.dik8s.io/tenant: helpdesk
+spec:
+  parentRefs:
+    - name: kserve-ingress-gateway
+      namespace: kserve
+  rules:
+    - matches:
+        - path: {type: Exact, value: /v1/chat/completions}
+      backendRefs:
+        - group: inference.networking.k8s.io
+          kind: InferencePool
+          name: support-assistant-inference-pool
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: support-ops
+  namespace: support
+  labels:
+    governance.dik8s.io/tenant: support-ops
+spec:
+  parentRefs:
+    - name: kserve-ingress-gateway
+      namespace: kserve
+  rules:
+    - matches:
+        - path: {type: Exact, value: /v1/chat/completions}
+      backendRefs:
+        - group: inference.networking.k8s.io
+          kind: InferencePool
+          name: support-assistant-inference-pool
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: contract-review
+  namespace: support
+  labels:
+    governance.dik8s.io/tenant: contract-review
+spec:
+  parentRefs:
+    - name: kserve-ingress-gateway
+      namespace: kserve
+  rules:
+    - matches:
+        - path: {type: Exact, value: /v1/chat/completions}
+      backendRefs:
+        - group: inference.networking.k8s.io
+          kind: InferencePool
+          name: support-assistant-contract-review-inference-pool

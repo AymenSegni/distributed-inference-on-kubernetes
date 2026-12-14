@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/data-inventory.schema.json",
+  "title": "Inference data inventory and deletion semantics (schema_version 1)",
+  "description": "Provenance: composed for DI-OPERATE-01 (M8, Part 14). Validation status: static-validated by governance/tests. A retention policy is not evidence of deletion: effective values and deletion evidence are recorded separately and start as null.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "inventory_version", "composition_id", "categories", "operations"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "inventory_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "composition_id": { "enum": ["B0", "B1", "B3"] },
+    "categories": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/category" } },
+    "operations": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/operation" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "text": { "type": "string", "minLength": 3 },
+    "assurance": {
+      "description": "Strongest deletion assurance this stack can state for the category. logical-only: data becomes unavailable to serving or lookup, bytes may remain. reference-removed: the storage object or volume is deleted through its API; the provider decides when bytes are erased. provider-retention-expiry: the provider deletes after a configured retention, recoverable before that. not-deletable-by-operator: retention is fixed or locked. none: nothing deletes it short of removing the store.",
+      "enum": ["logical-only", "reference-removed", "provider-retention-expiry", "not-deletable-by-operator", "none"]
+    },
+    "category": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "store", "original_row", "in_build", "data_held", "prompt_content", "default_state", "owner", "access", "location", "retention", "invalidation", "deletion", "assurance", "verification", "exception", "evidence", "sources"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "store": { "$ref": "#/$defs/text" },
+        "original_row": { "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 15 }, { "type": "null" }] },
+        "in_build": { "type": "boolean" },
+        "data_held": { "$ref": "#/$defs/text" },
+        "prompt_content": { "enum": ["none", "identifiers", "derived", "possible", "yes"] },
+        "default_state": { "$ref": "#/$defs/text" },
+        "owner": { "type": "string", "pattern": "^ROLE:[a-z0-9-]+$" },
+        "access": { "$ref": "#/$defs/text" },
+        "location": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["processing", "storage", "replicas_and_backups"],
+          "properties": {
+            "processing": { "$ref": "#/$defs/text" },
+            "storage": { "$ref": "#/$defs/text" },
+            "replicas_and_backups": { "$ref": "#/$defs/text" }
+          }
+        },
+        "retention": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["policy", "effective_value", "effective_value_source"],
+          "properties": {
+            "policy": { "$ref": "#/$defs/text" },
+            "effective_value": { "type": ["string", "null"], "description": "Recorded from the running system by its owner; null until then." },
+            "effective_value_source": { "$ref": "#/$defs/text" }
+          }
+        },
+        "invalidation": { "$ref": "#/$defs/text" },
+        "deletion": { "$ref": "#/$defs/text" },
+        "assurance": { "$ref": "#/$defs/assurance" },
+        "verification": { "$ref": "#/$defs/text" },
+        "exception": { "$ref": "#/$defs/text" },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "ref"],
+          "properties": {
+            "status": { "enum": ["source-derived", "design", "unverified", "static-validated"] },
+            "ref": { "type": ["string", "null"] }
+          }
+        },
+        "sources": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "applies_to", "kind", "establishes", "does_not_establish", "evidence_obtainable", "assurance"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/text" },
+        "applies_to": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } },
+        "kind": { "enum": ["logical-invalidation", "process-replacement", "reference-deletion", "provider-expiry", "physical-erasure"] },
+        "establishes": { "$ref": "#/$defs/text" },
+        "does_not_establish": { "$ref": "#/$defs/text" },
+        "evidence_obtainable": { "$ref": "#/$defs/text" },
+        "assurance": { "$ref": "#/$defs/assurance" },
+        "available_in_production": { "type": "boolean" }
+      }
+    }
+  }
+}
