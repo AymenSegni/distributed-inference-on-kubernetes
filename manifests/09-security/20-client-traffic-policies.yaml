@@ -6,19 +6,28 @@
 # Sources: Envoy Gateway v1.8.1 api/v1alpha1/clienttrafficpolicy_types.go
 # (headers.earlyRequestHeaders, headers.withUnderscoresAction, path); header
 # names from llm-d-router v0.10.0 and v1.0.0 pkg/epp/metadata/consts.go and the
-# sidecar's proxy.go, as listed in Part 9. Not run on a cluster.
-# Validation status: static-validated (kubeconform, Envoy Gateway v1.8.1 CRDs).
+# sidecar's proxy.go, as listed in Part 9.
+# Validation status: integration-validated (cpu-gateway) on the CPU lab,
+# 15 December 2026: tests/security/lab/run.sh.
 #
 # escapedSlashesAction: RejectRequest refuses %2F and %5C in paths, so an
 # encoded path cannot match a different rule than the one it is routed to.
 # withUnderscoresAction: RejectRequest refuses header names with underscores,
 # which some backends fold into the dashed names stripped below.
+#
+# connection.bufferLimit: 4Mi lets a body up to the tenant-salt processor's
+# 4 MiB limit through. The processor reads the whole body (Buffered mode), and
+# Envoy Gateway's default buffer of 32 KiB answered 413 to any larger request:
+# 31 KiB passed and 32 KiB failed in the CPU lab (F58). The limit applies per
+# connection, so it also bounds the memory one slow client can hold.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:
   name: strip-apps
   namespace: kserve
 spec:
+  connection:
+    bufferLimit: 4Mi
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
@@ -49,6 +58,8 @@ metadata:
   name: strip-batch
   namespace: kserve
 spec:
+  connection:
+    bufferLimit: 4Mi
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
