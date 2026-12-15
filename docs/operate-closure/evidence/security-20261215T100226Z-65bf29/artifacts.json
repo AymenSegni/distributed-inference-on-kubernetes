@@ -1,0 +1,22 @@
+[
+ {
+  "init_exit_code": 0,
+  "init_restarts": 0,
+  "main_started": true,
+  "pod": "verify-good",
+  "pod_ready": true,
+  "verifier_output": [
+   "{\"manifest_sha256\": \"c3a8602c9e0bf43bf615c78f758e1859a1b7b057b82e82784e736d8381a4fda4\", \"result\": \"verified\", \"reused\": false, \"signer\": \"lab-mirror\"}"
+  ]
+ },
+ {
+  "init_exit_code": 1,
+  "init_restarts": 5,
+  "main_started": false,
+  "pod": "verify-tampered",
+  "pod_ready": false,
+  "verifier_output": [
+   "{\"problems\": [\"signature not valid for any trusted signer\", \"lab-mirror: ValueError: Signature mismatch: ['Hash mismatch for \\\\'model.safetensors\\\\': Expected \\\\'Digest(algorithm=\\\\'sha256\\\\', digest_value=b\\\\'\\\\\\\\x14<w\\\\\\\\xa6\\\\\\\\x8d0\\\\\\\\xb1\\\\\\\\xec\\\\\\\\x17\\\\\\\\xe2&\\\\\\\\x94~\\\\\\\\xfecm\\\\\\\\xd4\\\\\\\\xd82E:a\\\\\\\\xbb\\\\\\\\x86\\\\\\\\xc8\\\\\\\\xf3\\\\\\\\xefKW\\\\\\\\x1b\\\\\\\\xedv\\\\')\\\\', Actual \\\\'Digest(algorithm=\\\\'sha256\\\\', digest_value=b\\\\'7\\\\\\\\x9b\\\\\\\\x1ah\\\\\\\\x8\"], \"result\": \"refused\"}"
+  ]
+ }
+]

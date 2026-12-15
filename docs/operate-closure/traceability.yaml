@@ -15,12 +15,16 @@ findings:
   - manifests/09-security/
   test:
   - scripts/test-security.sh (tenant-salt 77 go tests)
-  status: blocked
+  - 'docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (security-body-rewrite-reaches-backend: 12 of 12)'
+  status: resolved
   evidence:
   - static-validated
+  - integration-validated (cpu-gateway)
   owner: maintainer
   limitations:
-  - CPU-lab case security-body-rewrite-reaches-backend has not run, so what reaches the picker and backend is unproven; Part 9 says so.
+  - The recorder shows what reaches a backend through tenant-salt. What the picker receives on the routed path follows from the filter order read from the proxy (tenant-salt before the picker, docs/operate-closure/evidence/security-experiments-20261215/envoy-filter-layout.json),
+    not from a recording at the picker.
+  - Requests that match no route reach the picker unsanitized and unauthenticated (F57).
 - id: F02
   priority: P0
   parts: 9,15
@@ -33,13 +37,17 @@ findings:
   - tests/security/
   test:
   - tests/security (offline route and policy evaluation)
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (entitlement denials 4 of 4; route allowlist 6 of 7)
   - quality/tests/test_eval_manifests.py
   status: blocked
   evidence:
   - static-validated
+  - integration-validated (cpu-gateway)
   owner: maintainer
   limitations:
-  - Route bypass, suffix, method and entitlement lab cases have not run.
+  - The exact route is authenticated and entitlements hold, but POST requests to paths with no route reach the Endpoint Picker without a credential (F57); the route-allowlist case fails on /tokenize for
+    that reason.
+  - The isolated evaluator route of Part 15 has not run in a lab.
 - id: F03
   priority: P0
   parts: 9,12,15
@@ -51,14 +59,18 @@ findings:
   - security/artifact-verifier/kserve-render/
   test:
   - artifact-verifier pytest (24)
-  - KServe v0.21.0 render test (4 role subtests, run 14 December 2026 at d1482554)
-  status: blocked
+  - KServe v0.21.0 render test (4 role subtests, d1482554)
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (security-artifact-tamper-blocks-start)
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/artifacts.json (signed tree verified and engine started; tampered tree refused, engine never started)
+  status: resolved
   evidence:
   - static-validated
   - integration-validated (api-server render)
+  - integration-validated (cpu-gateway)
   owner: maintainer
   limitations:
-  - Init failure blocking readiness is a CPU-lab case not yet run; the loaded digest on a GPU is unobservable here.
+  - The lab fetches from file:// on a kind node; the gs:// path is tested only against a local fake of the Cloud Storage API.
+  - Which digest a GPU engine loads is not observable here.
 - id: F04
   priority: P0
   parts: 10,12,15
@@ -196,14 +208,15 @@ findings:
   - tests/security/
   test:
   - tests/security offline NetworkPolicy evaluator
-  - operations/cpu-lab/verify-ready.sh (kindnet enforces a deny policy, 14 December 2026)
-  status: blocked
+  - 'docs/operate-closure/evidence/security-20261215T101307Z-05468d/probes-before-policies.json and records (security-network-policy-probes: 10 of 10)'
+  status: resolved
   evidence:
   - static-validated
-  - integration-validated (cpu-gateway) for CNI enforcement only
+  - integration-validated (cpu-gateway)
   owner: maintainer
   limitations:
-  - The Part 9 policy set has not been applied and probed in the lab; UCX port range in the image unverified.
+  - Before the policies, 8 of the 9 probes connected; other-support-pod to prefill:5600 did not, because the simulator has no NIXL listener, so that negative probe proves nothing here.
+  - Whether UCX in vllm/vllm-openai v0.35.0 honors UCX_TCP_PORT_RANGE is unverified (GPU lab).
 - id: F12
   priority: P1
   parts: 10–11
@@ -836,13 +849,16 @@ findings:
   - tests/security/
   - operations/release-policy.yaml
   test:
-  - tests/security (9 lab cases skipped)
+  - tests/security (37 offline)
+  - 'docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (9 cases: 7 PASS, 2 FAIL)'
   status: blocked
   evidence:
   - static-validated
+  - integration-validated (cpu-gateway)
   owner: maintainer
   limitations:
-  - Security lab cases have not run.
+  - 'The policy cases ran in the common evidence format: 7 pass; route allowlist fails on F57 and the credentials case on F59.'
+  - The dependency exercises (tenant-processor-unavailable, -timeout, -malformed, rate-limiter-unavailable) have not run.
 - id: F51
   priority: P1
   parts: 11–15
@@ -948,3 +964,78 @@ findings:
   owner: maintainer
   limitations:
   - Upstream defect; the lab applies the CRD from the tag.
+- id: F57
+  priority: P0
+  parts: 9, 10
+  package: M2
+  required_evidence: Requests that match no route on either listener must not reach the Endpoint Picker, or the exposure must be accepted by the owner and stated in Part 9.
+  source_anchor: Part 9 (gateway filter chain), Part 10 (picker as a serial dependency)
+  artifact:
+  - docs/operate-closure/evidence/security-experiments-20261215/envoy-filter-layout.json
+  - docs/operate-closure/evidence/security-experiments-20261215/README.md
+  test:
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/unrouted.json
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (security-route-allowlist)
+  status: open
+  evidence:
+  - integration-validated (cpu-gateway)
+  - source-derived (Envoy AI Gateway v1.1.0 c217da8a; Agent Router v1.3.0 d63bb19f)
+  owner: maintainer
+  limitations:
+  - Envoy AI Gateway v1.1.0 enables the picker's ext_proc filter on the whole listener and disables it only on routes not backed by the pool; a request with no route, or no virtual host, reaches the picker
+    before any authentication, authorization or quota. Nothing is served, but unauthenticated clients can load the parser of a fail-closed dependency of every inference request.
+  - 'The code of Agent Router v1.3.0 inserts the filter the same way. A catch-all route does not help (other Host headers bypass it). Options: an upstream fix, an EnvoyPatchPolicy that disables the filter
+    at the listener (untested), or a recorded risk acceptance.'
+- id: F58
+  priority: P1
+  parts: '9'
+  package: M2
+  required_evidence: Request bodies up to the tenant-salt processor's 4 MiB limit pass the gateway.
+  source_anchor: Part 9, Step 3 (ClientTrafficPolicy)
+  artifact:
+  - 'manifests/09-security/20-client-traffic-policies.yaml (connection.bufferLimit: 4Mi)'
+  test:
+  - docs/operate-closure/evidence/security-experiments-20261215/bodies-default-buffer.json (31 KiB served, 32 KiB 413)
+  - docs/operate-closure/evidence/security-experiments-20261215/bodies-4mi-buffer.json (4095 KiB served, 4097 KiB 413 from the processor)
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/bodies.json
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - Envoy Gateway's default connection buffer of 32 KiB answered 413 to any larger body, because the processor reads bodies in Buffered mode; contract-review documents above 32 KiB would have been refused.
+    The 4 MiB buffer raises per-connection memory under load.
+- id: F59
+  priority: P2
+  parts: '9'
+  package: M2
+  required_evidence: The credentials case's forged token tests a forged signature, and a separate assertion covers a wrong audience.
+  source_anchor: tests/security/cases/test_lab_security.py (forged-token)
+  artifact:
+  - tests/security/cases/test_lab_security.py
+  test:
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/forged-tokens.json
+  status: open
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - The case's forged token has no aud claim, so Envoy refuses it at the audience check with 403, not 401; with the right audience the same token gets 401 (Jwt verification fails). The gateway refuses both.
+    Changing the case after a failure needs the owner's review, so it still expects 401.
+- id: F60
+  priority: P2
+  parts: '9'
+  package: M2
+  required_evidence: security/tenant-salt/Dockerfile builds.
+  source_anchor: security/tenant-salt/Dockerfile
+  artifact:
+  - security/tenant-salt/Dockerfile
+  - security/tenant-salt/.dockerignore
+  test:
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/environment.yaml (image IDs of the three lab-built images)
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - The build ran go test without testdata/, so the image had never built; it is built for linux/arm64 here only.

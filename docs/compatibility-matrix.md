@@ -113,6 +113,16 @@ Effective images that ran, from the evidence record [result.json](operate-closur
 
 The lab operator also saw the Envoy AI Gateway v1.1.0 controller running; that record does not capture its namespace or digest.
 
+The security cases of 15 December 2026 added these images to the lab ([environment.yaml](operate-closure/evidence/security-20261215T101307Z-05468d/environment.yaml)):
+
+| Workload | Reference |
+| --- | --- |
+| Rate limit service, deployed by Envoy Gateway | `docker.io/envoyproxy/ratelimit:ff287602` |
+| Rate limit store | `docker.io/valkey/valkey:8.1-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f` (Valkey 8.1.13) |
+| Probe and artifact pods | `docker.io/library/busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028` |
+| Test client forwarder, outside the cluster | `docker.io/alpine/socat:1.8.0.3@sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e` |
+| tenant-salt, request recorder, artifact verifier | built from this repository's Dockerfiles for linux/arm64; image IDs in the record |
+
 ## Next release line
 
 KServe v0.22.0-rc0 (28 November 2026) moved to llm-d router v1.0.0, Inference Extension v1.6.2 and LeaderWorkerSet v1.0.0. llm-d 1.0.0 (20 October 2026) ships the same router and LeaderWorkerSet versions. The changes this brings are listed in [operations/runbook.md](../operations/runbook.md#what-changes-when-the-set-moves-to-router-v100).

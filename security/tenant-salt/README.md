@@ -45,4 +45,4 @@ go test -race -count=1 ./...
 
 Pins: Go 1.26.4, `github.com/envoyproxy/go-control-plane/envoy` v1.38.0, `google.golang.org/grpc` v1.84.0 (later grpc releases require an untagged go-control-plane pseudo-version; v1.84.0 postdates the September 2026 grpc-go advisories). [Dockerfile](Dockerfile) bases: `golang:1.26.4-bookworm` and `gcr.io/distroless/static-debian12:nonroot`, both by digest. The image has not been built.
 
-Validation status: static-validated, 77 unit tests and subtests (fake processing stream and an in-memory gRPC server). Not run with Envoy. Cost: none. Cleanup: none.
+Validation status: static-validated, 77 unit tests and subtests (fake processing stream and an in-memory gRPC server). Run with Envoy Gateway v1.8.1 on the CPU lab on 15 December 2026, where the security cases for identity, entitlements, malformed and oversized bodies and the body at the backend passed. Cost: none. Cleanup: none.

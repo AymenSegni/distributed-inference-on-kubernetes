@@ -1,0 +1,120 @@
+{
+  "artifacts": [],
+  "assertions": [
+    {
+      "expected": 200,
+      "id": "served",
+      "observed": 200,
+      "requirement": "5.1 correct rewritten body at backend",
+      "status": "PASS"
+    },
+    {
+      "expected": 1,
+      "id": "one-record",
+      "observed": 1,
+      "requirement": "exactly one request reached the backend",
+      "status": "PASS"
+    },
+    {
+      "expected": false,
+      "id": "no-kv-fields",
+      "observed": false,
+      "requirement": "kv_transfer_params removed",
+      "status": "PASS"
+    },
+    {
+      "expected": "927d471f79621ea5334f92baf12bc20508107a3538e9ca1d692ebf20497495d6",
+      "id": "tenant-salt",
+      "observed": "927d471f79621ea5334f92baf12bc20508107a3538e9ca1d692ebf20497495d6",
+      "requirement": "cache_salt is the tenant's",
+      "status": "PASS"
+    },
+    {
+      "expected": "not sha256(attacker-chosen)",
+      "id": "client-salt-gone",
+      "observed": "927d471f79621ea5334f92baf12bc20508107a3538e9ca1d692ebf20497495d6",
+      "requirement": "client cache_salt not forwarded",
+      "status": "PASS"
+    },
+    {
+      "expected": [
+        "helpdesk"
+      ],
+      "id": "fairness",
+      "observed": [
+        "helpdesk"
+      ],
+      "requirement": "fairness ID from identity",
+      "status": "PASS"
+    },
+    {
+      "expected": [
+        "support-chat"
+      ],
+      "id": "objective",
+      "observed": [
+        "support-chat"
+      ],
+      "requirement": "objective from identity",
+      "status": "PASS"
+    },
+    {
+      "expected": null,
+      "id": "stripped-x-gateway-inference-objective",
+      "observed": null,
+      "requirement": "spoofed header removed",
+      "status": "PASS"
+    },
+    {
+      "expected": null,
+      "id": "stripped-x-gateway-inference-fairness-id",
+      "observed": null,
+      "requirement": "spoofed header removed",
+      "status": "PASS"
+    },
+    {
+      "expected": null,
+      "id": "stripped-x-prefiller-host-port",
+      "observed": null,
+      "requirement": "spoofed header removed",
+      "status": "PASS"
+    },
+    {
+      "expected": null,
+      "id": "stripped-x-llm-d-model-name-rewrite",
+      "observed": null,
+      "requirement": "spoofed header removed",
+      "status": "PASS"
+    },
+    {
+      "expected": "/v1/chat/completions",
+      "id": "path",
+      "observed": "/v1/chat/completions",
+      "requirement": "full-path rewrite",
+      "status": "PASS"
+    }
+  ],
+  "check_id": "security-body-rewrite-reaches-backend",
+  "check_kind": "security",
+  "cleanup": {
+    "status": "NOT_NEEDED"
+  },
+  "composition_id": "B1",
+  "composition_sha256": "2211efeb0620321767d1042ed8e5a9dee320e66017e6edb1304f2f046daa859d",
+  "environment": {
+    "kind": "kind-cpu",
+    "name": "cpu-lab"
+  },
+  "events": [],
+  "finished_at": "2026-12-15T10:03:08Z",
+  "integration_subtype": "cpu-gateway",
+  "limitations": [
+    "CPU gateway integration with synthetic identities and payloads; proves no GPU cache isolation."
+  ],
+  "run_id": "security-body-rewrite-reaches-backend-83be9b6b0501",
+  "schema_version": 1,
+  "source_commit": "187196aae147b5ccf662ad8bae2630e73d0199ed",
+  "started_at": "2026-12-15T10:03:08Z",
+  "status": "PASS",
+  "validation_scope": "integration-validated"
+}

@@ -27,4 +27,4 @@ Each case writes one evidence record to `DI_SEC_EVIDENCE_DIR` (default `results/
 
 Synthetic marker tests here establish simulated trust-boundary behavior only. Cache isolation on a GPU is a separate GPU test.
 
-Validation status: offline tests pass (37); the 9 lab cases are written and have not run. Cost: none offline. Cleanup: `results/security/` and `.venv`.
+Validation status: offline tests pass (37). The 9 lab cases ran on the CPU lab on 15 December 2026 ([records](../../docs/operate-closure/evidence/security-20261215T101307Z-05468d/)), set up and run by [lab/](lab/). Seven pass. The route allowlist fails because requests that match no route reach the Endpoint Picker (F57), and the credentials case fails because its forged token has no audience, so Envoy answers 403 rather than 401 (F59). Cost: none offline. Cleanup: `results/security/` and `.venv`.

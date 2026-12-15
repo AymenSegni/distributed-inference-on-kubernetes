@@ -29,12 +29,12 @@ Changed in the blog:
 
 ## 2. Findings
 
-[traceability.yaml](traceability.yaml) holds one row per finding with artifacts, tests, evidence scope and limitations: 56 findings (F01 to F53 from the reviews, F54 to F56 found here). 39 resolved, 14 blocked, 3 open.
+[traceability.yaml](traceability.yaml) holds one row per finding with artifacts, tests, evidence scope and limitations: 60 findings (F01 to F53 from the reviews, F54 to F60 found here). 44 resolved, 11 blocked, 5 open.
 
 | Status | Findings |
 | --- | --- |
-| Blocked (evidence still missing, named per row) | F01, F02, F03, F04, F11, F12, F13, F15, F16, F23, F41, F44, F49, F50 |
-| Open (owner decision) | F24 external graders, F29 field notes, F53 field-note decision (its CSV migration is done) |
+| Blocked (evidence still missing, named per row) | F02, F04, F12, F13, F15, F16, F23, F41, F44, F49, F50 |
+| Open (owner decision) | F24 external graders, F29 field notes, F53 field-note decision (its CSV migration is done), F57 picker reachable without authentication, F59 the credentials case's forged token |
 | Resolved | all others |
 
 New findings, all observed in the CPU lab on 14 December 2026:
@@ -42,6 +42,13 @@ New findings, all observed in the CPU lab on 14 December 2026:
 - **F54.** KServe v0.21.0's one-shot installer installs LeaderWorkerSet v0.10.0; `kserve-deps.env` and Part 5 said v0.8.0.
 - **F55.** The installer asset (built 24 September 2026, sha256 `a81ad8b2…acaec47`) ships a `kserve-config-sglang-template` preset using `.Spec.TrustRemoteCode`; the v0.21.0 webhook rejects it and the script exits non-zero.
 - **F56.** The installer installs GIE's `v1-manifests.yaml` only. The v0.21.0 decode preset starts the routing sidecar with `--pool-group=inference.networking.x-k8s.io`, so without that group's InferencePool CRD the sidecar never becomes ready and a prefill/decode service never reaches Ready. Applying that one CRD from the tag's `config/llmisvc/gateway-inference-extension.yaml` fixes it.
+
+New findings from the Part 9 security cases on 15 December 2026:
+
+- **F57 (P0, open).** A `POST` to a path that matches no route reaches the Endpoint Picker before authentication, authorization and quotas, on both listeners and with any `Host` header. Envoy AI Gateway v1.1.0 adds the picker's ext_proc filter to the whole listener and disables it only on routes that do not use the pool; Agent Router v1.3.0's code does the same. Nothing is served, but unauthenticated clients can load a fail-closed dependency of every request. Part 9 now states it.
+- **F58 (P1, fixed).** Envoy Gateway's default 32 KiB connection buffer refused every request body of 32 KiB or more, far below the processor's 4 MiB limit. `connection.bufferLimit: 4Mi` fixes it; measured before and after.
+- **F59 (P2, open).** The credentials case's forged token has no audience, so Envoy answers 403, not the 401 the case expects; with the right audience it gets 401.
+- **F60 (P2, fixed).** The tenant-salt image had never built: its Dockerfile ran `go test` without `testdata/`.
 
 Two further facts the run established: llm-d inference simulator v1.1.0 rejects `--force-dummy-tokenizer`, which Part 11's manifest used (exit on start); and the picker outage behaves as in section 4.
 
@@ -59,6 +66,8 @@ Two further facts the run established: llm-d inference simulator v1.1.0 rejects 
 | CPU integration | Lab bootstrap and readiness (API, webhook, Ready, a streaming request through the Gateway, kindnet enforcing a deny policy), twice: once finished by hand after F55 and F56 stopped the installer, once from the scripts alone after a verified teardown | 5 of 5 checks pass, both times |
 | CPU integration | `picker-unavailable` on B1's CPU tier, run `20261214T230157Z-e07cd2`, contract 1.0.0 | **FAIL**: A2, A3, A4 fail; A1, A5, A6, A7 pass; cleanup verified; recovery 92.9 s against a 120 s target. Now stale against contract 1.1.0 |
 | CPU integration | the same exercise on the rebuilt lab, run `20261214T231926Z-17fd28`, contract 1.1.0 (current) | **FAIL**: A2, A4 fail; A1, A3, A5, A6, A7 pass; cleanup verified; recovery 98.1 s against a 120 s target |
+| CPU integration | The nine Part 9 security cases on B1's CPU tier, run `20261215T101307Z-05468d`, after baseline probes with no policy applied | **7 PASS, 2 FAIL**: credentials (F59), route allowlist (F57). Passing: valid identities, identity and entitlement denials, malformed and oversized bodies, the rewritten body at a recording backend, per-tenant quotas, NetworkPolicy probes, tampered model blocks the engine (with a positive control) |
+| CPU integration | The same cases on the manifests as first written, run `20261215T100226Z-65bf29`, and body-size measurements | Same verdicts; bodies of 32 KiB and more refused until `bufferLimit: 4Mi` (F58) |
 | GPU and workload | none | not run; procedures in `operations/gpu-qualification/` |
 | Blog, production build | `npm run verify`: Prettier, `astro check`, Biome lint, build, built-site check (119 pages, 4,987 local references), share links, visibility (8 released parts built, 7 drafts absent from 589 files) | all pass |
 | Blog, drafts build | `SHOW_DRAFTS_IN_BUILD=true npm run build`: all 15 parts compile, Parts 9 to 15 carry `noindex, nofollow`, the landing page reads 15 parts | pass |
@@ -71,9 +80,9 @@ What both runs show: for 30 s after the picker is scaled to zero, the terminatin
 | Gate | Status |
 | --- | --- |
 | G0 Discovery | Passed: [baseline.md](baseline.md) |
-| G1 Technical correctness | Passed for the declared scope: every P0 instruction that was unsafe is corrected or scoped in the articles, every claim states its evidence level, all 56 findings are dispositioned |
+| G1 Technical correctness | Passed for the declared scope: every P0 instruction that was unsafe is corrected or scoped in the articles, every claim states its evidence level, all 60 findings are dispositioned |
 | G2 Code and static verification | Passed: all suites, `validate.sh`, and the blog's production and drafts builds (section 4) |
-| G3 CPU integration | Passed for the declared scope: two genuine disposable-cluster fault exercises with independent proof, assertions, verified restoration, measured recovery and archived records. The articles claim CPU-tier observation only for the picker outage and the lab itself; every other exercise is labeled not run |
+| G3 CPU integration | Passed for the declared scope: two genuine disposable-cluster fault exercises with independent proof, assertions, verified restoration, measured recovery and archived records, and the nine Part 9 security cases with baseline probes and a positive control. The articles claim CPU-tier observation only for what ran; every other exercise is labeled not run |
 | G4 Parity | Passed with one gap: snippet parity (`check_against_series.py`: 11 files, 0 mismatches against blog commit `6d4a7e6`), article map, validation status, production sheet statuses, visibility check. A visual review of the rewritten posts at desktop and mobile sizes has not been done since the corrections: the local preview server stalled waiting for macOS file access to the external drive, so the built pages were checked by script only |
 | G5 Owner acceptance | **Pending**: section 7 |
 | G6 GPU and workload qualification | **Not started**; production promotion holds |
@@ -91,11 +100,13 @@ What both runs show: for 30 s after the picker is scaled to zero, the terminatin
 5. **Field notes.** Each of Parts 9 to 15 has a hidden comment where a note from your production work goes. Nothing was invented; omit or supply them.
 6. **External graders.** No external grader may receive confidential data until you approve the provider, region and retention (F24).
 7. **The companion release.** CHANGELOG proposes v0.2.0. Nothing is tagged.
-8. **The blocked P0 findings** (F01 to F04, F41) need the Part 9 security cases run in the lab and GPU qualification. Publication can proceed with them scoped as they are; production cannot.
+8. **The picker exposure (F57).** Choose a fix (an upstream change to enable the picker's filter per route, an `EnvoyPatchPolicy` that disables it at the listener, both untested) or record the risk as accepted. Part 9 states the gap either way.
+9. **The credentials case (F59).** Approve giving its forged token the right audience and adding a separate wrong-audience assertion that expects 403, or keep it as written.
+10. **The remaining P0 findings** (F02, F04, F41, F57) need F57's fix, the evaluator route and GPU qualification. Publication can proceed with them scoped as they are; production cannot.
 
 ## 8. Reproduce and roll back
 
-Reproduce: `scripts/validate.sh` (static and every suite), then the CPU lab in [operations/cpu-lab/README.md](../../operations/cpu-lab/README.md) (bootstrap, port-forward, verify-ready, the failure runner, cleanup). On a desktop VM, kind's three nodes may need the inotify limits raised (512 instances, 524,288 watches).
+Reproduce: `scripts/validate.sh` (static and every suite), then the CPU lab in [operations/cpu-lab/README.md](../../operations/cpu-lab/README.md) (bootstrap, port-forward, verify-ready, the failure runner, cleanup), and the security cases in [tests/security/lab/README.md](../../tests/security/lab/README.md) (inputs, images, setup, run). On a desktop VM, kind's three nodes may need the inotify limits raised (512 instances, 524,288 watches).
 
 Roll back: both changes are unmerged branches. Closing the pull requests leaves both `main` branches untouched. After a merge, revert the merge commit. In the blog, a revert also restores the published text of Parts 3 to 8. The companion links in the articles point to `main`, so merge the companion repository before the blog for those links to resolve.
 
@@ -103,4 +114,4 @@ Roll back: both changes are unmerged branches. Closing the pull requests leaves 
 
 - A new worktree for the companion repository at `worktrees/dik8s-operate-closure`; the existing checkouts are untouched.
 - Rancher Desktop's VM inotify limits raised to 512 instances and 524,288 watches, with the maintainer's approval; runtime-only, they reset when the VM restarts.
-- The kind cluster `di-operate-cpu` was created and deleted several times and verified gone at the end; its images remain in the VM's image cache. The maintainer's `demo` cluster and registries were not touched.
+- The kind cluster `di-operate-cpu` was created and deleted several times and verified gone at the end; its images remain in the VM's image cache, with the lab-built `di-lab/*:dev` images and the Valkey, BusyBox and socat images. The generated lab credentials were deleted with the lab. The maintainer's `demo` cluster and registries were not touched.

@@ -1,0 +1,31 @@
+run_id: 20261215T100226Z-65bf29
+source_commit: 187196aae147b5ccf662ad8bae2630e73d0199ed
+source_dirty: true
+kubernetes: v1.34.0
+images:
+  - di-lab/artifact-verifier:dev
+  - di-lab/request-recorder:dev
+  - di-lab/tenant-salt:dev
+  - docker.io/envoyproxy/ai-gateway-controller:v1.1.0
+  - docker.io/envoyproxy/envoy:distroless-v1.38.1
+  - docker.io/envoyproxy/gateway:v1.8.1
+  - docker.io/envoyproxy/ratelimit:ff287602
+  - docker.io/kindest/kindnetd:v20250512-df8de77b
+  - docker.io/kindest/local-path-provisioner:v20250214-acbabc1a
+  - docker.io/library/busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+  - docker.io/valkey/valkey:8.1-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
+  - ghcr.io/llm-d/llm-d-inference-sim:v1.1.0@sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617
+  - ghcr.io/llm-d/llm-d-router-disagg-sidecar:v0.10.0
+  - ghcr.io/llm-d/llm-d-router-endpoint-picker:v0.10.0
+  - kserve/llmisvc-controller:v0.21.0
+  - quay.io/jetstack/cert-manager-cainjector:v1.17.0
+  - quay.io/jetstack/cert-manager-controller:v1.17.0
+  - quay.io/jetstack/cert-manager-webhook:v1.17.0
+  - registry.k8s.io/coredns/coredns:v1.12.1
+  - registry.k8s.io/etcd:3.6.4-0
+  - registry.k8s.io/kube-apiserver:v1.34.0
+  - registry.k8s.io/kube-controller-manager:v1.34.0
+  - registry.k8s.io/kube-proxy:v1.34.0
+  - registry.k8s.io/kube-scheduler:v1.34.0
+  - registry.k8s.io/lws/lws:v0.10.0
+image_ids_lab_built:

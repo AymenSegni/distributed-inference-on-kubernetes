@@ -18,6 +18,12 @@ Added:
 - Part 15: statistics, the promotion gate and dataset, record and provenance checks in [quality/](quality/), and the isolated evaluation environment in [manifests/15-quality/](manifests/15-quality/).
 - One offline test script per package: `scripts/test-security.sh`, `test-failure-runner.sh`, `test-release.sh`, `test-finops.sh`, `test-governance.sh`, `test-quality.sh`.
 
+Fixed after the CPU lab:
+
+- Part 9: `20-client-traffic-policies.yaml` sets `connection.bufferLimit: 4Mi` on both listeners. With Envoy Gateway's 32 KiB default, any request body of 32 KiB or more got 413 before the body processor saw it.
+- `security/tenant-salt/Dockerfile` copies `testdata/`, without which its `go test` step failed and the image never built.
+- [tests/security/lab/](tests/security/lab/) sets up and runs the Part 9 cases on the CPU lab.
+
 Migration notes from 0.1.1:
 
 - **Pinned model revision.** B1 names the model by revision: `hf://Qwen/Qwen3.6-27B-FP8:a56219b8202864dc6d3e565be5ff1eea01f54cb4`. A manifest that still uses the bare `hf://Qwen/Qwen3.6-27B-FP8` follows the repository's `main` branch; add the revision before you compare results across runs.

@@ -1,0 +1,42 @@
+[
+ {
+  "body_bytes": 1024,
+  "status": 200,
+  "response": "{\"id\":\"chatcmpl-9fb427c1-32b2-547c-a270-7d38ae1608ad\",\"model\":\"support-assistant"
+ },
+ {
+  "body_bytes": 16384,
+  "status": 200,
+  "response": "{\"id\":\"chatcmpl-16110423-7925-5c86-b1f9-a6d26ae8ca11\",\"model\":\"support-assistant"
+ },
+ {
+  "body_bytes": 30720,
+  "status": 200,
+  "response": "{\"id\":\"chatcmpl-77117483-d08d-57d8-b41d-9d85cb349eab\",\"model\":\"support-assistant"
+ },
+ {
+  "body_bytes": 31744,
+  "status": 200,
+  "response": "{\"id\":\"chatcmpl-d5de8635-50f3-5a78-bf8f-0a7cb217ffe8\",\"model\":\"support-assistant"
+ },
+ {
+  "body_bytes": 32768,
+  "status": 413,
+  "response": "Payload Too Large"
+ },
+ {
+  "body_bytes": 33792,
+  "status": 413,
+  "response": "Payload Too Large"
+ },
+ {
+  "body_bytes": 34816,
+  "status": 413,
+  "response": "Payload Too Large"
+ },
+ {
+  "body_bytes": 65536,
+  "status": 413,
+  "response": "Payload Too Large"
+ }
+]

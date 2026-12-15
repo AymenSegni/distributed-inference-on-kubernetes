@@ -1,0 +1,117 @@
+F...F....                                                                [100%]
+=================================== FAILURES ===================================
+______________ test_authn_rejects_missing_and_invalid_credentials ______________
+
+gw = <di_security.lab.Gateway object at 0x10ad6de50>
+
+    def test_authn_rejects_missing_and_invalid_credentials(gw):
+        def body(rec):
+            r = gw.request("https", "POST", CHAT_PATH, chat_body())
+            rec.check("no-token", "5.1 missing credential", 401, r.status, r.status == 401)
+            # A structurally valid JWT signed by nobody the gateway trusts.
+            fake = ".".join(base64.urlsafe_b64encode(json.dumps(p).encode()).decode().rstrip("=") for p in ({"alg": "RS256", "typ": "JWT"}, {"iss": "https://idp.example.com", "tenant": "helpdesk", "objective": "support-chat"})) + ".c2ln"
+            r = gw.request("https", "POST", CHAT_PATH, chat_body(), {"Authorization": f"Bearer {fake}"})
+            rec.check("forged-token", "5.1 invalid credential", 401, r.status, r.status == 401)
+            r = gw.request("https", "POST", CHAT_PATH, chat_body(), bearer("DI_SEC_TOKEN_EXPIRED"))
+            rec.check("expired-token", "5.1 expired credential", 401, r.status, r.status == 401)
+            r = gw.request("batch", "POST", CHAT_PATH, chat_body(), {"x-api-key": "not-a-key"})
+            rec.check("wrong-api-key", "5.1 invalid credential (batch)", 401, r.status, r.status == 401)
+            r = gw.request("batch", "POST", CHAT_PATH, chat_body())
+            rec.check("no-api-key", "5.1 missing credential (batch)", 401, r.status, r.status == 401)
+    
+>       run_case("security-authn-credentials", GW + ["DI_SEC_TOKEN_EXPIRED"], body)
+
+cases/test_lab_security.py:96: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+check_id = 'security-authn-credentials'
+needs = ['DI_SEC_CA_FILE', 'DI_SEC_APPS_PORT', 'DI_SEC_BATCH_PORT', 'DI_SEC_TOKEN_EXPIRED']
+body = <function test_authn_rejects_missing_and_invalid_credentials.<locals>.body at 0x10ad7f6a0>
+
+    def run_case(check_id: str, needs: list[str], body):
+        rec = evidence.Record(check_id=check_id)
+        missing = [n for n in needs if not env(n)]
+        if missing:
+            evidence.write(rec.finish("SKIPPED", f"lab input missing: {', '.join(missing)}"), OUT)
+            pytest.skip(f"missing {missing}")
+        try:
+            body(rec)
+        except AssertionError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - any harness error is recorded as ERROR
+            evidence.write(rec.finish("ERROR", f"{type(exc).__name__}: {exc}"[:500]), OUT)
+            raise
+        result = rec.finish()
+        evidence.write(result, OUT)
+>       assert result["status"] == "PASS", [a for a in result["assertions"] if a["status"] != "PASS"]
+E       AssertionError: [{'id': 'forged-token', 'requirement': '5.1 invalid credential', 'status': 'FAIL', 'expected': 401, ...}]
+E       assert 'FAIL' == 'PASS'
+E         
+E         - PASS
+E         + FAIL
+
+cases/test_lab_security.py:71: AssertionError
+_____________________________ test_route_allowlist _____________________________
+
+gw = <di_security.lab.Gateway object at 0x10ad6fc20>
+
+    def test_route_allowlist(gw):
+        def body(rec):
+            h = bearer("DI_SEC_TOKEN_HELPDESK")
+            for name, method, path, want in (
+                ("tokenize", "POST", "/support/support-assistant/tokenize", 404),
+                ("suffix", "POST", CHAT_PATH + "/render", 404),
+                ("encoded-slash", "POST", "/support/support-assistant/v1/chat%2Fcompletions", 400),
+                ("get", "GET", CHAT_PATH, 404),
+                ("metrics", "GET", "/support/support-assistant/metrics", 404),
+                ("root", "GET", "/", 404),
+            ):
+                r = gw.request("https", method, path, chat_body() if method == "POST" else None, h)
+                rec.check(name, "5.1 denied routes/methods", want, r.status, r.status == want)
+            r = gw.request("batch", "GET", CHAT_PATH, None, {"x-api-key": env("DI_SEC_API_KEY_SUPPORT_OPS")})
+            rec.check("batch-get", "5.1 denied methods on the second listener", 404, r.status, r.status == 404)
+    
+>       run_case("security-route-allowlist", GW + ["DI_SEC_TOKEN_HELPDESK", "DI_SEC_API_KEY_SUPPORT_OPS"], body)
+
+cases/test_lab_security.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+check_id = 'security-route-allowlist'
+needs = ['DI_SEC_CA_FILE', 'DI_SEC_APPS_PORT', 'DI_SEC_BATCH_PORT', 'DI_SEC_TOKEN_HELPDESK', 'DI_SEC_API_KEY_SUPPORT_OPS']
+body = <function test_route_allowlist.<locals>.body at 0x10ada8ea0>
+
+    def run_case(check_id: str, needs: list[str], body):
+        rec = evidence.Record(check_id=check_id)
+        missing = [n for n in needs if not env(n)]
+        if missing:
+            evidence.write(rec.finish("SKIPPED", f"lab input missing: {', '.join(missing)}"), OUT)
+            pytest.skip(f"missing {missing}")
+        try:
+            body(rec)
+        except AssertionError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - any harness error is recorded as ERROR
+            evidence.write(rec.finish("ERROR", f"{type(exc).__name__}: {exc}"[:500]), OUT)
+            raise
+        result = rec.finish()
+        evidence.write(result, OUT)
+>       assert result["status"] == "PASS", [a for a in result["assertions"] if a["status"] != "PASS"]
+E       AssertionError: [{'id': 'tokenize', 'requirement': '5.1 denied routes/methods', 'status': 'FAIL', 'expected': 404, ...}]
+E       assert 'FAIL' == 'PASS'
+E         
+E         - PASS
+E         + FAIL
+
+cases/test_lab_security.py:71: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED cases/test_lab_security.py::test_valid_identity_per_tenant
+PASSED cases/test_lab_security.py::test_identity_denials
+PASSED cases/test_lab_security.py::test_malformed_and_oversized
+PASSED cases/test_lab_security.py::test_rewritten_body_and_headers_at_backend
+PASSED cases/test_lab_security.py::test_quota_is_per_tenant
+PASSED cases/test_lab_security.py::test_network_policy_probes
+PASSED cases/test_lab_security.py::test_tampered_artifact_blocks_engine
+FAILED cases/test_lab_security.py::test_authn_rejects_missing_and_invalid_credentials
+FAILED cases/test_lab_security.py::test_route_allowlist - AssertionError: [{'...
+2 failed, 7 passed in 26.79s

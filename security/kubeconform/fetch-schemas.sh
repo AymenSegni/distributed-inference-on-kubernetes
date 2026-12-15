@@ -31,6 +31,7 @@ argo-cd-v3.6.6-appproject-crd.yaml|https://raw.githubusercontent.com/argoproj/ar
 serviceaccount-v1.json|${K8S}/serviceaccount-v1.json|8193d6c3561475c6d3d5c44e1faedb1df53905373d904bc17015694326d659cf
 configmap-v1.json|${K8S}/configmap-v1.json|e0eaddebd677c08aa092b2da2264d86ac4fc34eed112b9fac2945b3f00c1e9b1
 deployment-apps-v1.json|${K8S}/deployment-apps-v1.json|3725782fb01e3f27d8be2da565e2d653d7b78bf6debe5440804cea993c87b8f9
+pod-v1.json|${K8S}/pod-v1.json|6f99b68397fd3fe1756eb434f756698415544c15facf923e6e1bd97fd89395fa
 service-v1.json|${K8S}/service-v1.json|8bf019854daed511e7c174896a898173fa65d88ec5937c687a37303d4cc9351b
 poddisruptionbudget-policy-v1.json|${K8S}/poddisruptionbudget-policy-v1.json|92b2b2cf7c193b9d10943e7785ebe6eefce439d9e1e34e5fd9e820155a657137
 resourcequota-v1.json|${K8S}/resourcequota-v1.json|9546ed313e622ea84a0ab1ec7ef7e683f05acfbfe97beb746f0b5be6407691df
