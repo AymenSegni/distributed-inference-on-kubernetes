@@ -1,0 +1,56 @@
+[
+ {
+  "host": "assistant.example.com",
+  "listener": "https",
+  "note": "no route, no credential",
+  "path": "/support/x/tokenize",
+  "reached_endpoint_picker": false,
+  "response": "",
+  "status": 404
+ },
+ {
+  "host": "assistant.example.com",
+  "listener": "batch",
+  "note": "no route, no credential",
+  "path": "/support/x/tokenize",
+  "reached_endpoint_picker": false,
+  "response": "",
+  "status": 404
+ },
+ {
+  "host": "other.example.com",
+  "listener": "https",
+  "note": "no virtual host, no credential",
+  "path": "/support/x/tokenize",
+  "reached_endpoint_picker": false,
+  "response": "",
+  "status": 404
+ },
+ {
+  "host": "assistant.example.com",
+  "listener": "https",
+  "note": "no route, valid credential",
+  "path": "/support/support-assistant/tokenize",
+  "reached_endpoint_picker": false,
+  "response": "",
+  "status": 404
+ },
+ {
+  "host": "assistant.example.com",
+  "listener": "https",
+  "note": "the route, no credential (control)",
+  "path": "/support/support-assistant/v1/chat/completions",
+  "reached_endpoint_picker": false,
+  "response": "Jwt is missing",
+  "status": 401
+ },
+ {
+  "host": "assistant.example.com",
+  "listener": "batch",
+  "note": "the route, no credential (control)",
+  "path": "/support/support-assistant/v1/chat/completions",
+  "reached_endpoint_picker": false,
+  "response": "Client authentication failed.",
+  "status": 401
+ }
+]

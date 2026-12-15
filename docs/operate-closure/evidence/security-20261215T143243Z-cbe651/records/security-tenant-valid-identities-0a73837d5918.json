@@ -1,0 +1,49 @@
+{
+  "artifacts": [],
+  "assertions": [
+    {
+      "expected": 200,
+      "id": "helpdesk-served",
+      "observed": 200,
+      "requirement": "5.1 valid identities for each tenant",
+      "status": "PASS"
+    },
+    {
+      "expected": 200,
+      "id": "contract-review-served",
+      "observed": 200,
+      "requirement": "5.1 valid identities for each tenant",
+      "status": "PASS"
+    },
+    {
+      "expected": 200,
+      "id": "support-ops-served",
+      "observed": 200,
+      "requirement": "5.1 valid identities for each tenant",
+      "status": "PASS"
+    }
+  ],
+  "check_id": "security-tenant-valid-identities",
+  "check_kind": "security",
+  "cleanup": {
+    "status": "NOT_NEEDED"
+  },
+  "composition_id": "B1",
+  "composition_sha256": "2211efeb0620321767d1042ed8e5a9dee320e66017e6edb1304f2f046daa859d",
+  "environment": {
+    "kind": "kind-cpu",
+    "name": "cpu-lab"
+  },
+  "events": [],
+  "finished_at": "2026-12-15T14:33:12Z",
+  "integration_subtype": "cpu-gateway",
+  "limitations": [
+    "CPU gateway integration with synthetic identities and payloads; proves no GPU cache isolation."
+  ],
+  "run_id": "security-tenant-valid-identities-0a73837d5918",
+  "schema_version": 1,
+  "source_commit": "1a7feba54810a790c449584621dd28794ce3a5e2",
+  "started_at": "2026-12-15T14:33:12Z",
+  "status": "PASS",
+  "validation_scope": "integration-validated"
+}

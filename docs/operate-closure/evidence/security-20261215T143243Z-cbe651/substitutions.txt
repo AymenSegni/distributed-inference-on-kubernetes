@@ -1,0 +1,7 @@
+envoy-gateway-config: merged security/gateway-config/envoy-gateway-ratelimit.fragment.yaml (Valkey store, failClosed: true)
+30-security-policies.yaml: support-apps jwt provider idp uses localJWKS (lab key set) instead of remoteJWKS https://idp.example.com/.well-known/jwks.json
+50-tenant-salt.yaml: image di-lab/tenant-salt:dev built from security/tenant-salt/Dockerfile
+LLMInferenceService support-assistant (lab simulator): router.route.http.refs = support-assistant-inference, managed gateway removed
+tests/security/lab/request-recorder.yaml: image di-lab/request-recorder:dev
+test client: 127.0.0.1:18443 and :18444 through a socat container to NodePorts 30443 and 30444 of Service lab-gateway-access (the proxies), not kubectl port-forward
+80-network-policies.yaml: CONTROL_PLANE_IP=172.18.0.7 (the kubernetes Service endpoint), MODEL_SOURCE_CIDR=192.0.2.0/24 (TEST-NET-1, unused in the lab)

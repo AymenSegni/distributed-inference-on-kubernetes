@@ -1,0 +1,13 @@
+.........                                                                [100%]
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED cases/test_lab_security.py::test_authn_rejects_missing_and_invalid_credentials
+PASSED cases/test_lab_security.py::test_valid_identity_per_tenant
+PASSED cases/test_lab_security.py::test_identity_denials
+PASSED cases/test_lab_security.py::test_malformed_and_oversized
+PASSED cases/test_lab_security.py::test_route_allowlist
+PASSED cases/test_lab_security.py::test_rewritten_body_and_headers_at_backend
+PASSED cases/test_lab_security.py::test_quota_is_per_tenant
+PASSED cases/test_lab_security.py::test_network_policy_probes
+PASSED cases/test_lab_security.py::test_tampered_artifact_blocks_engine
+9 passed in 26.47s

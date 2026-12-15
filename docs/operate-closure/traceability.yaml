@@ -853,13 +853,14 @@ findings:
   - tests/security (37 offline)
   - 'docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (9 cases: 7 PASS, 2 FAIL)'
   - 'docs/operate-closure/evidence/security-20261215T115122Z-25c8a2/records (9 cases: 8 PASS, 1 FAIL)'
+  - docs/operate-closure/evidence/security-20261215T143243Z-cbe651/records (9 cases, 9 PASS)
   status: blocked
   evidence:
   - static-validated
   - integration-validated (cpu-gateway)
   owner: maintainer
   limitations:
-  - 'The policy cases ran in the common evidence format: 8 of 9 pass with the picker patch (7 without); the credentials case fails on F59.'
+  - 'The policy cases ran in the common evidence format: all nine pass with the picker patch and the corrected credentials case (security-20261215T143243Z-cbe651); earlier runs passed 7 and 8.'
   - The dependency exercises (tenant-processor-unavailable, -timeout, -malformed, rate-limiter-unavailable) have not run.
 - id: F51
   priority: P1
@@ -1021,15 +1022,18 @@ findings:
   source_anchor: tests/security/cases/test_lab_security.py (forged-token)
   artifact:
   - tests/security/cases/test_lab_security.py
+  - tests/security/lab/make_inputs.py (DI_SEC_TOKEN_WRONG_AUDIENCE)
   test:
+  - docs/operate-closure/evidence/security-20261215T143243Z-cbe651/records (security-authn-credentials 6 of 6)
   - docs/operate-closure/evidence/security-20261215T101307Z-05468d/forged-tokens.json
-  status: open
+  status: resolved
   evidence:
   - integration-validated (cpu-gateway)
   owner: maintainer
   limitations:
-  - The case's forged token has no aud claim, so Envoy refuses it at the audience check with 403, not 401; with the right audience the same token gets 401 (Jwt verification fails). The gateway refuses both.
-    Changing the case after a failure needs the owner's review, so it still expects 401.
+  - Changed after the failure with the owner's approval on 15 December 2026. The forged token now carries the right issuer, audience and expiry, so only its signature is wrong, and gets 401; a token the
+    identity provider signed for another audience is a separate assertion and gets 403.
+  - The earlier records stay as they ran, FAIL, under the first version of the case.
 - id: F60
   priority: P2
   parts: '9'
