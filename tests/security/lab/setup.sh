@@ -71,7 +71,7 @@ k apply -f "${M09}/00-service-accounts.yaml" -f "${M09}/10-gateway.yaml" -f "${M
 JWKS="${SEC}/jwks.json" yq '(select(.metadata.name == "support-apps") | .spec.jwt.providers[0]) |= (del(.remoteJWKS) | .localJWKS = {"type": "Inline", "inline": load_str(strenv(JWKS))})' \
   "${M09}/30-security-policies.yaml" | k apply -f - >/dev/null
 note "30-security-policies.yaml: support-apps jwt provider idp uses localJWKS (lab key set) instead of remoteJWKS https://idp.example.com/.well-known/jwks.json"
-k apply -f "${M09}/40-inference-route.yaml" >/dev/null
+k apply -f "${M09}/40-inference-route.yaml" -f "${M09}/45-endpoint-picker-per-route.yaml" >/dev/null
 yq '(select(.kind == "Deployment") | .spec.template.spec.containers[0]) |= (.image = "di-lab/tenant-salt:dev" | .imagePullPolicy = "Never")' \
   "${M09}/50-tenant-salt.yaml" | k apply -f - >/dev/null
 note "50-tenant-salt.yaml: image di-lab/tenant-salt:dev built from security/tenant-salt/Dockerfile"

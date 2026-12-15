@@ -1,0 +1,10 @@
+# Part of the EnvoyGateway configuration, not a Kubernetes object: merge it into
+# the envoy-gateway.yaml key of the envoy-gateway-config ConfigMap (or the Helm
+# value), keeping what KServe's installer and Envoy AI Gateway already set.
+# EnvoyPatchPolicy is off by default in Envoy Gateway v1.8.1
+# (api/v1alpha1/envoygateway_types.go, ExtensionAPISettings). Part 9 needs it for
+# manifests/09-security/45-endpoint-picker-per-route.yaml (F57). KServe v0.21.0's
+# one-shot installer already sets it (seen in the CPU lab, 15 December 2026), so
+# on that stack this fragment changes nothing.
+extensionApis:
+  enableEnvoyPatchPolicy: true
