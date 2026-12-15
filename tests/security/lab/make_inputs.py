@@ -96,9 +96,9 @@ def main(out: Path) -> None:
 
     iat = int(now.timestamp())
 
-    def token(tenant: str, objective: str, *, expired: bool = False) -> str:
+    def token(tenant: str, objective: str, *, expired: bool = False, audience: str = AUDIENCE) -> str:
         exp = iat - 3600 if expired else iat + 6 * 3600
-        return jwt(idp_key, {"iss": ISSUER, "aud": AUDIENCE, "sub": f"lab-{tenant}", "tenant": tenant,
+        return jwt(idp_key, {"iss": ISSUER, "aud": audience, "sub": f"lab-{tenant}", "tenant": tenant,
                              "objective": objective, "iat": exp - 7200 if expired else iat, "exp": exp})
 
     salts = {t: secrets.token_hex(32) for t in TENANTS}
@@ -121,6 +121,7 @@ def main(out: Path) -> None:
         "DI_SEC_TOKEN_EXPIRED": token("helpdesk", "support-chat", expired=True),
         "DI_SEC_TOKEN_UNKNOWN_TENANT": token("unknown-tenant", "support-chat"),
         "DI_SEC_TOKEN_MISMATCHED": token("helpdesk", "support-documents"),
+        "DI_SEC_TOKEN_WRONG_AUDIENCE": token("helpdesk", "support-chat", audience="another-service"),
         "DI_SEC_RECORDER_URL": "http://127.0.0.1:18081",
         "DI_SEC_QUOTA_HELPDESK_PER_MINUTE": "5",
         "DI_SEC_KUBECTL_CONTEXT": "kind-di-operate-cpu",

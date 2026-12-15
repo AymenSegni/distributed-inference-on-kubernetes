@@ -9,6 +9,7 @@ Lab inputs (all from the environment; see tests/security/README.md):
   gateway      DI_SEC_HOST DI_SEC_ADDRESS DI_SEC_APPS_PORT DI_SEC_BATCH_PORT DI_SEC_CA_FILE
   identities   DI_SEC_TOKEN_HELPDESK DI_SEC_TOKEN_CONTRACT_REVIEW DI_SEC_API_KEY_SUPPORT_OPS
                DI_SEC_TOKEN_EXPIRED DI_SEC_TOKEN_UNKNOWN_TENANT DI_SEC_TOKEN_MISMATCHED
+               DI_SEC_TOKEN_WRONG_AUDIENCE
   recorder     DI_SEC_RECORDER_URL DI_SEC_SALT_SHA256_HELPDESK DI_SEC_SALT_SHA256_CONTRACT_REVIEW
                DI_SEC_SALT_SHA256_SUPPORT_OPS
   quota        DI_SEC_QUOTA_HELPDESK_PER_MINUTE (the lab overlay's limit)
@@ -23,6 +24,7 @@ import hashlib
 import json
 import os
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -82,10 +84,18 @@ def test_authn_rejects_missing_and_invalid_credentials(gw):
     def body(rec):
         r = gw.request("https", "POST", CHAT_PATH, chat_body())
         rec.check("no-token", "5.1 missing credential", 401, r.status, r.status == 401)
-        # A structurally valid JWT signed by nobody the gateway trusts.
-        fake = ".".join(base64.urlsafe_b64encode(json.dumps(p).encode()).decode().rstrip("=") for p in ({"alg": "RS256", "typ": "JWT"}, {"iss": "https://idp.example.com", "tenant": "helpdesk", "objective": "support-chat"})) + ".c2ln"
+        # A structurally valid JWT with the right issuer, audience and expiry,
+        # signed by nobody the gateway trusts, so only the signature is wrong.
+        # (Its first version had no audience; Envoy checks the audience before
+        # the signature and answered 403 for that reason, F59.)
+        claims = {"iss": "https://idp.example.com", "aud": "support-assistant", "tenant": "helpdesk",
+                  "objective": "support-chat", "exp": int(time.time()) + 3600}
+        fake = ".".join(base64.urlsafe_b64encode(json.dumps(p).encode()).decode().rstrip("=") for p in ({"alg": "RS256", "typ": "JWT"}, claims)) + ".c2ln"
         r = gw.request("https", "POST", CHAT_PATH, chat_body(), {"Authorization": f"Bearer {fake}"})
-        rec.check("forged-token", "5.1 invalid credential", 401, r.status, r.status == 401)
+        rec.check("forged-token", "5.1 invalid credential (untrusted signature)", 401, r.status, r.status == 401)
+        # A token the identity provider really signed, for another audience.
+        r = gw.request("https", "POST", CHAT_PATH, chat_body(), bearer("DI_SEC_TOKEN_WRONG_AUDIENCE"))
+        rec.check("wrong-audience", "5.1 credential issued for another audience", 403, r.status, r.status == 403)
         r = gw.request("https", "POST", CHAT_PATH, chat_body(), bearer("DI_SEC_TOKEN_EXPIRED"))
         rec.check("expired-token", "5.1 expired credential", 401, r.status, r.status == 401)
         r = gw.request("batch", "POST", CHAT_PATH, chat_body(), {"x-api-key": "not-a-key"})
@@ -93,7 +103,7 @@ def test_authn_rejects_missing_and_invalid_credentials(gw):
         r = gw.request("batch", "POST", CHAT_PATH, chat_body())
         rec.check("no-api-key", "5.1 missing credential (batch)", 401, r.status, r.status == 401)
 
-    run_case("security-authn-credentials", GW + ["DI_SEC_TOKEN_EXPIRED"], body)
+    run_case("security-authn-credentials", GW + ["DI_SEC_TOKEN_EXPIRED", "DI_SEC_TOKEN_WRONG_AUDIENCE"], body)
 
 
 def test_valid_identity_per_tenant(gw):
