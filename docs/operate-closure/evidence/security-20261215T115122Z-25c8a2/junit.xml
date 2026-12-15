@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="9" time="25.242" timestamp="2026-12-15T12:51:48.090538+01:00" hostname="Mac.vodafone.ultrahub"><testcase classname="cases.test_lab_security" name="test_authn_rejects_missing_and_invalid_credentials" time="0.256"><failure message="AssertionError: [{'id': 'forged-token', 'requirement': '5.1 invalid credential', 'status': 'FAIL', 'expected': 401, ...}]&#10;assert 'FAIL' == 'PASS'&#10;  &#10;  - PASS&#10;  + FAIL">gw = &lt;di_security.lab.Gateway object at 0x10968dc70&gt;
+
+    def test_authn_rejects_missing_and_invalid_credentials(gw):
+        def body(rec):
+            r = gw.request("https", "POST", CHAT_PATH, chat_body())
+            rec.check("no-token", "5.1 missing credential", 401, r.status, r.status == 401)
+            # A structurally valid JWT signed by nobody the gateway trusts.
+            fake = ".".join(base64.urlsafe_b64encode(json.dumps(p).encode()).decode().rstrip("=") for p in ({"alg": "RS256", "typ": "JWT"}, {"iss": "https://idp.example.com", "tenant": "helpdesk", "objective": "support-chat"})) + ".c2ln"
+            r = gw.request("https", "POST", CHAT_PATH, chat_body(), {"Authorization": f"Bearer {fake}"})
+            rec.check("forged-token", "5.1 invalid credential", 401, r.status, r.status == 401)
+            r = gw.request("https", "POST", CHAT_PATH, chat_body(), bearer("DI_SEC_TOKEN_EXPIRED"))
+            rec.check("expired-token", "5.1 expired credential", 401, r.status, r.status == 401)
+            r = gw.request("batch", "POST", CHAT_PATH, chat_body(), {"x-api-key": "not-a-key"})
+            rec.check("wrong-api-key", "5.1 invalid credential (batch)", 401, r.status, r.status == 401)
+            r = gw.request("batch", "POST", CHAT_PATH, chat_body())
+            rec.check("no-api-key", "5.1 missing credential (batch)", 401, r.status, r.status == 401)
+    
+&gt;       run_case("security-authn-credentials", GW + ["DI_SEC_TOKEN_EXPIRED"], body)
+
+cases/test_lab_security.py:96: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+check_id = 'security-authn-credentials'
+needs = ['DI_SEC_CA_FILE', 'DI_SEC_APPS_PORT', 'DI_SEC_BATCH_PORT', 'DI_SEC_TOKEN_EXPIRED']
+body = &lt;function test_authn_rejects_missing_and_invalid_credentials.&lt;locals&gt;.body at 0x10969b6a0&gt;
+
+    def run_case(check_id: str, needs: list[str], body):
+        rec = evidence.Record(check_id=check_id)
+        missing = [n for n in needs if not env(n)]
+        if missing:
+            evidence.write(rec.finish("SKIPPED", f"lab input missing: {', '.join(missing)}"), OUT)
+            pytest.skip(f"missing {missing}")
+        try:
+            body(rec)
+        except AssertionError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - any harness error is recorded as ERROR
+            evidence.write(rec.finish("ERROR", f"{type(exc).__name__}: {exc}"[:500]), OUT)
+            raise
+        result = rec.finish()
+        evidence.write(result, OUT)
+&gt;       assert result["status"] == "PASS", [a for a in result["assertions"] if a["status"] != "PASS"]
+E       AssertionError: [{'id': 'forged-token', 'requirement': '5.1 invalid credential', 'status': 'FAIL', 'expected': 401, ...}]
+E       assert 'FAIL' == 'PASS'
+E         
+E         - PASS
+E         + FAIL
+
+cases/test_lab_security.py:71: AssertionError</failure></testcase><testcase classname="cases.test_lab_security" name="test_valid_identity_per_tenant" time="0.758" /><testcase classname="cases.test_lab_security" name="test_identity_denials" time="0.148" /><testcase classname="cases.test_lab_security" name="test_malformed_and_oversized" time="0.072" /><testcase classname="cases.test_lab_security" name="test_route_allowlist" time="0.164" /><testcase classname="cases.test_lab_security" name="test_rewritten_body_and_headers_at_backend" time="0.083" /><testcase classname="cases.test_lab_security" name="test_quota_is_per_tenant" time="1.231" /><testcase classname="cases.test_lab_security" name="test_network_policy_probes" time="22.181" /><testcase classname="cases.test_lab_security" name="test_tampered_artifact_blocks_engine" time="0.152" /></testsuite></testsuites>

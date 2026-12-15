@@ -39,14 +39,15 @@ findings:
   - tests/security (offline route and policy evaluation)
   - docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (entitlement denials 4 of 4; route allowlist 6 of 7)
   - quality/tests/test_eval_manifests.py
+  - docs/operate-closure/evidence/security-20261215T115122Z-25c8a2/records (route allowlist 7 of 7 with the picker patch)
   status: blocked
   evidence:
   - static-validated
   - integration-validated (cpu-gateway)
   owner: maintainer
   limitations:
-  - The exact route is authenticated and entitlements hold, but POST requests to paths with no route reach the Endpoint Picker without a credential (F57); the route-allowlist case fails on /tokenize for
-    that reason.
+  - The exact route is authenticated and entitlements hold. With 45-endpoint-picker-per-route.yaml the route-allowlist case passes; without it, POST requests to paths with no route reach the Endpoint Picker
+    (F57).
   - The isolated evaluator route of Part 15 has not run in a lab.
 - id: F03
   priority: P0
@@ -851,13 +852,14 @@ findings:
   test:
   - tests/security (37 offline)
   - 'docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (9 cases: 7 PASS, 2 FAIL)'
+  - 'docs/operate-closure/evidence/security-20261215T115122Z-25c8a2/records (9 cases: 8 PASS, 1 FAIL)'
   status: blocked
   evidence:
   - static-validated
   - integration-validated (cpu-gateway)
   owner: maintainer
   limitations:
-  - 'The policy cases ran in the common evidence format: 7 pass; route allowlist fails on F57 and the credentials case on F59.'
+  - 'The policy cases ran in the common evidence format: 8 of 9 pass with the picker patch (7 without); the credentials case fails on F59.'
   - The dependency exercises (tenant-processor-unavailable, -timeout, -malformed, rate-limiter-unavailable) have not run.
 - id: F51
   priority: P1
@@ -971,21 +973,27 @@ findings:
   required_evidence: Requests that match no route on either listener must not reach the Endpoint Picker, or the exposure must be accepted by the owner and stated in Part 9.
   source_anchor: Part 9 (gateway filter chain), Part 10 (picker as a serial dependency)
   artifact:
+  - manifests/09-security/45-endpoint-picker-per-route.yaml
+  - security/gateway-config/envoy-gateway-patchpolicy.fragment.yaml
   - docs/operate-closure/evidence/security-experiments-20261215/envoy-filter-layout.json
   - docs/operate-closure/evidence/security-experiments-20261215/README.md
   test:
+  - docs/operate-closure/evidence/security-20261215T115122Z-25c8a2/records (security-route-allowlist PASS; 8 of 9 cases)
+  - docs/operate-closure/evidence/security-20261215T115122Z-25c8a2/unrouted.json
+  - docs/operate-closure/evidence/security-experiments-picker-patch-20261215/picker-calls.jsonl
   - docs/operate-closure/evidence/security-20261215T101307Z-05468d/unrouted.json
   - docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (security-route-allowlist)
-  status: open
+  status: resolved
   evidence:
   - integration-validated (cpu-gateway)
   - source-derived (Envoy AI Gateway v1.1.0 c217da8a; Agent Router v1.3.0 d63bb19f)
   owner: maintainer
   limitations:
-  - Envoy AI Gateway v1.1.0 enables the picker's ext_proc filter on the whole listener and disables it only on routes not backed by the pool; a request with no route, or no virtual host, reaches the picker
-    before any authentication, authorization or quota. Nothing is served, but unauthenticated clients can load the parser of a fail-closed dependency of every inference request.
-  - 'The code of Agent Router v1.3.0 inserts the filter the same way. A catch-all route does not help (other Host headers bypass it). Options: an upstream fix, an EnvoyPatchPolicy that disables the filter
-    at the listener (untested), or a recorded risk acceptance.'
+  - 45-endpoint-picker-per-route.yaml copies the filter Envoy AI Gateway v1.1.0 generates for this pool (names, authority, processing mode); after any upgrade of the AI Gateway, KServe or the pool, compare
+    it with the proxy's config_dump, or the copy silently replaces a changed filter.
+  - 'A simpler patch that only disables the filter cannot work: Envoy Gateway v1.8.1 applies EnvoyPatchPolicy before the extension hook that adds it (test A).'
+  - Requests the inference route refuses for a missing credential still open one picker stream each, for the 401 response, with or without the patch.
+  - Agent Router v1.3.0's code inserts the filter the same way, so the patch stays needed after an upgrade; an upstream fix would enable it per route.
 - id: F58
   priority: P1
   parts: '9'

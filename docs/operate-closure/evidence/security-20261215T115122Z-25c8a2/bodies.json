@@ -1,0 +1,14 @@
+[
+ {
+  "body": "64KiB",
+  "bytes": 65659,
+  "response": "{\"id\":\"chatcmpl-9a314093-4a78-565c-8051-dde28e3d5685\",\"model\":\"support-assistant\",\"object\":\"chat.completion\",\"created\":1797335533,\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":1,\"total_tokens\":8,\"pro",
+  "status": 200
+ },
+ {
+  "body": "1MiB",
+  "bytes": 1048699,
+  "response": "{\"id\":\"chatcmpl-4e3c3a80-583c-5609-aecd-a55af8359564\",\"model\":\"support-assistant\",\"object\":\"chat.completion\",\"created\":1797335534,\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":1,\"total_tokens\":8,\"pro",
+  "status": 200
+ }
+]

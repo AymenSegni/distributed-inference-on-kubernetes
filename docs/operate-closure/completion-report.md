@@ -29,12 +29,12 @@ Changed in the blog:
 
 ## 2. Findings
 
-[traceability.yaml](traceability.yaml) holds one row per finding with artifacts, tests, evidence scope and limitations: 60 findings (F01 to F53 from the reviews, F54 to F60 found here). 44 resolved, 11 blocked, 5 open.
+[traceability.yaml](traceability.yaml) holds one row per finding with artifacts, tests, evidence scope and limitations: 60 findings (F01 to F53 from the reviews, F54 to F60 found here). 45 resolved, 11 blocked, 4 open.
 
 | Status | Findings |
 | --- | --- |
 | Blocked (evidence still missing, named per row) | F02, F04, F12, F13, F15, F16, F23, F41, F44, F49, F50 |
-| Open (owner decision) | F24 external graders, F29 field notes, F53 field-note decision (its CSV migration is done), F57 picker reachable without authentication, F59 the credentials case's forged token |
+| Open (owner decision) | F24 external graders, F29 field notes, F53 field-note decision (its CSV migration is done), F59 the credentials case's forged token |
 | Resolved | all others |
 
 New findings, all observed in the CPU lab on 14 December 2026:
@@ -45,7 +45,7 @@ New findings, all observed in the CPU lab on 14 December 2026:
 
 New findings from the Part 9 security cases on 15 December 2026:
 
-- **F57 (P0, open).** A `POST` to a path that matches no route reaches the Endpoint Picker before authentication, authorization and quotas, on both listeners and with any `Host` header. Envoy AI Gateway v1.1.0 adds the picker's ext_proc filter to the whole listener and disables it only on routes that do not use the pool; Agent Router v1.3.0's code does the same. Nothing is served, but unauthenticated clients can load a fail-closed dependency of every request. Part 9 now states it.
+- **F57 (P0, fixed in the companion).** A `POST` to a path that matches no route reached the Endpoint Picker before authentication, authorization and quotas, on both listeners and with any `Host` header. Envoy AI Gateway v1.1.0 adds the picker's ext_proc filter to the whole listener and disables it only on routes that do not use the pool; Agent Router v1.3.0's code does the same. `manifests/09-security/45-endpoint-picker-per-route.yaml` inserts the filter disabled and enables it on the inference route; with it, such requests get 404 without reaching the picker and eight of the nine cases pass. It copies generated configuration, so it must be rechecked after every upgrade. Part 9 describes the gap and the patch.
 - **F58 (P1, fixed).** Envoy Gateway's default 32 KiB connection buffer refused every request body of 32 KiB or more, far below the processor's 4 MiB limit. `connection.bufferLimit: 4Mi` fixes it; measured before and after.
 - **F59 (P2, open).** The credentials case's forged token has no audience, so Envoy answers 403, not the 401 the case expects; with the right audience it gets 401.
 - **F60 (P2, fixed).** The tenant-salt image had never built: its Dockerfile ran `go test` without `testdata/`.
@@ -68,6 +68,7 @@ Two further facts the run established: llm-d inference simulator v1.1.0 rejects 
 | CPU integration | the same exercise on the rebuilt lab, run `20261214T231926Z-17fd28`, contract 1.1.0 (current) | **FAIL**: A2, A4 fail; A1, A3, A5, A6, A7 pass; cleanup verified; recovery 98.1 s against a 120 s target |
 | CPU integration | The nine Part 9 security cases on B1's CPU tier, run `20261215T101307Z-05468d`, after baseline probes with no policy applied | **7 PASS, 2 FAIL**: credentials (F59), route allowlist (F57). Passing: valid identities, identity and entitlement denials, malformed and oversized bodies, the rewritten body at a recording backend, per-tenant quotas, NetworkPolicy probes, tampered model blocks the engine (with a positive control) |
 | CPU integration | The same cases on the manifests as first written, run `20261215T100226Z-65bf29`, and body-size measurements | Same verdicts; bodies of 32 KiB and more refused until `bufferLimit: 4Mi` (F58) |
+| CPU integration | The same cases with `45-endpoint-picker-per-route.yaml`, run `20261215T115122Z-25c8a2`, and picker calls with and without it | **8 PASS, 1 FAIL**: credentials (F59). Unrouted requests: 404 and no picker call with the patch, 400 from the picker without it; routed requests reach the picker either way |
 | GPU and workload | none | not run; procedures in `operations/gpu-qualification/` |
 | Blog, production build | `npm run verify`: Prettier, `astro check`, Biome lint, build, built-site check (119 pages, 4,987 local references), share links, visibility (8 released parts built, 7 drafts absent from 589 files) | all pass |
 | Blog, drafts build | `SHOW_DRAFTS_IN_BUILD=true npm run build`: all 15 parts compile, Parts 9 to 15 carry `noindex, nofollow`, the landing page reads 15 parts | pass |
@@ -100,9 +101,9 @@ What both runs show: for 30 s after the picker is scaled to zero, the terminatin
 5. **Field notes.** Each of Parts 9 to 15 has a hidden comment where a note from your production work goes. Nothing was invented; omit or supply them.
 6. **External graders.** No external grader may receive confidential data until you approve the provider, region and retention (F24).
 7. **The companion release.** CHANGELOG proposes v0.2.0. Nothing is tagged.
-8. **The picker exposure (F57).** Choose a fix (an upstream change to enable the picker's filter per route, an `EnvoyPatchPolicy` that disables it at the listener, both untested) or record the risk as accepted. Part 9 states the gap either way.
+8. **The picker patch (F57).** `45-endpoint-picker-per-route.yaml` keeps the picker off requests with no route and is tested on the CPU lab. It copies the filter Envoy AI Gateway generates, so it must be rechecked after every upgrade. Keep it, or drop it and record the risk as accepted; an upstream fix in the AI Gateway would make it unnecessary.
 9. **The credentials case (F59).** Approve giving its forged token the right audience and adding a separate wrong-audience assertion that expects 403, or keep it as written.
-10. **The remaining P0 findings** (F02, F04, F41, F57) need F57's fix, the evaluator route and GPU qualification. Publication can proceed with them scoped as they are; production cannot.
+10. **The remaining P0 findings** (F02, F04, F41) need the evaluator route and GPU qualification. Publication can proceed with them scoped as they are; production cannot.
 
 ## 8. Reproduce and roll back
 

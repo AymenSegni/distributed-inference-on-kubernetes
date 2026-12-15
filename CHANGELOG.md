@@ -22,6 +22,7 @@ Fixed after the CPU lab:
 
 - Part 9: `20-client-traffic-policies.yaml` sets `connection.bufferLimit: 4Mi` on both listeners. With Envoy Gateway's 32 KiB default, any request body of 32 KiB or more got 413 before the body processor saw it.
 - `security/tenant-salt/Dockerfile` copies `testdata/`, without which its `go test` step failed and the image never built.
+- Part 9: [45-endpoint-picker-per-route.yaml](manifests/09-security/45-endpoint-picker-per-route.yaml) runs the Endpoint Picker on the inference route only. Before it, a request that matched no route reached the picker without authentication.
 - [tests/security/lab/](tests/security/lab/) sets up and runs the Part 9 cases on the CPU lab.
 
 Migration notes from 0.1.1:
