@@ -100,7 +100,6 @@ The failure runner and exercises (`operations/failure-runner`, `operations/exerc
 
 CPU-lab evidence: [docs/operate-closure/evidence](operate-closure/evidence/) holds per-run records, each with a `MANIFEST.sha256` listing the SHA-256 of every file in the run directory.
 
-
 ## Reconciliation findings
 
 Checked against the upstream files at the pinned tags. None of these changes a file in this repository except where stated. The ones that changed an article are in [corrections.md](corrections.md). Where a finding says what an article says, or that something is not in it, it means the article as first published, at blog commit `6807b4c`, before the corrections of 2 December.
