@@ -1,6 +1,7 @@
 # di-artifact-verifier: the fetch-and-verify init container image.
-# Form: composed for DI-OPERATE-01. Validation status: not built (the lead owns
-# image builds); the Python package it installs is tested offline by tests/.
+# Form: composed for DI-OPERATE-01. Validation status: built for linux/arm64 and
+# run as an init container on the CPU lab, 15 December 2026; the Python package
+# it installs is tested offline by tests/.
 # Base images pinned by index digest, looked up with `crane digest` on 14 December 2026:
 #   docker.io/library/python:3.12.16-slim-bookworm
 #   ghcr.io/astral-sh/uv:0.9.16

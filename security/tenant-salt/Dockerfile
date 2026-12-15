@@ -1,6 +1,7 @@
 # tenant-salt and the test-only fault-processor.
-# Form: composed for DI-OPERATE-01. Validation status: not built. The lead owns
-# image builds; this file has not been run through docker build.
+# Form: composed for DI-OPERATE-01. Validation status: built for linux/arm64 and
+# run on the CPU lab, 15 December 2026. The first build failed because go test
+# needs testdata/, which the build now copies (F60).
 # Base images pinned by index digest, looked up with `crane digest` on 14 December 2026:
 #   docker.io/library/golang:1.26.4-bookworm
 #   gcr.io/distroless/static-debian12:nonroot
@@ -13,6 +14,7 @@ COPY go.mod go.sum ./
 RUN go mod download && go mod verify
 COPY cmd ./cmd
 COPY internal ./internal
+COPY testdata ./testdata
 ENV CGO_ENABLED=0 GOFLAGS=-trimpath
 RUN go test ./... \
  && go build -ldflags='-s -w -buildid=' -o /out/tenant-salt ./cmd/tenant-salt \
