@@ -1,0 +1,42 @@
+[
+ {
+  "body_bytes": 31744,
+  "status": 200,
+  "response": "{\"id\":\"chatcmpl-9ba1af42-5305-5b63-9bca-6c7286426d0d\",\"model\":\"support-assistant"
+ },
+ {
+  "body_bytes": 32768,
+  "status": 200,
+  "response": "{\"id\":\"chatcmpl-47d16e22-2a83-564f-9fc9-7b6a706dd7ec\",\"model\":\"support-assistant"
+ },
+ {
+  "body_bytes": 65536,
+  "status": 200,
+  "response": "{\"id\":\"chatcmpl-38819430-0230-519a-b723-5f04c469aab8\",\"model\":\"support-assistant"
+ },
+ {
+  "body_bytes": 1048576,
+  "status": 200,
+  "response": "{\"id\":\"chatcmpl-24641bcf-3e00-5f77-93fe-ef6bccdee4b4\",\"model\":\"support-assistant"
+ },
+ {
+  "body_bytes": 4096000,
+  "status": 200,
+  "response": "{\"id\":\"chatcmpl-f0bca6b6-e52c-599c-9e87-792b228156e3\",\"model\":\"support-assistant"
+ },
+ {
+  "body_bytes": 4193280,
+  "status": 200,
+  "response": "{\"id\":\"chatcmpl-225f5002-903a-58cd-8022-2e01a5a3f8f0\",\"model\":\"support-assistant"
+ },
+ {
+  "body_bytes": 4195328,
+  "status": 413,
+  "response": "{\"error\":{\"code\":\"body_too_large\",\"type\":\"request_refused\"}}"
+ },
+ {
+  "body_bytes": 5242880,
+  "status": 413,
+  "response": "{\"error\":{\"code\":\"body_too_large\",\"type\":\"request_refused\"}}"
+ }
+]

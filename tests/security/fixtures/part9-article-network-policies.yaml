@@ -1,0 +1,53 @@
+# Regression fixture: Part 9's network policies exactly as the article
+# publishes them (Step 5, support-network-policies.yaml; article snapshot
+# SHA-256 prefix 6c750368a24d). Not a manifest to apply. test_network_policy.py
+# shows the unintended allows this set has and that manifests/09-security/
+# 80-network-policies.yaml removes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny, namespace: support }
+spec: { podSelector: {}, policyTypes: [Ingress, Egress] }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: workload-ingress, namespace: support }
+spec:
+  podSelector: { matchLabels: { kserve.io/component: workload } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: envoy-gateway-system } } }]
+      ports: [{ port: 8000 }]
+    - from: [{ podSelector: { matchLabels: { kserve.io/component: workload } } }]   # 8000, NIXL, UCX
+    - from:
+        - podSelector: { matchLabels: { app.kubernetes.io/component: llminferenceservice-router-scheduler } }
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
+      ports: [{ port: 8000 }, { port: 8001 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: picker-ingress, namespace: support }
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/component: llminferenceservice-router-scheduler } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: envoy-gateway-system } } }]
+      ports: [{ port: 9002 }]
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } } }]
+      ports: [{ port: 9090 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: egress, namespace: support }
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to: [{ namespaceSelector: {}, podSelector: { matchLabels: { k8s-app: kube-dns } } }]
+      ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: support-assistant } } }]
+    - to: [{ ipBlock: { cidr: CONTROL_PLANE_IP/32 } }]        # picker and sidecar watch the API
+      ports: [{ port: 443 }]
+    - to: [{ ipBlock: { cidr: 169.254.169.254/32 } }]         # Workload Identity, Dataplane V2
+      ports: [{ port: 80 }]
+    - to: [{ ipBlock: { cidr: MODEL_SOURCE_CIDR } }]          # the model mirror (Step 8)
+      ports: [{ port: 443 }]

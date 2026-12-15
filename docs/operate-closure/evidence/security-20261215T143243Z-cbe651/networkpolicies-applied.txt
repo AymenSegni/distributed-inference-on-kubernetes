@@ -1,0 +1,9 @@
+networkpolicy.networking.k8s.io/default-deny created
+networkpolicy.networking.k8s.io/dns-egress created
+networkpolicy.networking.k8s.io/decode-ingress created
+networkpolicy.networking.k8s.io/prefill-ingress created
+networkpolicy.networking.k8s.io/picker-ingress created
+networkpolicy.networking.k8s.io/tenant-salt-ingress created
+networkpolicy.networking.k8s.io/decode-egress created
+networkpolicy.networking.k8s.io/prefill-egress created
+networkpolicy.networking.k8s.io/picker-egress created

@@ -1,0 +1,96 @@
+# Change classes for the support assistant (Part 12, "Change classes"; DI-OPERATE-01 M6).
+#
+# Form: composed. The five classes, their triggers and what happens are Part 12's
+# table, derived from KServe v0.21.0 code and Part 7's envtest runs (not run on a
+# cluster). This file adds, per class: capacity, generation isolation (spec 6.2),
+# the checks the release policy requires, approval, rollback feasibility and
+# state cleanup. Several classes can apply to one change; the release gate takes
+# the union of their requirements and the strictest approval.
+# Schema: schemas/change-classes.schema.json. Consumed by operations/release-gate.
+# Validation status: static-validated (schema and cross-reference tests in
+# operations/release-gate/tests). No class has been observed on a cluster.
+schema_version: 1
+generation_identity:
+  # Two workloads are the same generation only if every field matches
+  # (compositions/b1-operating-target.lock.yaml, generation_identity).
+  fields: [engine image digest, model revision, tokenizer revision, adapter digests, connector configuration]
+  rule: >-
+    A change to any field is generation-changing. With prefill and decode as two
+    Deployments that roll independently, an in-place rollout of such a change
+    mixes generations between roles, which Part 10 showed can return wrong
+    output. A generation-changing change is therefore never "in-place": run it
+    as an isolated new fleet with explicit cutover (classes route-only plus a new
+    service), or as stop-apply-start with declared downtime. Mixed-generation
+    operation needs positive compatibility evidence, which no composition has.
+classes:
+  - id: in-place
+    name: In place
+    triggers: [role resources, environment that does not touch generation identity, kvCacheOffloading size, scaling bounds]
+    forbidden_triggers: [engine image, model.uri, tokenizer, adapters, --kv-transfer-config]
+    what_happens: Rolling update of that role's Deployment; the surge pod needs a spare GPU.
+    downtime: none-expected
+    capacity: One spare GPU per role being rolled; on a3-highgpu-1g that is a whole spare node. KServe applies the Deployment's default surge unless rolloutStrategy is set.
+    generation_isolation: Not generation-changing by definition (forbidden_triggers); the roles may run different pod specs briefly, never different generations.
+    approval: [service-owner]
+    rollback:
+      feasibility: reversible
+      how: Git revert of the change; the revert is itself an in-place change.
+    state_cleanup: none
+  - id: picker-recreate
+    name: Picker recreate
+    triggers: [scheduler template, scheduler configuration, scheduler replicas crossing 1 (leader election flag)]
+    what_happens: All picker pods are deleted before new ones start (Recreate); the fail-closed picker filter refuses requests meanwhile, at least 30 seconds in Part 12's estimate.
+    downtime: planned-outage
+    capacity: No extra GPU; the outage is the cost.
+    generation_isolation: Not generation-changing. The picker's prefix index starts cold after recreation.
+    approval: [service-owner, platform-owner]
+    window_required: true
+    rollback:
+      feasibility: reversible
+      how: Git revert; the revert recreates the picker again, with its own outage.
+    state_cleanup: Picker prefix index rebuilds from traffic (and from KV events where enabled).
+  - id: route-only
+    name: Route only
+    triggers: [route.group membership, a member's weight, the stop annotation, the user-managed HTTPRoute, cutover between isolated fleets]
+    what_happens: Only the HTTPRoute changes; the stop annotation also deletes that member's workloads.
+    downtime: none-expected
+    capacity: During a fleet cutover both fleets hold GPUs until the old one is stopped.
+    generation_isolation: >-
+      The supported way to change generation. The old and the new fleet are
+      separate LLMInferenceServices with separate pools, Deployments, peers and
+      routes; cutover moves traffic by route or stop annotation, never by a
+      weighted split across InferencePools (no released Envoy Gateway supports
+      it, see release-policy.yaml release_strategy). Weight 0 is never a
+      rollback: KServe v0.21.0 omits stopped members because a weight-0
+      backendRef still leaks traffic on Envoy Gateway.
+    approval: [service-owner]
+    rollback:
+      feasibility: reversible
+      how: Commit the stop annotation on the new fleet's member, or restore the previous route reference, while the known-good fleet still runs.
+    state_cleanup: Stopping a member deletes its workloads and its pods' caches; the other fleet's caches are untouched because nothing is shared across fleets.
+  - id: webhook-rejected
+    name: Rejected by the webhook
+    triggers: [total parallelism size]
+    what_happens: KServe's validating webhook refuses the update.
+    downtime: none
+    capacity: none
+    generation_isolation: Not applicable; nothing changes.
+    approval: []
+    promotable: false
+    rollback:
+      feasibility: not-applicable
+      how: Nothing was applied. Redesign the change, usually as a new fleet (route-only) or stop-apply-start.
+    state_cleanup: none
+  - id: stop-apply-start
+    name: Stop, apply, start
+    triggers: [adding spec.prefill, removing spec.prefill (expected, not verified), any generation-changing change without capacity for a second fleet]
+    what_happens: Reconcile fails on the Deployment's immutable selector if applied in place (Part 7, envtest); the service is stopped, the new spec applied, then started.
+    downtime: declared-outage
+    capacity: No extra GPU; the outage is the cost.
+    generation_isolation: Every pod of the old generation is gone before any pod of the new one starts, so no cross-generation KV exchange is possible.
+    approval: [service-owner, platform-owner]
+    window_required: true
+    rollback:
+      feasibility: rebuild-required
+      how: The same stop, apply, start with the previous spec; caches start cold.
+    state_cleanup: Stopping deletes every pod, so per-pod CPU KV tiers and GPU caches are discarded; a filesystem KV tier, if any, must be invalidated explicitly (not part of B1).

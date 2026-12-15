@@ -1,0 +1,155 @@
+{
+  "configured_allowances": [
+    {
+      "kind": "configured-delay",
+      "name": "picker readiness initialDelaySeconds",
+      "note": "KServe v0.21.0 config-llm-scheduler.yaml readinessProbe; every picker start costs at least this. Re-read 2026-12-14.",
+      "value": "30 s"
+    },
+    {
+      "kind": "configured-delay",
+      "name": "picker Deployment strategy",
+      "note": "KServe v0.21.0 scheduler.go; every picker rollout removes all picker pods first.",
+      "value": "Recreate"
+    }
+  ],
+  "definitions": "durations from monotonic event times; the RTO target is a policy objective, the other fields are measurements",
+  "fault_held_s": 60.01,
+  "injection_to_confirmation_s": 0.452,
+  "recovery": {
+    "reason": "",
+    "recovered_at_s": 218.66013574996032,
+    "status": "RECOVERED",
+    "windows": [
+      {
+        "end_s": 178.66013574996032,
+        "start_s": 158.66013574996032,
+        "stats": {
+          "censored": 0,
+          "end_s": 178.66013574996032,
+          "failures_by_terminal": {
+            "http_error": 2
+          },
+          "finished": 40,
+          "goodput_rps": 1.9,
+          "in_bound": 38,
+          "start_s": 158.66013574996032,
+          "submitted": 40,
+          "success_ratio": 0.95,
+          "successes": 38,
+          "ttft_p99_s": 0.21747804200276732,
+          "ttft_samples": 38
+        },
+        "verdict": "FAIL",
+        "why": "in-bound ratio 0.950 below 0.99"
+      },
+      {
+        "end_s": 198.66013574996032,
+        "start_s": 178.66013574996032,
+        "stats": {
+          "censored": 0,
+          "end_s": 198.66013574996032,
+          "failures_by_terminal": {},
+          "finished": 40,
+          "goodput_rps": 2.0,
+          "in_bound": 40,
+          "start_s": 178.66013574996032,
+          "submitted": 40,
+          "success_ratio": 1.0,
+          "successes": 40,
+          "ttft_p99_s": 0.24094008305110037,
+          "ttft_samples": 40
+        },
+        "verdict": "PASS",
+        "why": "meets criteria"
+      },
+      {
+        "end_s": 218.66013574996032,
+        "start_s": 198.66013574996032,
+        "stats": {
+          "censored": 0,
+          "end_s": 218.66013574996032,
+          "failures_by_terminal": {
+            "truncated": 1
+          },
+          "finished": 40,
+          "goodput_rps": 1.95,
+          "in_bound": 39,
+          "start_s": 198.66013574996032,
+          "submitted": 40,
+          "success_ratio": 0.975,
+          "successes": 39,
+          "ttft_p99_s": 0.24505995900835842,
+          "ttft_samples": 39
+        },
+        "verdict": "FAIL",
+        "why": "in-bound ratio 0.975 below 0.99"
+      },
+      {
+        "end_s": 238.66013574996032,
+        "start_s": 218.66013574996032,
+        "stats": {
+          "censored": 0,
+          "end_s": 238.66013574996032,
+          "failures_by_terminal": {},
+          "finished": 40,
+          "goodput_rps": 2.0,
+          "in_bound": 40,
+          "start_s": 218.66013574996032,
+          "submitted": 40,
+          "success_ratio": 1.0,
+          "successes": 40,
+          "ttft_p99_s": 0.21924429095815867,
+          "ttft_samples": 40
+        },
+        "verdict": "PASS",
+        "why": "meets criteria"
+      },
+      {
+        "end_s": 258.6601357499603,
+        "start_s": 238.66013574996032,
+        "stats": {
+          "censored": 0,
+          "end_s": 258.6601357499603,
+          "failures_by_terminal": {},
+          "finished": 40,
+          "goodput_rps": 2.0,
+          "in_bound": 40,
+          "start_s": 238.66013574996032,
+          "submitted": 40,
+          "success_ratio": 1.0,
+          "successes": 40,
+          "ttft_p99_s": 0.21753974998136982,
+          "ttft_samples": 40
+        },
+        "verdict": "PASS",
+        "why": "meets criteria"
+      },
+      {
+        "end_s": 278.6601357499603,
+        "start_s": 258.6601357499603,
+        "stats": {
+          "censored": 0,
+          "end_s": 278.6601357499603,
+          "failures_by_terminal": {},
+          "finished": 40,
+          "goodput_rps": 2.0,
+          "in_bound": 40,
+          "start_s": 258.6601357499603,
+          "submitted": 40,
+          "success_ratio": 1.0,
+          "successes": 40,
+          "ttft_p99_s": 0.24678945902269334,
+          "ttft_samples": 40
+        },
+        "verdict": "PASS",
+        "why": "meets criteria"
+      }
+    ]
+  },
+  "recovery_after_fault_cleared_s": 60.0,
+  "recovery_from_reference_s": 92.872,
+  "recovery_reference": "restore_started",
+  "restoration_s": 32.872,
+  "rto_target_s": 120.0
+}

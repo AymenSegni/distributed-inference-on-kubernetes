@@ -1,0 +1,12 @@
+{
+ "description": "holdout reused for selection",
+ "expected_decision": "HOLD",
+ "expected_check": "quality/dataset-split",
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/quality/dataset/selection_reuse_count",
+   "value": 3
+  }
+ ]
+}

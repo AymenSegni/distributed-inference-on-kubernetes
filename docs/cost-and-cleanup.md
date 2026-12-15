@@ -2,7 +2,7 @@
 
 Following the series on GKE costs money from the first `gcloud` command, and GPU nodes cost the most. This page lists every cost-bearing resource the series creates, what creates it, and the command that removes it, with what each command deletes. It does not quote prices: they depend on region and Spot availability and change over time. Use the [Google Cloud pricing calculator](https://cloud.google.com/products/calculator) for your region before you start.
 
-Nothing in this repository creates cloud resources automatically. CI runs no cluster and spends nothing.
+Nothing in this repository creates cloud resources automatically. CI runs no cluster and spends nothing. The offline test scripts and the CPU lab need no cloud account.
 
 ## What costs money
 
@@ -16,6 +16,43 @@ Nothing in this repository creates cloud resources automatically. CI runs no clu
 | Persistent disks for Prometheus, Grafana or Redis, if their charts request them | Helm charts and the OpenRL bundle | Until the PVC is deleted | The OpenRL bundle requests a 20Gi ReadWriteOnce volume for Redis |
 | Filestore instance, 1 TiB | The OpenRL bundle's `open-rl-shared-pvc` on `standard-rwx` | Part 8, until the PVC is deleted | Filestore bills for provisioned capacity, used or not |
 | Network egress | Model downloads from Hugging Face, image pulls | Each pod start | About 28 GB of weights per vLLM pod start |
+
+### Added by the Operate parts (9 to 15)
+
+| Resource | Created by | Held during | Notes |
+| --- | --- | --- | --- |
+| GPU nodes for the hardened service | [manifests/09-security/90-support-assistant-hardened.yaml](../manifests/09-security/90-support-assistant-hardened.yaml) | While the service exists | 3 GPUs at the minimum replicas, up to 9; the namespace quota allows 11 |
+| Regional model mirror bucket | You, following Part 9 (`MODEL_BUCKET`) | Until deleted | Billed for stored bytes, and for soft-deleted and noncurrent objects too: deleting an object keeps it restorable for the bucket's soft-delete retention, 7 days by default |
+| Secret manager secrets and a KMS key | You, for External Secrets and Secret encryption (Part 9) | Until deleted | Billed per secret version, key version and operation |
+| Redis for the gateway's rate limits, tenant salt service, Argo CD | [manifests/12-gitops/](../manifests/12-gitops/) layers and [manifests/09-security/](../manifests/09-security/) | While the cluster runs | CPU pods on the default pool; a Redis volume if its chart requests one |
+| Regional log bucket `support-logs` | You, following Part 14 | Its retention | Cloud Logging bills storage beyond the free allotment and retention beyond the default |
+| Dedicated `contract-review` pool | [manifests/14-governance/contract-review-pool.yaml](../manifests/14-governance/contract-review-pool.yaml) | While it exists | 1 GPU more |
+| Evaluation references | [manifests/15-quality/20-references.yaml](../manifests/15-quality/20-references.yaml) | While `quality-eval` exists | 4 GPUs, capped by the namespace quota; the evaluation gateway's Service is ClusterIP, so it adds no load balancer |
+| Evaluation output and report buckets | You, for Part 15's results and Part 13's replay records | Until deleted | Same soft-delete note as the mirror bucket |
+| GPU qualification lab | An owner-approved run of [operations/gpu-qualification/](../operations/gpu-qualification/README.md) | The approved window only | See [GPU qualification](#gpu-qualification) |
+
+The cost calculator, the governance checks, the quality gate and the release gate run locally and create nothing.
+
+### The CPU lab costs nothing in the cloud
+
+[operations/cpu-lab/](../operations/cpu-lab/) runs a kind cluster on your machine: no cloud account, no GPU, no paid resource. It downloads the KServe installer and container images, and it uses about 10 CPUs and 24 GB of memory while it runs. Its cleanup deletes the cluster and checks that it is gone:
+
+```bash
+operations/cpu-lab/cleanup.sh
+```
+
+It stops the port-forward, deletes the `di-operate-cpu` kind cluster, fails if the cluster still exists, and removes the lab's kubeconfig, environment file and allowlist from `operations/cpu-lab/.state/`. Delete any `results/` directory you no longer need yourself; it holds evidence, not state.
+
+### GPU qualification
+
+The procedures in [operations/gpu-qualification/](../operations/gpu-qualification/README.md) have not been run. Running one creates paid GPU resources, so each run needs the owner's written approval of the composition, the exercises, the lab project, a budget ceiling and an end time. The cost controls the procedures require:
+
+- a disposable lab project that serves no users and holds no real prompts;
+- a budget alert on that project at the approved ceiling;
+- a node pool with a hard maximum node count, and Spot where the exercise allows it;
+- a written end time after which the teardown runs, whatever state the exercise is in.
+
+The teardown, for every procedure: undo the injection and verify it, delete the lab cluster and every resource the run created by the labels the run applied, check for leftovers with the commands at the end of this page, and record the teardown time and the final cost reading in the evidence. This page quotes no prices for it either.
 
 ## Exposure
 
@@ -60,6 +97,22 @@ Deletes everything the bundle created: the `openrl-system` namespace with its De
 kubectl delete -f openrl-lora.yaml
 ```
 
+### After Parts 9 to 15: release the extra GPUs
+
+Deletes the dedicated `contract-review` pool and its GPU:
+
+```bash
+kubectl delete llminferenceservice support-assistant-contract-review -n support
+```
+
+Deletes the evaluation namespace with its three reference services, gateway, route, policies and Job, and releases their four GPUs. Copy the evaluator's results first:
+
+```bash
+kubectl delete namespace quality-eval
+```
+
+Buckets, log buckets, secrets and KMS keys outlive the cluster. Delete them in the Google Cloud console or with `gcloud` once you no longer need them, and remember that a deleted bucket object stays restorable, and billed, for the soft-delete retention.
+
 ### At the end: delete the cluster
 
 Deletes the cluster, every node pool, every workload, and the boot disks of the nodes:
@@ -83,5 +136,14 @@ gcloud compute addresses list
 ```
 
 On GKE 1.37 the gateway's load balancer uses a backend service and network endpoint groups. Older versions use target pools.
+
+For the Operate parts, also list what you may have created by hand (these only list):
+
+```bash
+gcloud storage buckets list
+gcloud logging buckets list --project=PROJECT_ID
+gcloud secrets list
+gcloud kms keyrings list --location=REGION
+```
 
 `--filter="-users:*"` lists disks attached to no VM, for example volumes whose PVC was deleted with a `Retain` reclaim policy. Delete what you created for the series and nothing else; check names and creation times before you delete anything.

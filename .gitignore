@@ -10,3 +10,6 @@ node_modules/
 .lycheecache
 # Your own benchmark results stay out of the repository unless you mean to publish them
 results/
+# The CPU lab's private kubeconfig, allowlist and logs (operations/cpu-lab/bootstrap.sh)
+operations/cpu-lab/.state/
+.pytest_cache/

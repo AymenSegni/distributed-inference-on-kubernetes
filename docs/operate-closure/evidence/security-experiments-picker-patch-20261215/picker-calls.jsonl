@@ -1,0 +1,6 @@
+{"patch": "absent", "requests": "unrouted, no credential", "count": 5, "statuses": "400 400 400 400 400", "picker_grpc_requests_added": 5}
+{"patch": "absent", "requests": "inference route, no credential", "count": 5, "statuses": "401 401 401 401 401", "picker_grpc_requests_added": 5}
+{"patch": "absent", "requests": "inference route, contract-review token (quota 60 per minute)", "count": 5, "statuses": "200 200 200 200 200", "picker_grpc_requests_added": 5}
+{"patch": "applied", "requests": "unrouted, no credential", "count": 5, "statuses": "404 404 404 404 404", "picker_grpc_requests_added": 0}
+{"patch": "applied", "requests": "inference route, no credential", "count": 5, "statuses": "401 401 401 401 401", "picker_grpc_requests_added": 5}
+{"patch": "applied", "requests": "inference route, contract-review token (quota 60 per minute)", "count": 5, "statuses": "200 200 200 200 200", "picker_grpc_requests_added": 5}

@@ -1,0 +1,15 @@
+{
+ "description": "one paired item",
+ "expected_decision": "HOLD",
+ "expected_check": "quality/overall",
+ "pairs_spec": [
+  [
+   "helpdesk",
+   1,
+   0,
+   0,
+   0
+  ]
+ ],
+ "operations": []
+}

@@ -1,0 +1,65 @@
+[
+ {
+  "connected": true,
+  "from": "envoy-proxy",
+  "kind": "positive",
+  "port": 9000,
+  "to": "tenant-salt"
+ },
+ {
+  "connected": true,
+  "from": "prometheus",
+  "kind": "positive",
+  "port": 9090,
+  "to": "picker"
+ },
+ {
+  "connected": true,
+  "from": "stranger",
+  "kind": "negative",
+  "port": 8000,
+  "to": "decode"
+ },
+ {
+  "connected": true,
+  "from": "stranger",
+  "kind": "negative",
+  "port": 9002,
+  "to": "picker"
+ },
+ {
+  "connected": true,
+  "from": "stranger",
+  "kind": "negative",
+  "port": 9000,
+  "to": "tenant-salt"
+ },
+ {
+  "connected": true,
+  "from": "grafana",
+  "kind": "negative",
+  "port": 8000,
+  "to": "decode"
+ },
+ {
+  "connected": true,
+  "from": "envoy-gateway-controller",
+  "kind": "negative",
+  "port": 9002,
+  "to": "picker"
+ },
+ {
+  "connected": true,
+  "from": "other-support-pod",
+  "kind": "negative",
+  "port": 8000,
+  "to": "decode"
+ },
+ {
+  "connected": false,
+  "from": "other-support-pod",
+  "kind": "negative",
+  "port": 5600,
+  "to": "prefill"
+ }
+]

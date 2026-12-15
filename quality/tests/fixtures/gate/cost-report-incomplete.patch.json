@@ -1,0 +1,12 @@
+{
+ "description": "cost report incomplete",
+ "expected_decision": "HOLD",
+ "expected_check": "cost/report:candidate",
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/cost/candidate/status",
+   "value": "INCOMPLETE"
+  }
+ ]
+}

@@ -1,0 +1,110 @@
+# Part 14, Step 3: cache persistence (volatile-cache-pools.yaml)
+# https://aymensegni.com/posts/distributed-inference-14-data-governance#step-3-cache-persistence
+#
+# Form: composed for DI-OPERATE-01 (M8, F07). An LLMInferenceService labeled
+# governance.dik8s.io/cache-persistence=volatile may not configure any KV
+# connector or KV events: its cache lives only in its own GPUs' memory. This is an
+# allowlist by absence, so new connectors and offloading specs (filesystem,
+# LMCache, Mooncake, TieringOffloadingSpec) fail closed. A pool that needs the
+# CPU tier is classified by governance/govtools/placement.py instead, which parses
+# the connector JSON.
+# Composition: B1 (proposed).
+# Validation status: schema-validated with kubeconform; CEL not evaluated by an
+# API server. Presets merged after admission are outside its view.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: volatile-cache-pools
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [serving.kserve.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [llminferenceservices]
+    objectSelector:
+      matchLabels:
+        governance.dik8s.io/cache-persistence: volatile
+  variables:  # one variable per container list; lists of different schema types are not concatenated
+    - name: decodeContainers
+      expression: >-
+        object.spec.?template.?containers.orValue([])
+    - name: decodeInitContainers
+      expression: >-
+        object.spec.?template.?initContainers.orValue([])
+    - name: decodeWorkerContainers
+      expression: >-
+        object.spec.?worker.?containers.orValue([])
+    - name: prefillContainers
+      expression: >-
+        object.spec.?prefill.?template.?containers.orValue([])
+    - name: prefillInitContainers
+      expression: >-
+        object.spec.?prefill.?template.?initContainers.orValue([])
+    - name: prefillWorkerContainers
+      expression: >-
+        object.spec.?prefill.?worker.?containers.orValue([])
+  validations:
+    - expression: "!has(object.spec.prefill)"
+      message: "A volatile-cache pool is aggregated: no prefill role and no plaintext NIXL transfer (Part 14)."
+    - expression: >-
+        variables.decodeContainers.all(c,
+          c.?env.orValue([]).all(e,
+            !e.?value.orValue('').matches('--kv-(transfer|events)-config') &&
+            !(e.name == 'VLLM_ADDITIONAL_ARGS' && has(e.valueFrom))) &&
+          c.?args.orValue([]).all(a, !a.matches('--kv-(transfer|events)-config')) &&
+          c.?command.orValue([]).all(a, !a.matches('--kv-(transfer|events)-config')))
+      message: "A volatile-cache pool configures no KV connector and no KV events (Part 14) (decodeContainers)"
+    - expression: >-
+        variables.decodeInitContainers.all(c,
+          c.?env.orValue([]).all(e,
+            !e.?value.orValue('').matches('--kv-(transfer|events)-config') &&
+            !(e.name == 'VLLM_ADDITIONAL_ARGS' && has(e.valueFrom))) &&
+          c.?args.orValue([]).all(a, !a.matches('--kv-(transfer|events)-config')) &&
+          c.?command.orValue([]).all(a, !a.matches('--kv-(transfer|events)-config')))
+      message: "A volatile-cache pool configures no KV connector and no KV events (Part 14) (decodeInitContainers)"
+    - expression: >-
+        variables.decodeWorkerContainers.all(c,
+          c.?env.orValue([]).all(e,
+            !e.?value.orValue('').matches('--kv-(transfer|events)-config') &&
+            !(e.name == 'VLLM_ADDITIONAL_ARGS' && has(e.valueFrom))) &&
+          c.?args.orValue([]).all(a, !a.matches('--kv-(transfer|events)-config')) &&
+          c.?command.orValue([]).all(a, !a.matches('--kv-(transfer|events)-config')))
+      message: "A volatile-cache pool configures no KV connector and no KV events (Part 14) (decodeWorkerContainers)"
+    - expression: >-
+        variables.prefillContainers.all(c,
+          c.?env.orValue([]).all(e,
+            !e.?value.orValue('').matches('--kv-(transfer|events)-config') &&
+            !(e.name == 'VLLM_ADDITIONAL_ARGS' && has(e.valueFrom))) &&
+          c.?args.orValue([]).all(a, !a.matches('--kv-(transfer|events)-config')) &&
+          c.?command.orValue([]).all(a, !a.matches('--kv-(transfer|events)-config')))
+      message: "A volatile-cache pool configures no KV connector and no KV events (Part 14) (prefillContainers)"
+    - expression: >-
+        variables.prefillInitContainers.all(c,
+          c.?env.orValue([]).all(e,
+            !e.?value.orValue('').matches('--kv-(transfer|events)-config') &&
+            !(e.name == 'VLLM_ADDITIONAL_ARGS' && has(e.valueFrom))) &&
+          c.?args.orValue([]).all(a, !a.matches('--kv-(transfer|events)-config')) &&
+          c.?command.orValue([]).all(a, !a.matches('--kv-(transfer|events)-config')))
+      message: "A volatile-cache pool configures no KV connector and no KV events (Part 14) (prefillInitContainers)"
+    - expression: >-
+        variables.prefillWorkerContainers.all(c,
+          c.?env.orValue([]).all(e,
+            !e.?value.orValue('').matches('--kv-(transfer|events)-config') &&
+            !(e.name == 'VLLM_ADDITIONAL_ARGS' && has(e.valueFrom))) &&
+          c.?args.orValue([]).all(a, !a.matches('--kv-(transfer|events)-config')) &&
+          c.?command.orValue([]).all(a, !a.matches('--kv-(transfer|events)-config')))
+      message: "A volatile-cache pool configures no KV connector and no KV events (Part 14) (prefillWorkerContainers)"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: volatile-cache-pools
+spec:
+  policyName: volatile-cache-pools
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: support

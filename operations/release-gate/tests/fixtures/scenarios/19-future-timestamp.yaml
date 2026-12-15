@@ -1,0 +1,7 @@
+description: A record finished a day after the evaluation time.
+composition: B1
+environment: staging
+classes: [picker-recreate]
+mutations:
+  - {op: age, check: picker-unavailable, hours: -24}
+expect: {decision: HOLD, held: {"failure:picker-unavailable": invalid-record}}

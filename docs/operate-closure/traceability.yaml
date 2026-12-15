@@ -1,0 +1,1053 @@
+# F01 to F53 traceability register (DI-OPERATE-01).
+# Generated from the mission specification's section 14 table on 14 December 2026, then maintained by hand.
+# status: open | resolved | blocked | deferred-with-qualification | not-applicable-with-evidence
+# A finding about an executable control is never resolved by prose alone.
+schema_version: 1
+findings:
+- id: F01
+  priority: P0
+  parts: 9,13–15
+  package: M2
+  required_evidence: Trusted body processor deployed/tested, or feature disabled and all claims scoped; effective picker/backend request evidence
+  source_anchor: Part 9 Step 3
+  artifact:
+  - security/tenant-salt/
+  - manifests/09-security/
+  test:
+  - scripts/test-security.sh (tenant-salt 77 go tests)
+  - 'docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (security-body-rewrite-reaches-backend: 12 of 12)'
+  status: resolved
+  evidence:
+  - static-validated
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - The recorder shows what reaches a backend through tenant-salt. What the picker receives on the routed path follows from the filter order read from the proxy (tenant-salt before the picker, docs/operate-closure/evidence/security-experiments-20261215/envoy-filter-layout.json),
+    not from a recording at the picker.
+  - Requests that match no route reach the picker unsanitized and unauthenticated (F57).
+- id: F02
+  priority: P0
+  parts: 9,15
+  package: M2,M9
+  required_evidence: Exact authenticated inference routes and isolated evaluator; bypass/entitlement tests
+  source_anchor: Part 9 Step 2; Part 15 evaluation
+  artifact:
+  - manifests/09-security/
+  - manifests/15-quality/
+  - tests/security/
+  test:
+  - tests/security (offline route and policy evaluation)
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (entitlement denials 4 of 4; route allowlist 6 of 7)
+  - quality/tests/test_eval_manifests.py
+  - docs/operate-closure/evidence/security-20261215T115122Z-25c8a2/records (route allowlist 7 of 7 with the picker patch)
+  status: blocked
+  evidence:
+  - static-validated
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - The exact route is authenticated and entitlements hold. With 45-endpoint-picker-per-route.yaml the route-allowlist case passes; without it, POST requests to paths with no route reach the Endpoint Picker
+    (F57).
+  - The isolated evaluator route of Part 15 has not run in a lab.
+- id: F03
+  priority: P0
+  parts: 9,12,15
+  package: M2,M6,M9
+  required_evidence: Verified immutable artifact chain and negative mutation/signature tests
+  source_anchor: Part 9 Step 8; Part 12 Step 3
+  artifact:
+  - security/artifact-verifier/
+  - security/artifact-verifier/kserve-render/
+  test:
+  - artifact-verifier pytest (24)
+  - KServe v0.21.0 render test (4 role subtests, d1482554)
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (security-artifact-tamper-blocks-start)
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/artifacts.json (signed tree verified and engine started; tampered tree refused, engine never started)
+  status: resolved
+  evidence:
+  - static-validated
+  - integration-validated (api-server render)
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - The lab fetches from file:// on a kind node; the gs:// path is tested only against a local fake of the Cloud Storage API.
+  - Which digest a GPU engine loads is not observable here.
+- id: F04
+  priority: P0
+  parts: 10,12,15
+  package: M3,M6,M9
+  required_evidence: Generation isolation during rollout and rollback; GPU semantics explicitly qualified
+  source_anchor: Part 10 generation isolation; Part 12; Part 15
+  artifact:
+  - operations/change-classes.yaml
+  - operations/release-policy.yaml
+  - operations/failure-contract.yaml#generation-mismatch
+  test:
+  - release-gate pytest (42)
+  status: blocked
+  evidence:
+  - design
+  - static-validated
+  owner: maintainer
+  limitations:
+  - generation-mismatch has no adapter (NOT_RUN); GPU KV compatibility unqualified.
+- id: F05
+  priority: P0
+  parts: 8,12,15
+  package: M6
+  required_evidence: Tagged BOM proof; weighted pool prerequisites; supported alternative
+  source_anchor: Parts 8, 12, 15
+  artifact:
+  - compositions/b3-upgrade-candidate.lock.yaml
+  - docs/operate-closure/baseline.md
+  - operations/release-policy.yaml
+  test:
+  - release-gate check-policy
+  status: resolved
+  evidence:
+  - source-derived
+  owner: maintainer
+  limitations:
+  - Weighted pool canaries stay unavailable until an Envoy Gateway v1.11 release is qualified.
+- id: F06
+  priority: P0
+  parts: '15'
+  package: M9
+  required_evidence: Complete schema-driven gate and regression fixtures; incomplete evidence holds
+  source_anchor: Part 15 gate
+  artifact:
+  - quality/qgate/gate.py
+  - quality/tests/
+  test:
+  - scripts/test-quality.sh (203 passed)
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations:
+  - Synthetic fixtures only; no measured quality result.
+- id: F07
+  priority: P0
+  parts: 9,14,15
+  package: M8
+  required_evidence: Logical vs physical deletion distinction; no unsupported erasure promise
+  source_anchor: Part 14 deletion; Parts 9, 15
+  artifact:
+  - governance/data-inventory.yaml
+  - governance/placement/
+  - manifests/14-governance/
+  test:
+  - scripts/test-governance.sh (71 passed)
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations:
+  - Physical erasure is not claimed anywhere.
+- id: F08
+  priority: P0
+  parts: 1–8
+  package: M3,M6,M10
+  required_evidence: Historical fallback, rollback, artifact and monitoring guidance reconciled
+  source_anchor: Parts 3 to 8 corrections notes
+  artifact:
+  - docs/corrections.md
+  - manifests/05-baseline/
+  - manifests/07-disaggregation-autoscaling/
+  test:
+  - scripts/check_against_series.py
+  status: resolved
+  evidence:
+  - source-derived
+  - integration-validated (cpu-gateway) for the picker outage
+  owner: maintainer
+  limitations:
+  - Parts 1 and 2 audited, no change needed.
+- id: F09
+  priority: P0
+  parts: 10–12,15
+  package: M4,M5
+  required_evidence: Part 11 reviewed and required tests/evidence integrated; actual CPU execution
+  source_anchor: Part 11
+  artifact:
+  - operations/failure-runner/
+  - operations/cpu-lab/
+  test:
+  - scripts/test-failure-runner.sh (201 passed)
+  - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+  - docs/operate-closure/evidence/20261214T231926Z-17fd28/B1/picker-unavailable/result.json
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - One exercise executed, twice (picker-unavailable, verdict FAIL both times); the others are NOT_RUN or GPU-only.
+- id: F10
+  priority: P1
+  parts: All
+  package: M1
+  required_evidence: Exact B0/B1/B2/B3 registry and per-claim applicability
+  source_anchor: Parts 9 to 15
+  artifact:
+  - compositions/
+  test:
+  - schema validation of every evidence record against composition IDs
+  status: resolved
+  evidence:
+  - design
+  owner: maintainer
+  limitations:
+  - B2 is not instantiated; B1 is proposed.
+- id: F11
+  priority: P1
+  parts: '9'
+  package: M2
+  required_evidence: Effective least-privilege policies, enforcing CNI, positive/negative tests
+  source_anchor: Part 9 Step 5
+  artifact:
+  - manifests/09-security/
+  - tests/security/
+  test:
+  - tests/security offline NetworkPolicy evaluator
+  - 'docs/operate-closure/evidence/security-20261215T101307Z-05468d/probes-before-policies.json and records (security-network-policy-probes: 10 of 10)'
+  status: resolved
+  evidence:
+  - static-validated
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - Before the policies, 8 of the 9 probes connected; other-support-pod to prefill:5600 did not, because the simulator has no NIXL listener, so that negative probe proves nothing here.
+  - Whether UCX in vllm/vllm-openai v0.35.0 honors UCX_TCP_PORT_RANGE is unverified (GPU lab).
+- id: F12
+  priority: P1
+  parts: 10–11
+  package: M3,M5
+  required_evidence: Hardened dependency failure contract and mapped tests
+  source_anchor: Part 10
+  artifact:
+  - operations/failure-contract.yaml
+  test:
+  - failure-runner validate-contract
+  status: blocked
+  evidence:
+  - design
+  owner: maintainer
+  limitations:
+  - Hardened-stack exercises are mapped but have no adapters yet (NOT_RUN, holds promotion).
+- id: F13
+  priority: P1
+  parts: '10'
+  package: M3
+  required_evidence: Placement/failure-domain policy and observed placement evidence
+  source_anchor: Part 10 placement
+  artifact:
+  - operations/failure-contract.yaml
+  test:
+  - placement captured per run
+  status: blocked
+  evidence:
+  - design
+  owner: maintainer
+  limitations:
+  - Zone-level failure-domain independence needs a multi-zone GPU lab.
+- id: F14
+  priority: P1
+  parts: '10'
+  package: M3
+  required_evidence: Configured timing separated from actual recovery measurements
+  source_anchor: Part 10 timings
+  artifact:
+  - operations/failure-contract.yaml
+  - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+  test:
+  - timings.json in both archived runs
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations: []
+- id: F15
+  priority: P1
+  parts: '12'
+  package: M6
+  required_evidence: Auditable emergency control and rollback state procedures/tests
+  source_anchor: Part 12 Step 7
+  artifact:
+  - operations/rollback-and-break-glass.md
+  test: []
+  status: blocked
+  evidence:
+  - design
+  owner: maintainer
+  limitations:
+  - The break-glass procedure has not been exercised in a lab.
+- id: F16
+  priority: P1
+  parts: 9,12
+  package: M2,M6
+  required_evidence: Effective PodSpec/image/artifact policy coverage including injected/init containers
+  source_anchor: Part 12 Step 3
+  artifact:
+  - security/artifact-verifier/kserve-render/
+  - operations/failure-runner (effective image conformance)
+  test:
+  - KServe render test (run 14 December 2026)
+  - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+  status: blocked
+  evidence:
+  - integration-validated (api-server render)
+  - integration-validated (cpu-gateway) for effective images
+  owner: maintainer
+  limitations:
+  - An admission rule on rendered Pods is suggested in Part 12 but not implemented.
+- id: F17
+  priority: P1
+  parts: '13'
+  package: M7
+  required_evidence: Spot accounting vs interruption impact; no duplicate compute cost
+  source_anchor: Part 13 Spot
+  artifact:
+  - benchmarks/finops/
+  test:
+  - scripts/test-finops.sh (78 passed)
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations:
+  - Synthetic inputs; no real billing export.
+- id: F18
+  priority: P1
+  parts: '13'
+  package: M7
+  required_evidence: Operational capacity estimate vs authoritative billing reconciliation
+  source_anchor: Part 13 billed versus estimate
+  artifact:
+  - benchmarks/finops/
+  test:
+  - scripts/test-finops.sh
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations:
+  - Reconciliation against a real GKE billing export needs owner data.
+- id: F19
+  priority: P1
+  parts: 10,13
+  package: M4,M7
+  required_evidence: Unknown/missing metric tests; no zero substitution
+  source_anchor: Parts 10, 13
+  artifact:
+  - benchmarks/queries/finops-rules.yaml
+  - operations/failure-runner/src/failure_runner/prometheus.py
+  test:
+  - promtool 3.16.0 test rules
+  - test_prometheus.py
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations: []
+- id: F20
+  priority: P1
+  parts: 13,15
+  package: M7,M9
+  required_evidence: Joint SLO vs quality-adjusted goodput and denominator validation
+  source_anchor: Parts 13, 15
+  artifact:
+  - benchmarks/finops/
+  - quality/qgate/
+  test:
+  - scripts/test-finops.sh
+  - scripts/test-quality.sh
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations: []
+- id: F21
+  priority: P1
+  parts: '13'
+  package: M7
+  required_evidence: Conserved tenant/shared cost ledger and clear cost scopes
+  source_anchor: Part 13 ledger
+  artifact:
+  - benchmarks/finops/
+  test:
+  - scripts/test-finops.sh
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations: []
+- id: F22
+  priority: P1
+  parts: '14'
+  package: M8
+  required_evidence: Soft deletion, noncurrent versions, backups, Redis and retention inventory
+  source_anchor: Part 14
+  artifact:
+  - governance/data-inventory.yaml
+  test:
+  - scripts/test-governance.sh
+  status: resolved
+  evidence:
+  - static-validated
+  - source-derived (GCS soft delete, read 14 December 2026)
+  owner: maintainer
+  limitations: []
+- id: F23
+  priority: P1
+  parts: '14'
+  package: M8
+  required_evidence: Synthetic marker/positive-control tests with telemetry coverage evidence
+  source_anchor: Part 14 telemetry
+  artifact:
+  - governance/govtools/markers.py
+  test:
+  - test_markers.py
+  status: blocked
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations:
+  - The marker send against a lab sink has not run.
+- id: F24
+  priority: P1
+  parts: 14–15
+  package: M8,M9
+  required_evidence: Authorized grader processing, retention and residency constraints
+  source_anchor: Parts 14, 15 judge
+  artifact:
+  - quality/qgate/gate.py
+  - governance/data-inventory.yaml
+  test:
+  - scripts/test-quality.sh
+  status: open
+  evidence:
+  - design
+  owner: maintainer
+  limitations:
+  - Owner decision needed before any external grader processes data.
+- id: F25
+  priority: P1
+  parts: '15'
+  package: M9
+  required_evidence: Justified paired statistical method and per-critical-slice gates
+  source_anchor: Part 15 statistics
+  artifact:
+  - quality/qgate/stats.py
+  test:
+  - scripts/test-quality.sh
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations: []
+- id: F26
+  priority: P1
+  parts: '15'
+  package: M9
+  required_evidence: Independent final holdout vs development/checkpoint selection
+  source_anchor: Part 15 datasets
+  artifact:
+  - quality/qgate/dataset.py
+  test:
+  - scripts/test-quality.sh
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations: []
+- id: F27
+  priority: P1
+  parts: '15'
+  package: M9
+  required_evidence: Correct evaluation-record YAML and parse/schema validation
+  source_anchor: Part 15 record
+  artifact:
+  - quality/examples/
+  - schemas/quality-eval-record.schema.json
+  test:
+  - scripts/test-quality.sh (example validation)
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations: []
+- id: F28
+  priority: P2
+  parts: '15'
+  package: M9
+  required_evidence: Explicit golden-set evaluation types and dataset schema
+  source_anchor: Part 15 golden set
+  artifact:
+  - schemas/quality-dataset.schema.json
+  test:
+  - scripts/test-quality.sh
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations: []
+- id: F29
+  priority: P2
+  parts: 9–15
+  package: M10
+  required_evidence: Authentic supplied field notes or documented omission; no invented incidents
+  source_anchor: Parts 9 to 15 field-note comments
+  artifact: []
+  test: []
+  status: open
+  evidence: []
+  owner: maintainer
+  limitations:
+  - Authentic field notes need the owner; the hidden comments are handed off, nothing was invented.
+- id: F30
+  priority: P2
+  parts: All
+  package: M10
+  required_evidence: Fifteen-part registry, landing, navigation and artifact map
+  source_anchor: Series registry, map, landing
+  artifact:
+  - 'blog: src/components/dai/series.ts'
+  - 'blog: src/components/dai/series-content.ts'
+  - docs/article-map.md
+  test:
+  - blog npm run verify
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations: []
+- id: F31
+  priority: P1
+  parts: 9–15
+  package: M10
+  required_evidence: Draft/date metadata and preview/production visibility tests
+  source_anchor: Parts 9 to 15 frontmatter
+  artifact:
+  - 'blog: src/utils/content.ts'
+  - 'blog: scripts/check-series-visibility.mjs'
+  test:
+  - blog npm run verify (check:visibility)
+  - blog preview build with SHOW_DRAFTS_IN_BUILD=true
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations:
+  - Vercel preview shows drafts only if VERCEL_ENV reaches the build; otherwise set SHOW_DRAFTS_IN_BUILD for Preview (owner setting).
+- id: F32
+  priority: P0
+  parts: '11'
+  package: M4
+  required_evidence: Event-driven stage alignment and proof/restore timestamps
+  source_anchor: Part 11
+  artifact:
+  - operations/failure-runner/src/failure_runner/lifecycle.py
+  test:
+  - test_lifecycle.py
+  - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+  status: resolved
+  evidence:
+  - static-validated
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations: []
+- id: F33
+  priority: P0
+  parts: '11'
+  package: M4
+  required_evidence: Positive valid baseline, minimum samples, baseline failure fixture
+  source_anchor: Part 11
+  artifact:
+  - operations/failure-runner/
+  test:
+  - test_lifecycle.py
+  - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+  status: resolved
+  evidence:
+  - static-validated
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations: []
+- id: F34
+  priority: P0
+  parts: '11'
+  package: M4
+  required_evidence: Nonzero failed assertion/required result exit semantics
+  source_anchor: Part 11
+  artifact:
+  - operations/failure-runner/
+  test:
+  - test_lifecycle.py
+  - test_legacy.py
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations: []
+- id: F35
+  priority: P0
+  parts: '11'
+  package: M4
+  required_evidence: Explicit failure propagation; intermediate failure regression
+  source_anchor: Part 11
+  artifact:
+  - operations/failure-runner/
+  test:
+  - test_legacy.py
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations: []
+- id: F36
+  priority: P0
+  parts: 11,13
+  package: M4,M7
+  required_evidence: Typed Prometheus result validation; missing/error/zero distinguished
+  source_anchor: Parts 11, 13
+  artifact:
+  - operations/failure-runner/src/failure_runner/prometheus.py
+  - benchmarks/finops/finops_calc/prom_result.py
+  test:
+  - test_prometheus.py
+  - test_prom_result.py
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations: []
+- id: F37
+  priority: P0
+  parts: '11'
+  package: M4
+  required_evidence: Bounded recovery, load termination, verified cleanup and cleanup failure result
+  source_anchor: Part 11
+  artifact:
+  - operations/failure-runner/
+  test:
+  - test_lifecycle.py
+  - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+  status: resolved
+  evidence:
+  - static-validated
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - SIGKILL and host loss remain residual risks, documented.
+- id: F38
+  priority: P0
+  parts: '11'
+  package: M4,M5
+  required_evidence: Independently authorized sandbox, scoped identity, denied unsafe target test
+  source_anchor: Part 11 safety
+  artifact:
+  - operations/failure-runner/src/failure_runner/sandbox.py
+  - operations/cpu-lab/bootstrap.sh
+  test:
+  - test_lifecycle.py
+  - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+  status: resolved
+  evidence:
+  - static-validated
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations: []
+- id: F39
+  priority: P0
+  parts: '11'
+  package: M4,M5
+  required_evidence: Separate simulator functional and GPU performance profiles; no invalid baseline
+  source_anchor: Part 11
+  artifact:
+  - operations/failure-runner/
+  - operations/cpu-lab/manifests/support-assistant-sim.yaml
+  test:
+  - test_units.py
+  - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+  status: resolved
+  evidence:
+  - static-validated
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - The long-stream profile needs a lab with longer inter-token latency.
+- id: F40
+  priority: P0
+  parts: '11'
+  package: M4
+  required_evidence: SSE terminal and error classifier fixtures, including abort
+  source_anchor: Part 11
+  artifact:
+  - operations/failure-runner/src/failure_runner/sse.py
+  test:
+  - test_sse.py
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations: []
+- id: F41
+  priority: P0
+  parts: 8–11
+  package: M2,M5
+  required_evidence: Effective additive NetworkPolicy conflict resolved and proof of actual fault
+  source_anchor: Parts 8 to 11
+  artifact:
+  - operations/failure-contract.yaml
+  - tests/security/
+  test:
+  - tests/security offline evaluator
+  status: blocked
+  evidence:
+  - design
+  owner: maintainer
+  limitations:
+  - The kv-handshake-failure injection is GPU-only and has not run; the policy conflict is recorded, not exercised.
+- id: F42
+  priority: P0
+  parts: '11'
+  package: M5
+  required_evidence: Separate picker outage/index/events/cache scenarios and coherent assertions
+  source_anchor: Part 11
+  artifact:
+  - operations/failure-contract.yaml
+  test:
+  - failure-runner validate-contract
+  status: resolved
+  evidence:
+  - design
+  owner: maintainer
+  limitations:
+  - Separated in the contract; only picker-unavailable has executed.
+- id: F43
+  priority: P1
+  parts: '11'
+  package: M4,M5
+  required_evidence: Every written pass condition linked to executable assertion or bounded qualification
+  source_anchor: Part 11
+  artifact:
+  - operations/failure-contract.yaml
+  test:
+  - failure-runner validate-contract
+  - aggregate gate tests
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations:
+  - Unimplemented exercises produce NOT_RUN and hold.
+- id: F44
+  priority: P1
+  parts: '11'
+  package: M5
+  required_evidence: Separate faults; active victim and causal chain proof
+  source_anchor: Part 11
+  artifact:
+  - operations/exercises/stream_interrupted.py
+  - operations/exercises/pod_drain.py
+  test:
+  - adapter unit tests
+  status: blocked
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations:
+  - Active-victim exercises need the long-stream lab profile and have not run.
+- id: F45
+  priority: P1
+  parts: 10–11
+  package: M4
+  required_evidence: Request-level recovery, actual windows, percentile and evidence floor
+  source_anchor: Parts 10, 11
+  artifact:
+  - operations/failure-runner/src/failure_runner/analysis.py
+  test:
+  - test_lifecycle.py
+  - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+  status: resolved
+  evidence:
+  - static-validated
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations: []
+- id: F46
+  priority: P1
+  parts: '11'
+  package: M4,M5
+  required_evidence: Per-run immutable evidence including unsuccessful exercises and summary
+  source_anchor: Part 11
+  artifact:
+  - operations/failure-runner/src/failure_runner/evidence.py
+  - docs/operate-closure/evidence/
+  test:
+  - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+  - docs/operate-closure/evidence/20261214T231926Z-17fd28/B1/picker-unavailable/result.json
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - Both archived runs are FAIL, kept as evidence; the first is stale against contract 1.1.0.
+- id: F47
+  priority: P1
+  parts: 11,12
+  package: M1,M4
+  required_evidence: Effective composition captured dynamically with lock hash
+  source_anchor: Parts 11, 12
+  artifact:
+  - operations/failure-runner/src/failure_runner/environment.py
+  test:
+  - test_units.py
+  - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations: []
+- id: F48
+  priority: P1
+  parts: '11'
+  package: M5
+  required_evidence: Complete pinned CPU dependencies, simulator and CNI qualification
+  source_anchor: Part 11
+  artifact:
+  - operations/cpu-lab/
+  test:
+  - operations/cpu-lab/verify-ready.sh (5 of 5, twice; the second on a rebuild from the scripts alone)
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - Simulator v1.1.0 rejects --force-dummy-tokenizer (observed); the lab omits it.
+- id: F49
+  priority: P1
+  parts: '11'
+  package: M5
+  required_evidence: Fast/extended/GPU schedules and credible observed CI time budget
+  source_anchor: Part 11
+  artifact:
+  - .github/workflows/failure-runner.yml
+  test: []
+  status: blocked
+  evidence:
+  - design
+  owner: maintainer
+  limitations:
+  - The CI CPU job has never run; locally, the scripted bootstrap took 5 minutes with images cached and one exercise just over 5 minutes.
+- id: F50
+  priority: P1
+  parts: 9–11
+  package: M5
+  required_evidence: Security dependency and policy tests in common framework
+  source_anchor: Parts 9 to 11
+  artifact:
+  - tests/security/
+  - operations/release-policy.yaml
+  test:
+  - tests/security (37 offline)
+  - 'docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (9 cases: 7 PASS, 2 FAIL)'
+  - 'docs/operate-closure/evidence/security-20261215T115122Z-25c8a2/records (9 cases: 8 PASS, 1 FAIL)'
+  - docs/operate-closure/evidence/security-20261215T143243Z-cbe651/records (9 cases, 9 PASS)
+  status: blocked
+  evidence:
+  - static-validated
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - 'The policy cases ran in the common evidence format: all nine pass with the picker patch and the corrected credentials case (security-20261215T143243Z-cbe651); earlier runs passed 7 and 8.'
+  - The dependency exercises (tenant-processor-unavailable, -timeout, -malformed, rate-limiter-unavailable) have not run.
+- id: F51
+  priority: P1
+  parts: 11–15
+  package: M1,M6,M9
+  required_evidence: Common evidence schema and required release/quality checks
+  source_anchor: Parts 11 to 15
+  artifact:
+  - schemas/evidence-result.schema.json
+  - operations/release-gate/
+  - quality/qgate/
+  test:
+  - release-gate pytest (42)
+  - scripts/test-quality.sh
+  status: resolved
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations:
+  - B1 to production answers HOLD today.
+- id: F52
+  priority: P1
+  parts: 10–11
+  package: M4
+  required_evidence: RTO target vs observed duration; latency-inclusive budget accounting
+  source_anchor: Parts 10, 11
+  artifact:
+  - operations/failure-runner/
+  test:
+  - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+  - docs/operate-closure/evidence/20261214T231926Z-17fd28/B1/picker-unavailable/result.json
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - Measured recovery 92.9 s and 98.1 s against a 120 s target in two runs.
+- id: F53
+  priority: P2
+  parts: '11'
+  package: M4,M10
+  required_evidence: Versioned CSV/result schema migration and authentic field note decision
+  source_anchor: Part 11
+  artifact:
+  - operations/failure-runner/ (summary CSV v2)
+  test:
+  - test_units.py
+  status: open
+  evidence:
+  - static-validated
+  owner: maintainer
+  limitations:
+  - CSV migration done; the field-note decision needs the owner.
+- id: F54
+  priority: P1
+  parts: '5'
+  package: M0
+  required_evidence: KServe v0.21.0's one-shot installer installs LeaderWorkerSet v0.10.0 although kserve-deps.env says v0.8.0.
+  source_anchor: Part 5 pinned versions
+  artifact:
+  - compositions/b0-build-baseline.lock.yaml
+  - docs/compatibility-matrix.md
+  test:
+  - observed in the CPU lab, 14 December 2026
+  - rebuild from the scripts alone passed verify-ready, 14 December 2026
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations: []
+- id: F55
+  priority: P1
+  parts: '5'
+  package: M0
+  required_evidence: The v0.21.0 installer asset ships a kserve-config-sglang-template preset the v0.21.0 webhook rejects; the script exits non-zero.
+  source_anchor: Part 5 install
+  artifact:
+  - operations/cpu-lab/bootstrap.sh
+  - compositions/b0-build-baseline.lock.yaml
+  test:
+  - observed in the CPU lab, 14 December 2026
+  - rebuild from the scripts alone passed verify-ready, 14 December 2026
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - Upstream defect; the lab tolerates exactly that error.
+- id: F56
+  priority: P0
+  parts: 5, 7
+  package: M0
+  required_evidence: The v0.21.0 installer omits the inference.networking.x-k8s.io InferencePool CRD the decode preset's routing sidecar watches; P/D never becomes Ready on that path.
+  source_anchor: Parts 5, 7
+  artifact:
+  - operations/cpu-lab/bootstrap.sh
+  - compositions/b0-build-baseline.lock.yaml
+  test:
+  - observed and fixed in the CPU lab, 14 December 2026
+  - rebuild from the scripts alone passed verify-ready, 14 December 2026
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - Upstream defect; the lab applies the CRD from the tag.
+- id: F57
+  priority: P0
+  parts: 9, 10
+  package: M2
+  required_evidence: Requests that match no route on either listener must not reach the Endpoint Picker, or the exposure must be accepted by the owner and stated in Part 9.
+  source_anchor: Part 9 (gateway filter chain), Part 10 (picker as a serial dependency)
+  artifact:
+  - manifests/09-security/45-endpoint-picker-per-route.yaml
+  - security/gateway-config/envoy-gateway-patchpolicy.fragment.yaml
+  - docs/operate-closure/evidence/security-experiments-20261215/envoy-filter-layout.json
+  - docs/operate-closure/evidence/security-experiments-20261215/README.md
+  test:
+  - docs/operate-closure/evidence/security-20261215T115122Z-25c8a2/records (security-route-allowlist PASS; 8 of 9 cases)
+  - docs/operate-closure/evidence/security-20261215T115122Z-25c8a2/unrouted.json
+  - docs/operate-closure/evidence/security-experiments-picker-patch-20261215/picker-calls.jsonl
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/unrouted.json
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/records (security-route-allowlist)
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  - source-derived (Envoy AI Gateway v1.1.0 c217da8a; Agent Router v1.3.0 d63bb19f)
+  owner: maintainer
+  limitations:
+  - 45-endpoint-picker-per-route.yaml copies the filter Envoy AI Gateway v1.1.0 generates for this pool (names, authority, processing mode); after any upgrade of the AI Gateway, KServe or the pool, compare
+    it with the proxy's config_dump, or the copy silently replaces a changed filter.
+  - 'A simpler patch that only disables the filter cannot work: Envoy Gateway v1.8.1 applies EnvoyPatchPolicy before the extension hook that adds it (test A).'
+  - Requests the inference route refuses for a missing credential still open one picker stream each, for the 401 response, with or without the patch.
+  - Agent Router v1.3.0's code inserts the filter the same way, so the patch stays needed after an upgrade; an upstream fix would enable it per route.
+- id: F58
+  priority: P1
+  parts: '9'
+  package: M2
+  required_evidence: Request bodies up to the tenant-salt processor's 4 MiB limit pass the gateway.
+  source_anchor: Part 9, Step 3 (ClientTrafficPolicy)
+  artifact:
+  - 'manifests/09-security/20-client-traffic-policies.yaml (connection.bufferLimit: 4Mi)'
+  test:
+  - docs/operate-closure/evidence/security-experiments-20261215/bodies-default-buffer.json (31 KiB served, 32 KiB 413)
+  - docs/operate-closure/evidence/security-experiments-20261215/bodies-4mi-buffer.json (4095 KiB served, 4097 KiB 413 from the processor)
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/bodies.json
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - Envoy Gateway's default connection buffer of 32 KiB answered 413 to any larger body, because the processor reads bodies in Buffered mode; contract-review documents above 32 KiB would have been refused.
+    The 4 MiB buffer raises per-connection memory under load.
+- id: F59
+  priority: P2
+  parts: '9'
+  package: M2
+  required_evidence: The credentials case's forged token tests a forged signature, and a separate assertion covers a wrong audience.
+  source_anchor: tests/security/cases/test_lab_security.py (forged-token)
+  artifact:
+  - tests/security/cases/test_lab_security.py
+  - tests/security/lab/make_inputs.py (DI_SEC_TOKEN_WRONG_AUDIENCE)
+  test:
+  - docs/operate-closure/evidence/security-20261215T143243Z-cbe651/records (security-authn-credentials 6 of 6)
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/forged-tokens.json
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - Changed after the failure with the owner's approval on 15 December 2026. The forged token now carries the right issuer, audience and expiry, so only its signature is wrong, and gets 401; a token the
+    identity provider signed for another audience is a separate assertion and gets 403.
+  - The earlier records stay as they ran, FAIL, under the first version of the case.
+- id: F60
+  priority: P2
+  parts: '9'
+  package: M2
+  required_evidence: security/tenant-salt/Dockerfile builds.
+  source_anchor: security/tenant-salt/Dockerfile
+  artifact:
+  - security/tenant-salt/Dockerfile
+  - security/tenant-salt/.dockerignore
+  test:
+  - docs/operate-closure/evidence/security-20261215T101307Z-05468d/environment.yaml (image IDs of the three lab-built images)
+  status: resolved
+  evidence:
+  - integration-validated (cpu-gateway)
+  owner: maintainer
+  limitations:
+  - The build ran go test without testdata/, so the image had never built; it is built for linux/arm64 here only.

@@ -1,0 +1,13 @@
+{
+  "confirmed": true,
+  "detail": "picker {'spec': 1, 'ready': 1, 'available': 1, 'updated': 1}, ready Service endpoints 1",
+  "evidence": {
+    "counts": {
+      "available": 1,
+      "ready": 1,
+      "spec": 1,
+      "updated": 1
+    },
+    "ready_endpoints": 1
+  }
+}

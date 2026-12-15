@@ -1,0 +1,108 @@
+# Cost worksheet, version 1.0.0 (Part 13: cost per successful inference)
+#
+# Provenance: composed for DI-OPERATE-01 (M7). Form: derived from the
+# cost-worksheet.yaml block in Part 13, "The worksheet", corrected:
+#   - one accounting window and one currency for every line and count;
+#   - the billed total comes from billing lines, not from support:gpu_billed;
+#   - idle is carved out at the effective billed GPU-hour rate and reported as
+#     shared, never spread over tenants;
+#   - good requests come from paired per-request evidence, not latency_good x
+#     quality_pass;
+#   - cost per good request is undefined (null) when the denominator is zero or
+#     the evidence is missing.
+# Validation status: static-validated. tests/test_worksheet.py checks that this
+# template has exactly the structure of schemas/cost-input.schema.json and that
+# the calculator rejects it until every placeholder is filled.
+#
+# How to use: copy it, replace every null with your own figures, convert to JSON
+# (yq -o=json), and run `python -m finops_calc calculate`. Never put prices or
+# billing exports you are not authorised to share into this repository.
+schema_version: 1
+worksheet_version: "1.0.0"
+composition_id: B1                     # the composition whose cost this is
+data_origin: null                      # synthetic | hypothetical | billing-export
+accounting:
+  window:                              # every line, count and event uses this window
+    start: null                        # RFC 3339, e.g. 2026-12-01T00:00:00Z
+    end: null
+  currency: null                       # ISO 4217; no conversion is done
+  policy:
+    scope: [gpu_compute, cpu_ram, network, storage, platform, commitments_credits]
+    credits_and_commitments: null      # included-as-billed | amortized-into-lines | excluded
+    rounding:
+      minor_units: 2
+      mode: ROUND_HALF_EVEN
+billed_lines:                          # billed_total = sum(amount)
+  - id: gpu-shared-pool
+    category: gpu_compute
+    description: null
+    amount: null                       # from the billing export, not from Prometheus
+    currency: null
+    window: {start: null, end: null}
+    source: null                       # synthetic | hypothetical | billing-export
+    quantity: null                     # billed GPU-hours, for reconciliation and the idle rate
+    unit: gpu-hour
+    allocation: tenant-shared          # tenant-shared | tenant-direct | shared-unallocated
+capacity_estimate:                     # operational estimate; never the bill
+  source: null
+  telemetry_state: null                # ok | unknown (python -m finops_calc capacity)
+  gpu_hours_capacity: null             # avg_over_time(support:gpu_billed[24h]) * 24
+  gpu_hours_idle: null                 # avg_over_time(support:vllm_idle_gpus[24h]) * 24
+  gpu_hours_not_serving: null          # avg_over_time(support:gpu_not_serving[24h]) * 24
+  disclosures:
+    unregistered_capacity: null        # nodes billed before they register, or not scraped
+    reservations_commitments: null
+    shared_overhead: null
+reconciliation:
+  gpu_hours_tolerance_ratio: null      # |estimate - billed| / billed must not exceed this
+interruption:
+  events:
+    - id: null
+      instance_id: null
+      gpus: 1
+      reclaimed_at: null
+      replacement_created_at: null     # billing starts here, not at the reclaim
+      replacement_ready_at: null
+      first_good_request_at: null      # end point if later than Ready
+      failed_requests: null
+      retried_requests: null
+  counterfactual:                      # overhead = billed_total - counterfactual.billed_total
+    method: null                       # comparable-window | modeled
+    description: null
+    billed_total: null
+    currency: null
+    window: {start: null, end: null}   # same length as the accounting window
+  retry_cost:
+    already_in_billed_total: true      # retries served by GPUs already billed add nothing
+requests:
+  window: {start: null, end: null}
+  fleet:
+    submitted: null
+    completed: null
+    errored: null
+    aborted: null
+    success_evidence:                  # paired-census | paired-sample | conditional | marginal-only
+      method: paired-census
+      records: null                    # equals submitted
+      jointly_good: null               # completed, met every latency SLO and passed quality, same request
+  tenants: {}                          # tenant_id: same block as fleet
+allocation:
+  basis: weighted-tokens
+  weights:                             # a policy estimate, not a measured charge
+    uncached_input: null
+    cached_input: null                 # cached input is cheaper, not free
+    output: null
+  weights_rationale: null
+  tenants:
+    - tenant_id: null                  # from the gateway-set fairness_id (Part 9)
+      attribution_verified: null       # false makes the allocation provisional
+      tokens: {uncached_input: null, cached_input: null, output: null}
+# Results the calculator reports (not inputs):
+#   idle_line       = gpu_hours_idle x (gpu_compute amount / billed GPU-hours)
+#   tenant_shared   = (tenant-shared lines - idle_line) split by weighted tokens,
+#                     largest remainder at the minor unit
+#   fleet_total     = sum(tenant allocated) + shared_unallocated   (exact)
+#   cost per good request, fleet  = billed_total / jointly good requests
+#   cost per good request, tenant = tenant allocated / tenant jointly good requests
+#   lost work       = failed requests x fleet cost per good request
+#                     (opportunity approximation, never added to a total)

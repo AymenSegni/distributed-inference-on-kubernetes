@@ -1,7 +1,8 @@
 # Part 6, Three changes to one resource (support-assistant-routed.yaml)
 # https://aymensegni.com/posts/distributed-inference-06-routing-kv-cache#three-changes-to-one-resource
 #
-# Form: as published in the article, unchanged. This is cell D of the 2x2
+# Form: as published in the article, in its corrected text of 14 December 2026
+# (the model URI pins a revision; docs/corrections.md). This is cell D of the 2x2
 # measurement (routing on, CPU tier on).
 # Built on KServe v0.21.0 samples (Apache-2.0):
 #   docs/samples/llmisvc/single-node-gpu/llm-inference-service-qwen2-7b-gpu.yaml
@@ -17,7 +18,7 @@ metadata:
   namespace: support
 spec:
   model:
-    uri: hf://Qwen/Qwen3.6-27B-FP8
+    uri: hf://Qwen/Qwen3.6-27B-FP8:a56219b8202864dc6d3e565be5ff1eea01f54cb4   # pinned revision
     name: support-assistant
   replicas: 2
   router:

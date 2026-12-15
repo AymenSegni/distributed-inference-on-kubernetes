@@ -1,0 +1,7 @@
+description: Everything passes, but one evidence file is unreadable and may hide a required record.
+composition: B1
+environment: staging
+classes: [in-place]
+mutations:
+  - {op: write-raw, name: zz-truncated.json, content: '{"schema_version": 1, "check_kind": "secur'}
+expect: {decision: HOLD, held: {"evidence:unreadable": unreadable}, issues: [invalid-record]}

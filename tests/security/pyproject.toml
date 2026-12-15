@@ -1,0 +1,20 @@
+[project]
+name = "di-security-tests"
+version = "0.1.0"
+description = "Offline policy-set checks and CPU-lab security contract cases for Part 9 (DI-OPERATE-01)."
+requires-python = "==3.12.*"
+dependencies = [
+  "pyyaml==6.0.4",
+  "jsonschema==4.26.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+addopts = "-ra"
+markers = ["lab: CPU-lab integration case; skipped unless DI_SEC_LAB=1"]

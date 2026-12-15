@@ -1,0 +1,77 @@
+{
+  "artifacts": [],
+  "assertions": [
+    {
+      "expected": 404,
+      "id": "tokenize",
+      "observed": 404,
+      "requirement": "5.1 denied routes/methods",
+      "status": "PASS"
+    },
+    {
+      "expected": 404,
+      "id": "suffix",
+      "observed": 404,
+      "requirement": "5.1 denied routes/methods",
+      "status": "PASS"
+    },
+    {
+      "expected": 400,
+      "id": "encoded-slash",
+      "observed": 400,
+      "requirement": "5.1 denied routes/methods",
+      "status": "PASS"
+    },
+    {
+      "expected": 404,
+      "id": "get",
+      "observed": 404,
+      "requirement": "5.1 denied routes/methods",
+      "status": "PASS"
+    },
+    {
+      "expected": 404,
+      "id": "metrics",
+      "observed": 404,
+      "requirement": "5.1 denied routes/methods",
+      "status": "PASS"
+    },
+    {
+      "expected": 404,
+      "id": "root",
+      "observed": 404,
+      "requirement": "5.1 denied routes/methods",
+      "status": "PASS"
+    },
+    {
+      "expected": 404,
+      "id": "batch-get",
+      "observed": 404,
+      "requirement": "5.1 denied methods on the second listener",
+      "status": "PASS"
+    }
+  ],
+  "check_id": "security-route-allowlist",
+  "check_kind": "security",
+  "cleanup": {
+    "status": "NOT_NEEDED"
+  },
+  "composition_id": "B1",
+  "composition_sha256": "2211efeb0620321767d1042ed8e5a9dee320e66017e6edb1304f2f046daa859d",
+  "environment": {
+    "kind": "kind-cpu",
+    "name": "cpu-lab"
+  },
+  "events": [],
+  "finished_at": "2026-12-15T11:51:49Z",
+  "integration_subtype": "cpu-gateway",
+  "limitations": [
+    "CPU gateway integration with synthetic identities and payloads; proves no GPU cache isolation."
+  ],
+  "run_id": "security-route-allowlist-8762b4868bec",
+  "schema_version": 1,
+  "source_commit": "70521cb797c87571974d2d63d0492ec977ec58b9",
+  "started_at": "2026-12-15T11:51:49Z",
+  "status": "PASS",
+  "validation_scope": "integration-validated"
+}

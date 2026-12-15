@@ -1,0 +1,16 @@
+# Regression fixture: results/record.yaml from Part 15, "Settings that change the answer".
+# Form: as published (13 December 2026 snapshot), copied byte for byte below this header.
+# It is not valid YAML (line 10 and 11 of the block), and "thinking: on" parses as a boolean
+# under YAML 1.1. Stored as .txt so YAML linters skip it. The corrected record is
+# quality/examples/eval-record.yaml.
+run: 2026-12-13T09:00Z
+service: support-assistant
+image: vllm/vllm-openai:<patched release>@sha256:<digest>
+model: hf://Qwen/Qwen3.6-27B-FP8:a56219b8202864dc6d3e565be5ff1eea01f54cb4
+kv_cache_dtype: auto                      # or fp8, with or without calibrated scales
+thinking: on
+sampling: { temperature: <t>, top_p: <p>, max_tokens: <n> }
+harness: lm-evaluation-harness 0.4.13, task support_golden_exact@<git sha>
+golden_set: golden@<git sha>, n = <items>
+score: <mean>   stderr: <se>
+paired_vs: support-assistant-ref-bf16, mean_diff: <d>, ci95: [<lo>, <hi>]

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/telemetry-marker-plan.schema.json",
+  "title": "Synthetic telemetry marker plan (schema_version 1)",
+  "description": "Provenance: composed for DI-OPERATE-01 (M8, F23, Part 14). Validation status: static-validated by governance/tests/test_markers.py. Declares the request paths that carry a synthetic test marker, the sinks to inspect, the collection window and each sink's positive control. A sink with no records, no control or no file is INCONCLUSIVE, never PASS.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "composition_id", "window", "paths", "sinks"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "run_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{5,79}$" },
+    "composition_id": { "enum": ["B0", "B1", "B3"] },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": { "start": { "type": "string", "format": "date-time" }, "end": { "type": "string", "format": "date-time" } }
+    },
+    "paths": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "description"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "kind": { "enum": ["normal", "stream", "error", "abort", "auth-failure", "oversize", "unknown-model"] },
+          "description": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "sinks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "format", "glob", "required", "positive_control", "covers"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "format": {
+            "description": "text: one record per line. jsonl: one JSON value per line. json: one JSON array of records (gcloud logging read --format=json). Every key, value and span name is searched.",
+            "enum": ["text", "jsonl", "json"]
+          },
+          "glob": { "type": "string", "minLength": 1, "description": "Relative to the scan root." },
+          "required": { "type": "boolean" },
+          "timestamp_field": { "type": "string", "description": "Dotted path to an RFC 3339 timestamp in each JSON record; records outside the window are ignored. Text sinks are not windowed." },
+          "positive_control": {
+            "description": "marker: the path's harmless control marker must appear (for sinks that record the query string). records-in-window: at least one record inside the window (for sinks that cannot see the control).",
+            "enum": ["marker", "records-in-window"]
+          },
+          "covers": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

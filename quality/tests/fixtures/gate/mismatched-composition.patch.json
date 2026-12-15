@@ -1,0 +1,12 @@
+{
+ "description": "mismatched composition",
+ "expected_decision": "ERROR",
+ "expected_check": null,
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/candidate/composition_id",
+   "value": "B3"
+  }
+ ]
+}

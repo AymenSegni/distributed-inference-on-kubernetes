@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "worksheet_version": "1.0.0",
+  "composition_id": "B1",
+  "data_origin": "synthetic",
+  "status": "COMPLETE",
+  "currency": "XTS",
+  "window": {
+    "start": "2026-12-01T00:00:00Z",
+    "end": "2026-12-02T00:00:00Z"
+  },
+  "errors": [],
+  "warnings": [],
+  "billed_total": "1230.00",
+  "billed_by_category": {
+    "commitments_credits": "-24.00",
+    "cpu_ram": "48.00",
+    "gpu_compute": "1200.00",
+    "network": "6.00"
+  },
+  "reconciliation": {
+    "status": "RECONCILED",
+    "billed_gpu_hours": "120",
+    "estimated_gpu_hours": "120.5",
+    "difference_ratio": "0.004167",
+    "note": "capacity estimate within tolerance of billed GPU-hours"
+  },
+  "idle_line": {
+    "status": "estimate",
+    "value": "120.00",
+    "lower": null,
+    "upper": null,
+    "method": "idle GPU-hours (telemetry estimate) x effective billed GPU-hour rate",
+    "notes": [
+      "allocated to shared_unallocated, owned by whoever set the minReplicas floors"
+    ]
+  },
+  "ledger": {
+    "status": "CONSERVED",
+    "provisional": false,
+    "fleet_total": "1230.00",
+    "tenants": [
+      {
+        "tenant_id": "helpdesk",
+        "weighted_share": "0.347197",
+        "allocated_shared": "299.98",
+        "direct": "0.00",
+        "allocated_total": "299.98",
+        "attribution_verified": true
+      },
+      {
+        "tenant_id": "contract-review",
+        "weighted_share": "0.401447",
+        "allocated_shared": "346.85",
+        "direct": "240.00",
+        "allocated_total": "586.85",
+        "attribution_verified": true
+      },
+      {
+        "tenant_id": "support-ops",
+        "weighted_share": "0.251356",
+        "allocated_shared": "217.17",
+        "direct": "0.00",
+        "allocated_total": "217.17",
+        "attribution_verified": true
+      }
+    ],
+    "shared_unallocated": {
+      "total": "126.00",
+      "idle": "120.00",
+      "shared_lines": "6.00",
+      "unattributed_usage": "0.00"
+    },
+    "conservation_residual": "0.00"
+  },
+  "interruption": {
+    "events": 1,
+    "overhead": {
+      "status": "estimate",
+      "value": "50.00",
+      "lower": null,
+      "upper": null,
+      "method": "billed total - comparable counterfactual billed total",
+      "notes": [
+        "counterfactual (comparable-window): SYNTHETIC: same fleet, same weekday one week earlier, no reclaim",
+        "replacement GPU time is inside both totals' compute lines; it is not added again",
+        "retries ran on GPUs already billed; no separate retry cost"
+      ]
+    },
+    "replacement_unserved_gpu_hours": {
+      "status": "estimate",
+      "value": "0.2667",
+      "lower": null,
+      "upper": null,
+      "method": "sum over events of (first good request, else Ready) - replacement node created, x GPUs",
+      "notes": [
+        "already inside the billed total; reported, not added again",
+        "provisioning before the replacement node exists is not billable VM time and is not counted"
+      ]
+    },
+    "lost_work_approximation": {
+      "status": "estimate",
+      "value": "0.546040",
+      "lower": "0.546040",
+      "upper": "0.546040",
+      "method": "failed requests x fleet cost per good request",
+      "notes": [
+        "opportunity approximation, not cash, not added to any total",
+        "assumes each failed request would have been a good request at the fleet's fully loaded cost per good request"
+      ]
+    }
+  },
+  "success": {
+    "fleet": {
+      "submitted": 100000,
+      "completed": 98500,
+      "errored": 1000,
+      "aborted": 300,
+      "unfinished": 200,
+      "good": {
+        "status": "exact",
+        "value": "90100",
+        "lower": "90100",
+        "upper": "90100",
+        "method": "paired-census",
+        "notes": [
+          "every submitted request has a paired latency and quality outcome"
+        ]
+      }
+    },
+    "tenants": {
+      "helpdesk": {
+        "submitted": 70000,
+        "completed": 69000,
+        "errored": 700,
+        "aborted": 200,
+        "unfinished": 100,
+        "good": {
+          "status": "exact",
+          "value": "64000",
+          "lower": "64000",
+          "upper": "64000",
+          "method": "paired-census",
+          "notes": [
+            "every submitted request has a paired latency and quality outcome"
+          ]
+        }
+      },
+      "contract-review": {
+        "submitted": 5000,
+        "completed": 4900,
+        "errored": 80,
+        "aborted": 20,
+        "unfinished": 0,
+        "good": {
+          "status": "exact",
+          "value": "4600",
+          "lower": "4600",
+          "upper": "4600",
+          "method": "paired-census",
+          "notes": [
+            "every submitted request has a paired latency and quality outcome"
+          ]
+        }
+      },
+      "support-ops": {
+        "submitted": 25000,
+        "completed": 24600,
+        "errored": 220,
+        "aborted": 80,
+        "unfinished": 100,
+        "good": {
+          "status": "exact",
+          "value": "21500",
+          "lower": "21500",
+          "upper": "21500",
+          "method": "paired-census",
+          "notes": [
+            "every submitted request has a paired latency and quality outcome"
+          ]
+        }
+      }
+    }
+  },
+  "cost_per_good_request": {
+    "fleet_fully_loaded": {
+      "status": "exact",
+      "value": "0.013651",
+      "lower": "0.013651",
+      "upper": "0.013651",
+      "method": "fully loaded billed total / jointly good requests",
+      "notes": []
+    },
+    "tenants_active_allocated": {
+      "helpdesk": {
+        "status": "exact",
+        "value": "0.004687",
+        "lower": "0.004687",
+        "upper": "0.004687",
+        "method": "active allocated cost / jointly good requests (excludes idle and shared lines)",
+        "notes": []
+      },
+      "contract-review": {
+        "status": "exact",
+        "value": "0.127576",
+        "lower": "0.127576",
+        "upper": "0.127576",
+        "method": "active allocated cost / jointly good requests (excludes idle and shared lines)",
+        "notes": []
+      },
+      "support-ops": {
+        "status": "exact",
+        "value": "0.010101",
+        "lower": "0.010101",
+        "upper": "0.010101",
+        "method": "active allocated cost / jointly good requests (excludes idle and shared lines)",
+        "notes": []
+      }
+    }
+  }
+}

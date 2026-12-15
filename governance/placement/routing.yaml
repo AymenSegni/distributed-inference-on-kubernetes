@@ -1,0 +1,20 @@
+# Tenant-to-pool routing the gateway must implement (Part 14, placement).
+#
+# Provenance: composed for DI-OPERATE-01 (M8). Form: new artifact.
+# Validation status: static-validated (governance/tests/test_placement.py runs
+# the checker on this table and on unsafe variants).
+# The live routes are HTTPRoutes owned by manifests/09-security; the checker
+# accepts HTTPRoutes labeled governance.dik8s.io/tenant instead of this table:
+#   python -m govtools placement --routes path/to/httproutes.yaml
+schema_version: 1
+kind: RoutingTable
+routes:
+  - tenant: helpdesk
+    pool: support-assistant
+    isolation_mechanism: pool
+  - tenant: support-ops
+    pool: support-assistant
+    isolation_mechanism: pool
+  - tenant: contract-review
+    pool: contract-review-volatile
+    isolation_mechanism: pool

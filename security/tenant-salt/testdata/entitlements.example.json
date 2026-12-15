@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "fairness_header": "x-llm-d-inference-fairness-id",
+  "objective_header": "x-llm-d-inference-objective",
+  "max_body_bytes": 4194304,
+  "routes": {
+    "/support/support-assistant/v1/chat/completions": "chat-completions"
+  },
+  "strip_fields": ["kv_transfer_params"],
+  "tenants": {
+    "helpdesk": {"objectives": ["support-chat"], "models": ["support-assistant"]},
+    "contract-review": {"objectives": ["support-documents"], "models": ["support-assistant"]},
+    "support-ops": {"objectives": ["support-batch"], "models": ["support-assistant"]}
+  }
+}

@@ -1,0 +1,5 @@
+description: A change the validating webhook refuses is not promotable.
+composition: B1
+environment: staging
+classes: [webhook-rejected]
+expect: {decision: REJECT, issues: [class-not-promotable]}

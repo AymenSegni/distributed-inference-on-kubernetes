@@ -1,0 +1,12 @@
+[
+ {
+  "response": "Audiences in Jwt are not allowed",
+  "status": 403,
+  "token": "as-in-case-no-audience"
+ },
+ {
+  "response": "Jwt verification fails",
+  "status": 401,
+  "token": "with-audience-and-expiry"
+ }
+]

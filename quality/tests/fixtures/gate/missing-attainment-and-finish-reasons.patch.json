@@ -1,0 +1,32 @@
+{
+ "description": "missing attainment and finish reasons",
+ "expected_decision": "HOLD",
+ "expected_check": "goodput/submitted-attainment",
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/goodput/candidate/submitted_attainment",
+   "value": null
+  },
+  {
+   "op": "replace",
+   "path": "/errors/candidate/finish_length",
+   "value": null
+  },
+  {
+   "op": "replace",
+   "path": "/errors/candidate/finish_abort",
+   "value": null
+  },
+  {
+   "op": "replace",
+   "path": "/errors/baseline/finish_length",
+   "value": null
+  },
+  {
+   "op": "replace",
+   "path": "/errors/baseline/finish_abort",
+   "value": null
+  }
+ ]
+}

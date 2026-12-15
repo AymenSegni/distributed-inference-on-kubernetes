@@ -1,0 +1,5 @@
+description: The upgrade candidate qualifies in staging; that says nothing about production.
+composition: B3
+environment: staging
+classes: [route-only]
+expect: {decision: PROMOTE_ELIGIBLE, human_approval: false}

@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/cost-input.schema.json",
+  "title": "Cost worksheet input (schema_version 1)",
+  "description": "Provenance: composed for DI-OPERATE-01 (M7, Part 13). Validation status: static-validated by benchmarks/finops/tests. One accounting window, one currency. Money values are JSON numbers parsed as exact decimals; NaN and Infinity are rejected before schema validation. Cross-field rules (window equality, count consistency, currency equality) are enforced by benchmarks/finops/finops_calc/calculator.py, not by this schema alone.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "worksheet_version", "composition_id", "data_origin", "accounting", "billed_lines", "requests", "allocation"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "worksheet_version": { "const": "1.0.0" },
+    "composition_id": { "enum": ["B0", "B1", "B2", "B3"] },
+    "data_origin": {
+      "description": "synthetic: test fixture. hypothetical: labeled placeholder prices. billing-export: values copied from an authorized billing export.",
+      "enum": ["synthetic", "hypothetical", "billing-export"]
+    },
+    "accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["window", "currency", "policy"],
+      "properties": {
+        "window": { "$ref": "#/$defs/window" },
+        "currency": { "$ref": "#/$defs/currency" },
+        "policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "credits_and_commitments", "rounding"],
+          "properties": {
+            "scope": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/category" }
+            },
+            "credits_and_commitments": { "enum": ["included-as-billed", "amortized-into-lines", "excluded"] },
+            "rounding": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["minor_units", "mode"],
+              "properties": {
+                "minor_units": { "type": "integer", "minimum": 0, "maximum": 6 },
+                "mode": { "const": "ROUND_HALF_EVEN" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "billed_lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "category", "amount", "currency", "window", "source", "allocation"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$" },
+          "category": { "$ref": "#/$defs/category" },
+          "description": { "type": "string" },
+          "amount": { "type": "number" },
+          "currency": { "$ref": "#/$defs/currency" },
+          "window": { "$ref": "#/$defs/window" },
+          "source": { "enum": ["synthetic", "hypothetical", "billing-export"] },
+          "quantity": { "type": "number", "minimum": 0 },
+          "unit": { "enum": ["gpu-hour", "vcpu-hour", "gib-hour", "gib", "hour", "other"] },
+          "allocation": {
+            "description": "tenant-shared: split by the weighted token policy after the idle line is removed. tenant-direct: belongs to one tenant (own namespace or pool). shared-unallocated: reported as shared and never split.",
+            "enum": ["tenant-shared", "tenant-direct", "shared-unallocated"]
+          },
+          "tenant_id": { "$ref": "#/$defs/tenant_id" }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "allocation": { "const": "tenant-direct" } } },
+            "then": { "required": ["tenant_id"] },
+            "else": { "not": { "required": ["tenant_id"] } }
+          }
+        ]
+      }
+    },
+    "capacity_estimate": {
+      "description": "Operational estimate from Kubernetes telemetry (benchmarks/queries/finops-rules.yaml). Never authoritative billing.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "telemetry_state", "gpu_hours_capacity", "gpu_hours_idle", "disclosures"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "telemetry_state": { "enum": ["ok", "unknown"] },
+        "gpu_hours_capacity": { "oneOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }] },
+        "gpu_hours_idle": { "oneOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }] },
+        "gpu_hours_not_serving": { "oneOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }] },
+        "disclosures": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["unregistered_capacity", "reservations_commitments", "shared_overhead"],
+          "properties": {
+            "unregistered_capacity": { "type": "string", "minLength": 1 },
+            "reservations_commitments": { "type": "string", "minLength": 1 },
+            "shared_overhead": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "reconciliation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gpu_hours_tolerance_ratio"],
+      "properties": {
+        "gpu_hours_tolerance_ratio": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "interruption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["events", "retry_cost"],
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "instance_id", "reclaimed_at", "replacement_created_at", "replacement_ready_at", "failed_requests", "retried_requests"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "instance_id": { "type": "string", "minLength": 1 },
+              "gpus": { "type": "integer", "minimum": 1 },
+              "reclaimed_at": { "type": "string", "format": "date-time" },
+              "replacement_created_at": { "type": "string", "format": "date-time" },
+              "replacement_ready_at": { "type": "string", "format": "date-time" },
+              "first_good_request_at": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+              "failed_requests": { "type": "integer", "minimum": 0 },
+              "retried_requests": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "counterfactual": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "description", "billed_total", "currency", "window"],
+          "properties": {
+            "method": { "enum": ["comparable-window", "modeled"] },
+            "description": { "type": "string", "minLength": 1 },
+            "billed_total": { "type": "number", "minimum": 0 },
+            "currency": { "$ref": "#/$defs/currency" },
+            "window": { "$ref": "#/$defs/window" }
+          }
+        },
+        "retry_cost": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["already_in_billed_total"],
+          "properties": {
+            "already_in_billed_total": { "type": "boolean" },
+            "amount": { "type": "number", "minimum": 0 }
+          },
+          "if": { "properties": { "already_in_billed_total": { "const": false } } },
+          "then": { "required": ["amount"] },
+          "else": { "not": { "required": ["amount"] } }
+        }
+      }
+    },
+    "requests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["window", "fleet", "tenants"],
+      "properties": {
+        "window": { "$ref": "#/$defs/window" },
+        "fleet": { "$ref": "#/$defs/request_counts" },
+        "tenants": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/tenant_id" },
+          "additionalProperties": { "$ref": "#/$defs/request_counts" }
+        }
+      }
+    },
+    "allocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["basis", "weights", "weights_rationale", "tenants"],
+      "properties": {
+        "basis": { "const": "weighted-tokens" },
+        "weights": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["uncached_input", "cached_input", "output"],
+          "properties": {
+            "uncached_input": { "type": "number", "exclusiveMinimum": 0 },
+            "cached_input": { "type": "number", "minimum": 0 },
+            "output": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "weights_rationale": { "type": "string", "minLength": 1 },
+        "tenants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tenant_id", "attribution_verified", "tokens"],
+            "properties": {
+              "tenant_id": { "$ref": "#/$defs/tenant_id" },
+              "attribution_verified": { "type": "boolean" },
+              "tokens": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["uncached_input", "cached_input", "output"],
+                "properties": {
+                  "uncached_input": { "type": "number", "minimum": 0 },
+                  "cached_input": { "type": "number", "minimum": 0 },
+                  "output": { "type": "number", "minimum": 0 }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217 code. Synthetic fixtures use XTS, the code reserved for testing." },
+    "tenant_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$" },
+    "category": { "enum": ["gpu_compute", "cpu_ram", "network", "storage", "platform", "commitments_credits"] },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "string", "format": "date-time" },
+        "end": { "type": "string", "format": "date-time" }
+      }
+    },
+    "request_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["submitted", "completed", "errored", "aborted"],
+      "properties": {
+        "submitted": { "type": "integer", "minimum": 0 },
+        "completed": { "type": "integer", "minimum": 0 },
+        "errored": { "type": "integer", "minimum": 0 },
+        "aborted": { "type": "integer", "minimum": 0 },
+        "success_evidence": { "$ref": "#/$defs/success_evidence" }
+      }
+    },
+    "success_evidence": {
+      "description": "How jointly good requests (completed, met every latency SLO and passed the quality check, on the same request) were established.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "records", "jointly_good"],
+          "properties": {
+            "method": { "const": "paired-census" },
+            "records": { "type": "integer", "minimum": 0, "description": "Must equal submitted: every submitted request has a paired latency and quality outcome." },
+            "jointly_good": { "type": "integer", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "sampled", "jointly_good", "sampling", "confidence_level"],
+          "properties": {
+            "method": { "const": "paired-sample" },
+            "sampled": { "type": "integer", "minimum": 0 },
+            "jointly_good": { "type": "integer", "minimum": 0 },
+            "sampling": { "enum": ["simple-random-of-submitted"] },
+            "confidence_level": { "enum": [0.9, 0.95, 0.99] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "latency_good", "quality_graded_of_latency_good", "quality_passed_of_latency_good", "confidence_level"],
+          "properties": {
+            "method": { "const": "conditional" },
+            "latency_good": { "type": "integer", "minimum": 0, "description": "Census count of submitted requests that completed and met every latency SLO." },
+            "quality_graded_of_latency_good": { "type": "integer", "minimum": 0 },
+            "quality_passed_of_latency_good": { "type": "integer", "minimum": 0 },
+            "confidence_level": { "enum": [0.9, 0.95, 0.99] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "latency_good_rate", "quality_pass_rate"],
+          "properties": {
+            "method": { "const": "marginal-only" },
+            "latency_good_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+            "quality_pass_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      ]
+    }
+  }
+}

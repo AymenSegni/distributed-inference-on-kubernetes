@@ -1,0 +1,56 @@
+{
+  "artifacts": [],
+  "assertions": [
+    {
+      "expected": 400,
+      "id": "not-json",
+      "observed": 400,
+      "requirement": "5.1 malformed request",
+      "status": "PASS"
+    },
+    {
+      "expected": 400,
+      "id": "array",
+      "observed": 400,
+      "requirement": "5.1 malformed request",
+      "status": "PASS"
+    },
+    {
+      "expected": 400,
+      "id": "duplicate-model",
+      "observed": 400,
+      "requirement": "5.1 malformed request",
+      "status": "PASS"
+    },
+    {
+      "expected": 413,
+      "id": "oversized",
+      "observed": 413,
+      "requirement": "5.1 oversized request",
+      "status": "PASS"
+    }
+  ],
+  "check_id": "security-malformed-oversized",
+  "check_kind": "security",
+  "cleanup": {
+    "status": "NOT_NEEDED"
+  },
+  "composition_id": "B1",
+  "composition_sha256": "2211efeb0620321767d1042ed8e5a9dee320e66017e6edb1304f2f046daa859d",
+  "environment": {
+    "kind": "kind-cpu",
+    "name": "cpu-lab"
+  },
+  "events": [],
+  "finished_at": "2026-12-15T10:13:36Z",
+  "integration_subtype": "cpu-gateway",
+  "limitations": [
+    "CPU gateway integration with synthetic identities and payloads; proves no GPU cache isolation."
+  ],
+  "run_id": "security-malformed-oversized-3a5dd345f46b",
+  "schema_version": 1,
+  "source_commit": "187196aae147b5ccf662ad8bae2630e73d0199ed",
+  "started_at": "2026-12-15T10:13:36Z",
+  "status": "PASS",
+  "validation_scope": "integration-validated"
+}

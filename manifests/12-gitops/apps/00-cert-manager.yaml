@@ -1,0 +1,30 @@
+# Part 12, Step 1: layer 00 (cert-manager), sync wave 0
+# Form: composed for DI-OPERATE-01 (B1). Holds: cert-manager v1.17.0, vendored release manifest.
+# Path layout: README.md in this directory's parent. Validation status:
+# static-validated (kubeconform, Argo CD v3.6.6 CRD). Not run on a cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: inference-platform
+  source:
+    repoURL: https://git.example.com/platform/inference.git
+    targetRevision: main
+    path: layers/00-cert-manager/v1.17.0
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: false # deletions are reviewed changes, never a side effect of a sync
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=false
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}

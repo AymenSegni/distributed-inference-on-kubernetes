@@ -1,0 +1,5 @@
+description: Every required record passes, fresh, on the exact B1 lock, in staging.
+composition: B1
+environment: staging
+classes: [in-place]
+expect: {decision: PROMOTE_ELIGIBLE, human_approval: false}

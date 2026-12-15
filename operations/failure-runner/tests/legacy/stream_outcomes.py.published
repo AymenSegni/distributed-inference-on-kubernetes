@@ -1,0 +1,40 @@
+# Provenance
+#   Form: as published. The `stream_outcomes.py` block of Part 11 ("Interrupted
+#   streams"), byte for byte below the marker line, from
+#   distributed-inference-11-failure-injection-tests.mdx (SHA-256 17b40cf358b85cfb9a06a2721f777d493835211eb3e5d60859799e0c1850b518).
+#   Purpose: a regression fixture for tests/test_legacy.py. Not a supported tool.
+# ---- published text starts on the next line ----
+import json, sys, urllib.error, urllib.request
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+
+URL, MODEL, N = sys.argv[1], sys.argv[2], int(sys.argv[3])
+
+def one(i):
+    body = json.dumps({"model": MODEL, "stream": True, "max_tokens": 200,
+                       "messages": [{"role": "user", "content": f"Summarize ticket {i}."}]}).encode()
+    req = urllib.request.Request(URL, body, {"Content-Type": "application/json"})
+    seen = done = finished = error = False
+    try:
+        with urllib.request.urlopen(req, timeout=300) as resp:
+            for raw in resp:
+                line = raw.decode().strip()
+                if not line.startswith("data:"):
+                    continue
+                seen, data = True, line[5:].strip()
+                if data == "[DONE]":
+                    done = True
+                    break
+                chunk = json.loads(data)
+                error = error or "error" in chunk
+                finished = finished or any(c.get("finish_reason") for c in chunk.get("choices", []))
+    except urllib.error.HTTPError as e:
+        return f"http_{e.code}"            # rejected before any stream byte
+    except Exception:
+        return "truncated" if seen else "connection_error"
+    if error:
+        return "error_event"
+    return "complete" if done and finished else "truncated"
+
+with ThreadPoolExecutor(max_workers=16) as pool:
+    print(json.dumps(Counter(pool.map(one, range(N)))))

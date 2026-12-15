@@ -1,0 +1,8 @@
+description: A required GPU exercise recorded as NOT_RUN (no GPU lab ran).
+composition: B1
+environment: production
+classes: [route-only]
+mutations:
+  - {op: drop, check: generation-mismatch-gpu}
+  - {op: add, check: generation-mismatch-gpu, fields: {status: NOT_RUN, status_reason: no approved GPU lab, composition_sha256: null, started_at: null, finished_at: null, assertions: []}}
+expect: {decision: HOLD, held: {"failure:generation-mismatch-gpu": "latest eligible record is NOT_RUN"}}

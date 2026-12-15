@@ -1,0 +1,7 @@
+description: A record that claims the uninstantiated B2 composition is invalid.
+composition: B1
+environment: staging
+classes: [picker-recreate]
+mutations:
+  - {op: set, check: picker-leader-loss, field: composition_id, value: B2}
+expect: {decision: HOLD, held: {"failure:picker-leader-loss": invalid-record}}

@@ -1,0 +1,9 @@
+description: A CPU simulator pass offered for a GPU requirement. It must never satisfy it.
+composition: B1
+environment: production
+classes: [stop-apply-start]
+mutations:
+  - {op: set, check: kv-handshake-failure, field: validation_scope, value: integration-validated}
+  - {op: set, check: kv-handshake-failure, field: integration_subtype, value: cpu-simulator}
+  - {op: set, check: kv-handshake-failure, field: environment.kind, value: kind-cpu}
+expect: {decision: HOLD, held: {"failure:kv-handshake-failure": insufficient-scope}}

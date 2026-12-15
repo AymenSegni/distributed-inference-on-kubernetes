@@ -1,0 +1,40 @@
+# Part 15: an isolated evaluation environment (00-namespace.yaml)
+# https://aymensegni.com/posts/distributed-inference-15-model-quality#quantization-regression-testing
+#
+# Form: composed for DI-OPERATE-01 (M9, F02, F24). Replaces Part 15's
+# "quality-eval" tenant on the production gateway and the reference services'
+# KServe-generated catch-all routes with a separate namespace, gateway, route
+# and identity. Production traffic cannot reach the references, and the
+# evaluator cannot reach production, other tenants or management paths.
+# Composition: B1 (proposed, not qualified).
+# Validation status: design. Schema-validated with kubeconform (core schemas, the
+# repository's pinned CRDs and, for Envoy Gateway kinds, the v1.8.1
+# envoy-gateway-crds.yaml release asset); statically checked by
+# quality/tests/test_eval_manifests.py. Not applied to a cluster: no
+# integration test has shown the isolation it describes.
+#
+# Cleanup: kubectl delete namespace quality-eval (removes every reference
+# service and releases their GPUs); see manifests/15-quality/README.md.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: quality-eval
+  labels:
+    governance.dik8s.io/purpose: evaluation
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+# Four GPUs: BF16 reference, FP8 reference, and the FP8 serving-path copy (decode + prefill).
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: quality-eval
+  namespace: quality-eval
+spec:
+  hard:
+    requests.nvidia.com/gpu: "4"
+    limits.nvidia.com/gpu: "4"
+    pods: "20"
+    services.loadbalancer: "0"
+    services.nodeports: "0"

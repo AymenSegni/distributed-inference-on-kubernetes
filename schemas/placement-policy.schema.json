@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/placement-policy.schema.json",
+  "title": "Tenant placement policy and routing table (schema_version 1)",
+  "description": "Provenance: composed for DI-OPERATE-01 (M8, F07, Part 14). Validation status: static-validated by governance/tests/test_placement.py. Tenant requirements map to eligible pools; pool capabilities are derived from the pool's LLMInferenceService manifest by governance/govtools/placement.py, never taken from a declaration alone.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "kind": { "enum": ["PlacementPolicy", "RoutingTable"] },
+    "tenants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "data_class", "requires"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "data_class": { "enum": ["internal", "confidential"] },
+          "requires": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["allowed_cache_tiers", "kv_events", "request_logging", "plaintext_kv_transfer", "dedicated_pool", "dev_endpoints"],
+            "properties": {
+              "allowed_cache_tiers": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "enum": ["gpu", "cpu-host-memory", "filesystem", "external"] }
+              },
+              "kv_events": { "enum": ["allowed", "forbidden"] },
+              "request_logging": { "enum": ["allowed", "forbidden"] },
+              "plaintext_kv_transfer": { "enum": ["allowed", "forbidden"] },
+              "dedicated_pool": { "type": "boolean" },
+              "dev_endpoints": { "enum": ["allowed", "forbidden"] },
+              "rationale": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "pools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "manifest", "ownership", "tenants_admitted"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "manifest": { "type": "string", "minLength": 1 },
+          "ownership": { "enum": ["shared", "dedicated"] },
+          "dedicated_to": { "type": "string" },
+          "tenants_admitted": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "declared_cache_persistence": { "enum": ["volatile", "persistent", "unknown"] }
+        }
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant", "pool", "isolation_mechanism"],
+        "properties": {
+          "tenant": { "type": "string" },
+          "pool": { "type": "string" },
+          "isolation_mechanism": {
+            "description": "pool: the tenant's traffic is routed only to the named pool. request-flag: a per-request header or body field is relied on to change a deployment-wide property; always rejected.",
+            "enum": ["pool", "request-flag"]
+          },
+          "source": { "type": "string" }
+        }
+      }
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "kind": { "const": "PlacementPolicy" } } }, "then": { "required": ["tenants", "pools"] } },
+    { "if": { "properties": { "kind": { "const": "RoutingTable" } } }, "then": { "required": ["routes"] } }
+  ]
+}

@@ -1,0 +1,35 @@
+# Regression fixture: the finops-rules.yaml block from Part 13, "What vLLM reports".
+# Form: as published (13 December 2026 snapshot), copied byte for byte from the
+# article's code block. Kept only so that tests/part13-as-published.test.yaml can
+# show its defects; never deploy it. The corrected rules are ../../finops-rules.yaml.
+groups:
+  - name: support-finops
+    rules:
+      # vLLM replicas with a loaded model that served nothing for 15 minutes
+      - record: support:vllm_idle_replicas
+        expr: |
+          count(
+            (
+                max by (namespace, pod) (max_over_time(vllm:num_requests_running{namespace="support"}[15m]))
+              + max by (namespace, pod) (max_over_time(vllm:num_requests_waiting{namespace="support"}[15m]))
+            ) == 0
+            and on (namespace, pod)
+              sum by (namespace, pod) (
+                  rate(vllm:prompt_tokens_total{namespace="support"}[15m])
+                + rate(vllm:generation_tokens_total{namespace="support"}[15m])
+              ) == 0
+          ) or vector(0)
+
+      # GPUs on nodes, whether or not anything runs on them: what you are billed for
+      - record: support:gpu_billed
+        expr: sum(kube_node_status_capacity{resource="nvidia_com_gpu"})
+
+      # Billed GPUs with no vLLM serving: provisioning, pulling, downloading, loading, or empty
+      - record: support:gpu_not_serving
+        expr: |
+          support:gpu_billed
+            - (count(vllm:num_requests_running{namespace="support"}) or vector(0))
+
+      - alert: SupportGPUReplicaIdle
+        expr: support:vllm_idle_replicas > 0
+        for: 1h

@@ -1,0 +1,1329 @@
+# Failure contract for the support assistant (DI-OPERATE-01, M3; Part 10 as data).
+#
+# Provenance
+#   Form: composed. Part 10's failure matrix and dependency map, Part 8's
+#     failure table, Part 11's test matrix, the mission specification (6.1, 8.1,
+#     8.2) and upstream source read at the tags cited per statement.
+#   Validation status: static-validated (schemas/failure-contract.schema.json
+#     and the cross-reference checks in operations/failure-runner). One row has
+#     been observed on a cluster: picker-unavailable, CPU tier, run
+#     20261214T230157Z-e07cd2 (integration-validated, cpu-gateway; verdict FAIL).
+#     Every other observed_behavior is not-observed.
+#
+# How to read it
+#   policy_target      what this series wants (a decision, not a fact)
+#   expected_behavior  what the pinned code or documentation implies; `basis`
+#                      says which. source-derived is not observed.
+#   observed_behavior  what a run showed; only the runner's evidence changes it
+#   configured_timings allowances and configured delays; never deadlines
+#   tiers              per tier: required for its gate or not, implemented
+#                      (adapter), procedure (GPU, owner-approved), or not
+#                      implemented with a reason. A required exercise without an
+#                      adapter yields NOT_RUN and holds the gate.
+schema_version: 1
+contract_version: "1.1.0"
+provenance:
+  form: composed
+  sources:
+    - "Part 10, Failure mode analysis: dependency map, failure contract, Part 10 on one page"
+    - "Part 11, Failure injection as executable tests: test matrix and exercises"
+    - "Part 8, Failure modes to test (operations/failure-modes.md)"
+    - "Mission specification DI-OPERATE-01, sections 6.1, 7, 8.1 and 8.2"
+  validation_status: "static-validated (schema and cross-reference checks); picker-unavailable observed once on the CPU tier"
+  retrieved: "2026-12-14"
+  notes:
+    - "Upstream statements re-read for this contract on 2026-12-14 name their tag and path. Statements carried over from the articles without re-reading say so in their source note."
+compositions_in_scope: [B0, B1, B3]
+
+profiles:
+  - id: cpu-functional-fast
+    kind: functional-fast
+    purpose: "Short streams at a steady rate so that before, during and after a control-plane fault are separable. Functional, not a benchmark."
+    rate_rps: 2
+    max_tokens: 16
+    request_timeout_s: 30
+    max_concurrency: 32
+    functional_bounds:
+      ttft_s: 5
+      total_s: 15
+      basis: "Generous bounds that separate an answered request from a hung one on the CPU simulator, whatever its configured delays (recorded per run in environment.json). They are not Part 5's TTFT 1 s / TPOT 0.05 s SLO, which only a GPU run can test; Part 11's 100 ms simulator inter-token latency would violate that TPOT by construction."
+  - id: cpu-long-stream
+    kind: long-stream
+    purpose: "Streams long enough that a pod kill or drain lands mid-stream."
+    rate_rps: 1
+    max_tokens: 200
+    request_timeout_s: 120
+    max_concurrency: 64
+    min_stream_duration_s: 10
+    functional_bounds:
+      ttft_s: 5
+      total_s: null
+      basis: "Needs the simulator's inter-token latency set so that a 200-token stream lasts at least 10 s (Part 11 proposed 100 ms, about 20 s). The baseline checks the observed median stream duration; a lab with short streams makes the exercise INCONCLUSIVE, not PASS."
+
+timing_defaults:
+  cpu:
+    load_ready_timeout_s: 120
+    baseline:
+      duration_s: 60
+      min_samples: 60
+      min_success_ratio: 0.99
+      p99_min_samples: 100
+    prove_timeout_s: 120
+    fault_window_s: 60
+    poll_interval_s: 2
+    restore_timeout_s: 300
+    recovery:
+      window_s: 20
+      windows_required: 3
+      min_samples_per_window: 20
+      min_success_ratio: 0.99
+      min_relative_goodput: 0.9
+      deadline_s: 300
+      rto_target_s: 120
+    load_stop_timeout_s: 60
+
+dependencies:
+  - id: envoy-gateway
+    name: Envoy gateway (Envoy Gateway v1.8.1 with Envoy AI Gateway v1.1.0 in B0 and B1)
+    added_in: Part 5
+    path: request
+    dependency_type: serial
+    configured_failure_mode: {value: "nothing reaches the model", basis: design}
+  - id: identity-provider
+    name: JWT issuer and its JWKS endpoint (Part 9)
+    added_in: Part 9
+    path: request
+    dependency_type: serial
+    configured_failure_mode:
+      value: "Envoy Gateway caches the JWKS; cacheDuration defaults to 300s. Callers fail once their tokens expire and cannot be renewed."
+      basis: source-derived
+      sources:
+        - {project: envoyproxy/gateway, ref: v1.8.1, path: api/v1alpha1/jwt_types.go, note: "CacheDuration, kubebuilder default 300s; read 2026-12-14"}
+  - id: rate-limiter
+    name: Global rate limit service and its Redis (Part 9)
+    added_in: Part 9
+    path: request
+    dependency_type: configurable
+    configured_failure_mode:
+      value: "fail open: rateLimit.failClosed defaults to false, so requests pass without quota while the service or Redis is down; true makes the gateway return 500"
+      basis: source-derived
+      sources:
+        - {project: envoyproxy/gateway, ref: v1.8.1, path: api/v1alpha1/envoygateway_types.go, note: "RateLimit.FailClosed: 'If not set, FailClosed is False.' Read 2026-12-14"}
+  - id: tenant-processor
+    name: Tenant-salt body processor (Part 9)
+    added_in: Part 9
+    path: request
+    dependency_type: serial
+    configured_failure_mode:
+      value: "fail closed: configured with failOpen false, so a request without its tenant's salt is rejected instead of sharing another tenant's cache"
+      basis: configured
+      sources:
+        - {project: this series, ref: Part 9, path: "the processor's ext_proc configuration in manifests/09-security/", note: "configuration choice; the effective behavior is not observed"}
+  - id: gateway-tls
+    name: Gateway TLS listener and certificates
+    added_in: Part 9
+    path: request
+    dependency_type: serial
+    configured_failure_mode: {value: "an invalid or expired certificate fails the TLS handshake for every client", basis: design}
+  - id: endpoint-picker
+    name: Endpoint Picker (llm-d router v0.10.0) behind the InferencePool
+    added_in: Part 6
+    path: request
+    dependency_type: serial
+    configured_failure_mode:
+      value: "fail closed on the Envoy AI Gateway path, whatever the InferencePool's failureMode says"
+      basis: source-derived
+      sources:
+        - {project: envoyproxy/ai-gateway, ref: v1.1.0, path: internal/extensionserver/inferencepool.go, note: "ExternalProcessor built with FailureModeAllow: false (line 314); failureMode is not read. Read 2026-12-14"}
+        - {project: kserve/kserve, ref: v0.21.0, path: config/llmisvcconfig/config-llm-scheduler.yaml, note: "pool endpointPickerRef.failureMode: FailOpen; read 2026-12-14"}
+  - id: picker-metrics-scrape
+    name: The picker's direct scrape of model-server metrics
+    added_in: Part 6
+    path: admission
+    dependency_type: serial
+    configured_failure_mode:
+      value: "router v0.10.0's saturation detector treats missing or stale metrics as saturated; with flow control off, negative-priority requests get 429"
+      basis: source-derived
+      sources:
+        - {project: llm-d/llm-d-router, ref: v0.10.0, path: pkg/epp/framework/plugins/flowcontrol/saturationdetector/utilization/README.md, note: "as cited in Part 10; not re-read for this contract"}
+  - id: routing-sidecar
+    name: P/D routing sidecar in the decode pod
+    added_in: Part 7
+    path: request
+    dependency_type: serial
+    configured_failure_mode:
+      value: "no fallback to local prefill; retries 502/503/504 to the same host only when --prefill-max-retries > 0 (default 0)"
+      basis: source-derived
+      sources:
+        - {project: llm-d/llm-d-router, ref: v0.10.0, path: pkg/sidecar/proxy/connector_nixlv2.go, note: "as cited in Parts 8 and 10; not re-read for this contract"}
+  - id: prefill-role
+    name: Prefill role
+    added_in: Part 7
+    path: request
+    dependency_type: serial
+    configured_failure_mode: {value: "the prefill error goes back to the client before any stream byte", basis: source-derived}
+  - id: kv-transfer
+    name: NIXL KV transfer between prefill and decode
+    added_in: Part 7
+    path: request
+    dependency_type: configurable
+    configured_failure_mode:
+      value: "kv_load_failure_policy: fail (B0, the default) ends the request with an error; recompute (B1) recomputes on decode"
+      basis: source-derived
+      sources:
+        - {project: vllm-project/vllm, ref: v0.34.0, path: vllm/config/kv_transfer.py, note: "as cited in Part 10; B1 executes v0.35.0, not re-checked"}
+  - id: cpu-kv-tier
+    name: Per-pod CPU KV tier (OffloadingConnector)
+    added_in: Part 6
+    path: request
+    dependency_type: optional
+    configured_failure_mode: {value: "cache misses and higher TTFT, no wrong output by design", basis: design}
+  - id: model-storage
+    name: Model storage and the storage initializer
+    added_in: Part 5
+    path: start
+    dependency_type: serial-for-new-capacity
+    configured_failure_mode: {value: "new pods stay in Init:CrashLoopBackOff; running pods keep serving", basis: source-derived}
+  - id: artifact-verifier
+    name: Artifact verifier (Part 9)
+    added_in: Part 9
+    path: start
+    dependency_type: serial-for-new-capacity
+    configured_failure_mode: {value: "an artifact that fails verification never becomes Ready", basis: design}
+  - id: secret-sync
+    name: Secret synchronization (External Secrets, Part 9)
+    added_in: Part 9
+    path: start
+    dependency_type: serial-for-new-capacity
+    configured_failure_mode: {value: "existing Secrets stay; new or rotated credentials do not arrive", basis: design}
+  - id: network-policy
+    name: Effective NetworkPolicies and the enforcing CNI
+    added_in: Part 9
+    path: request
+    dependency_type: serial
+    configured_failure_mode:
+      value: "NetworkPolicies are additive: a deny-style test policy cannot revoke a broader allow policy selecting the same pods"
+      basis: documentation-derived
+      sources:
+        - {project: kubernetes/website, ref: "docs as of 2026-12-14", path: content/en/docs/concepts/services-networking/network-policies.md, note: "additive semantics; cited by the mission specification"}
+  - id: spot-gpu-nodes
+    name: Spot GPU nodes
+    added_in: Part 5
+    path: start
+    dependency_type: serial-for-new-capacity
+    configured_failure_mode: {value: "in-flight answers are cut; capacity returns in minutes", basis: design}
+  - id: prometheus-keda
+    name: Prometheus and KEDA
+    added_in: Part 7
+    path: control-loop
+    dependency_type: serial-for-scaling
+    configured_failure_mode:
+      value: "with fallback configured, KEDA drives the HPA to fallback after failureThreshold consecutive failed polls; ignoreNullValues true (KEDA's default) reads an empty result as 0"
+      basis: source-derived
+      sources:
+        - {project: kedacore/keda, ref: v2.20.2, path: apis/keda/v1alpha1/condition_types.go, note: "ConditionFallback = 'Fallback'; read 2026-12-14"}
+        - {project: kserve/kserve, ref: v0.21.0, path: pkg/controller/v1alpha2/llmisvc/scaling.go, note: "ScaledObject names <name>-kserve-keda and <name>-kserve-prefill-keda; read 2026-12-14"}
+  - id: release-routing
+    name: Route-group members and the stop annotation
+    added_in: Part 8
+    path: release
+    dependency_type: configurable
+    configured_failure_mode: {value: "the stop annotation removes a member; weight 0 can leak on Envoy Gateway (KServe code comment)", basis: source-derived}
+  - id: generation-identity
+    name: Serving generation identity (engine, model, tokenizer, adapter, connector)
+    added_in: Part 10
+    path: request
+    dependency_type: serial
+    configured_failure_mode: {value: "incompatible prefill and decode generations can return HTTP 200 with wrong output when the handshake check is off", basis: documentation-derived}
+
+exercises:
+  # ---------------------------------------------------------------- picker
+  - id: picker-unavailable
+    title: Endpoint Picker has no ready endpoint
+    category: picker
+    part10_row: Endpoint Picker unavailable
+    dependency: endpoint-picker
+    fault: "Scale the picker Deployment to 0 replicas; nothing else changes."
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: implemented
+        adapter: operations/exercises/picker_unavailable.py
+        profile: cpu-functional-fast
+        parameters:
+          rejection_bound_s: 5
+          min_during_fault_samples: 30
+        assertions:
+          - {id: A1, kind: control-plane, requirement: "The picker had zero ready replicas and its Service had no ready endpoint in every sample of the fault window."}
+          - {id: A2, kind: during-fault, requirement: "No request submitted during the confirmed fault window was served (no stream succeeded): no unauthorized fallback. A success is a contract discrepancy with the source-derived fail-closed expectation."}
+          - {id: A3, kind: during-fault, requirement: "Every rejection during the fault window was an HTTP error response, not a reset, a timeout or a truncated stream; the observed status codes are recorded."}
+          - {id: A4, kind: during-fault, requirement: "Rejections were bounded: the slowest time to response headers of a rejected request was at most rejection_bound_s."}
+          - {id: A5, kind: population, requirement: "At least min_during_fault_samples requests were submitted and finished during the confirmed fault window."}
+          - {id: A6, kind: runner-recovery, requirement: "After the picker is restored and verified Ready, the service meets the recovery criteria within the deadline."}
+          - {id: A7, kind: runner-rto, requirement: "Recovery measured from restore_started is at most the RTO target."}
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/gpu-halves.md
+        reason: "GPU half: same fault on the exact B1 GPU composition, with Part 9's gateway in front."
+    prerequisites:
+      - "spec.router.scheduler.replicas is unset on the LLMInferenceService, so a scale to 0 persists (KServe v0.21.0 PreserveDeploymentReplicas in pkg/controller/v1alpha2/llmisvc/scheduler.go). If it is set, the controller restores the replicas and the fault cannot be held: the adapter reports NOT_RUN."
+      - "The InferencePool names the picker Service in spec.endpointPickerRef.name; the adapter reads it there and refuses a different PICKER_SERVICE."
+    injection: {method: "kubectl scale deployment/<name>-kserve-router-scheduler --replicas=0", reversible: true, self_expiring: false, outlives_runner: "Yes: if the runner is killed, the picker stays at 0 until `failure-runner restore` or cluster deletion."}
+    proof:
+      - "Deployment spec.replicas is 0 and no picker Pod is Ready (Kubernetes API)."
+      - "The picker Service's EndpointSlices have no ready endpoint."
+    impacted_population: "Every request on the inference route submitted while the picker has no ready endpoint."
+    policy_target: "Controlled rejection or safe fallback (Part 10). On this gateway only rejection is available; it must be fast, and the picker must be hard to lose."
+    expected_behavior:
+      - id: E1
+        statement: "Requests on the inference route fail while the picker is unavailable: the ext_proc filter is built with FailureModeAllow false and the pool cluster is ORIGINAL_DST, so there is no fallback path."
+        basis: source-derived
+        compositions: [B0, B1]
+        sources:
+          - {project: envoyproxy/ai-gateway, ref: v1.1.0, path: internal/extensionserver/inferencepool.go, note: "FailureModeAllow: false; re-read 2026-12-14"}
+          - {project: envoyproxy/ai-gateway, ref: v1.1.0, path: internal/extensionserver/post_cluster_modify.go, note: "ORIGINAL_DST, as cited in Part 10; not re-read"}
+      - id: E2
+        statement: "The status code clients receive is not settled by the source; the run records it."
+        basis: unverified
+    observed_behavior:
+      status: observed-partly-consistent
+      evidence:
+        - docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/
+      note: >-
+        One CPU-tier run on 14 December 2026 (kind, llm-d-inference-sim v1.1.0,
+        router v0.10.0, Envoy AI Gateway v1.1.0). E1 (fail-closed) holds once
+        the picker process is gone. For the first 30 s after the scale to zero
+        the terminating picker kept serving, which the contract did not
+        anticipate (D-picker-drain-window). The GPU tier is unobserved.
+      runs:
+        - run_id: 20261214T230157Z-e07cd2
+          composition: B1
+          tier: cpu
+          validation_scope: integration-validated
+          integration_subtype: cpu-gateway
+          verdict: FAIL
+          assertions: {A1: PASS, A2: FAIL, A3: FAIL, A4: FAIL, A5: PASS, A6: PASS, A7: PASS}
+          evidence: docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/result.json
+          analysis:
+            - "Requests submitted 0 to 30 s after the scale to zero: every one served (HTTP 200); one 200 stream truncated. This matches router v0.10.0's --drain-timeout default of 30 s (pkg/epp/server/options.go): on SIGTERM the picker keeps answering Envoy's existing ext_proc streams while it shuts down. It is a drain window, not fail-open."
+            - "Requests submitted from about 30 s until the picker returned (fault_cleared about 93 s after the injection): every one failed with HTTP 500. Fail-closed is confirmed once the picker process is gone."
+            - "The rejections were slow: about 120 HTTP 500 responses, time to headers median about 9 s, maximum 20.0 s. A4's 5 s bound genuinely fails."
+            - "A1, A5, A6 and A7 passed; cleanup VERIFIED; measured recovery 92.9 s from restore_started against the 120 s target."
+            - "The runner labelled A2 'D-picker-failopen observed'. That label was wrong and is fixed in the adapter; the verdict is unchanged."
+    forbidden:
+      - "A request served without the picker's selection (unauthorized fallback) without the contract being updated from evidence."
+      - "Requests hanging until the client timeout instead of a prompt rejection."
+      - "Any failure 60 s or more after the picker is Ready again."
+    recovery_objective:
+      definition: "Three consecutive 20 s windows with in-bound ratio >= 0.99 and goodput >= 0.9 x baseline, starting within 300 s of fault_cleared; RTO target from restore_started."
+      basis: policy
+      rto_target_s: 120
+      reference_event: restore_started
+    configured_timings:
+      - {name: picker readiness initialDelaySeconds, value: "30 s", kind: configured-delay, note: "KServe v0.21.0 config-llm-scheduler.yaml readinessProbe; every picker start costs at least this. Re-read 2026-12-14."}
+      - {name: picker Deployment strategy, value: Recreate, kind: configured-delay, note: "KServe v0.21.0 scheduler.go; every picker rollout removes all picker pods first."}
+    placement:
+      requirement: "Production: with scheduler.replicas 2, picker replicas on different nodes and zones (topology spread) and a PDB with minAvailable 1; a replica count alone does not establish independence."
+      evidence: "environment.json placement: node and zone of every picker Pod at run time."
+      cpu_tier_limitation: "A single-node kind cluster has one failure domain; placement independence cannot be shown there."
+    evidence: [events.jsonl, injection-proof.json, observations.jsonl, requests.jsonl, populations.json, restoration-proof.json, timings.json, budget.json, cleanup.json, environment.json]
+    cleanup: ["Scale the picker back to the captured replica count; verify available replicas and ready Service endpoints."]
+    uncertainty:
+      - "The client-visible status code is unknown until observed."
+      - "On B3 (Agent Router v1.3.0) the filter is built the same way per Part 10; not re-read for this contract."
+    discrepancies:
+      - id: D-picker-failopen
+        statement: "Part 8 states FailOpen keeps requests flowing with the picker scaled to zero. Envoy AI Gateway v1.1.0 builds the filter with FailureModeAllow false. Run 20261214T230157Z-e07cd2 confirms the fail-closed behavior once the picker process is gone (HTTP 500 for every request); the requests served in the first 30 s are the drain window below, not fail-open."
+        status: confirmed-by-test
+        evidence: docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/
+        sources:
+          - {project: envoyproxy/ai-gateway, ref: v1.1.0, path: internal/extensionserver/inferencepool.go, note: "line 314"}
+      - id: D-picker-drain-window
+        statement: "The contract treats the fault as in effect from the moment no picker Pod is Ready (A1's proof). A terminating picker still serves Envoy's existing ext_proc streams for --drain-timeout (router v0.10.0 default 30 s), so for about 30 s after the scale to zero requests are served. A2 and A3 count those requests as failures of the contract."
+        status: observed-pending-owner-decision
+        evidence: docs/operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/requests.jsonl
+        sources:
+          - {project: llm-d/llm-d-router, ref: v0.10.0, path: pkg/epp/server/options.go, note: "DefaultDrainTimeout = 30 s; --drain-timeout keeps ext_proc serving after SIGTERM; re-read 2026-12-14"}
+    pending_decisions:
+      - id: PD-picker-unavailable-phases
+        raised: "2026-12-15"
+        status: pending-owner-review
+        question: "Should picker-unavailable separate the picker's draining phase from its absent phase?"
+        proposal:
+          - "Split the fault window into a draining phase (from the scale to zero until the last picker process has exited, bounded by --drain-timeout plus the pod's grace period) and an absent phase (no picker process)."
+          - "Scope A2 and A3 to the absent phase: no request served, every rejection an HTTP error response."
+          - "Add an assertion for the draining phase: requests may be served for at most the configured drain timeout plus a declared allowance, and not after it."
+          - "Prove the absent phase independently: no picker Pod exists (not only none Ready)."
+          - "Keep A4's 5 s fast-rejection bound as it is; the observed 9 s median and 20 s maximum fail it on their own."
+        constraint: "Criteria may not change after an observed failure without owner review (mission specification, section 16). Until the owner decides, the contract and the adapter stay as they ran, and run 20261214T230157Z-e07cd2 stays FAIL. A rerun to obtain a PASS under the current criteria is not a substitute for the decision."
+
+  - id: picker-leader-loss
+    title: Endpoint Picker leader lost (HA)
+    category: picker
+    part10_row: Endpoint Picker unavailable (HA variant)
+    dependency: endpoint-picker
+    fault: "Delete the Pod that holds the picker's leader lease; the Deployment and leader election replace it."
+    split_from: "Part 11 Test 1 HA variant"
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: implemented
+        adapter: operations/exercises/picker_leader_loss.py
+        profile: cpu-functional-fast
+        parameters:
+          ha_target_s: 30
+          convergence_allowance_s: 5
+        assertions:
+          - {id: A1, kind: control-plane, requirement: "A different, live picker Pod acquired the leader lease after the holder was lost."}
+          - {id: A2, kind: control-plane, requirement: "The observed interval from holder deletion to a Ready new leader is at most the declared HA target (a target, not an upstream guarantee)."}
+          - {id: A3, kind: during-fault, requirement: "No request submitted later than the new leader's readiness plus the convergence allowance failed."}
+          - {id: A4, kind: runner-recovery, requirement: "The service meets the recovery criteria within the deadline."}
+          - {id: A5, kind: runner-rto, requirement: "Recovery measured from injection_started is at most the RTO target."}
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/gpu-halves.md
+        reason: "GPU half: HA on the B1 GPU composition with real traffic."
+    prerequisites:
+      - "spec.router.scheduler.replicas >= 2, which makes KServe add --ha-enable-leader-election (KServe v0.21.0 scheduler.go, re-read 2026-12-14)."
+      - "The lease epp-<namespace>-<pool name>.llm-d.ai exists and its holder maps to a running picker Pod (llm-d-router v0.10.0 pkg/epp/server/controller_manager.go, LeaderElectionID; re-read 2026-12-14)."
+    injection: {method: "kubectl delete pod <lease holder>", reversible: true, self_expiring: true}
+    proof:
+      - "The holder Pod is terminating or gone (Kubernetes API)."
+      - "The lease's holderIdentity changes to another existing picker Pod."
+    impacted_population: "Requests submitted between the holder's loss and the new leader's readiness plus convergence."
+    policy_target: "An outage of tens of seconds instead of 'picker gone until rescheduled' (Part 10)."
+    expected_behavior:
+      - id: E1
+        statement: "Only the leader passes readiness; on loss, another replica acquires the lease."
+        basis: source-derived
+        sources:
+          - {project: llm-d/llm-d-router, ref: v0.10.0, path: pkg/epp/server/options.go, note: "--ha-enable-leader-election: readiness only on the leader; re-read 2026-12-14"}
+      - id: E2
+        statement: "llm-d's router operations guide states a switchover of 10 to 30 s."
+        basis: documentation-derived
+        sources:
+          - {project: llm-d/llm-d, ref: v1.0.0, path: docs/operations/components/router.md, note: "as cited in Part 10; not re-read"}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Two replicas Ready as leader at once.", "Failures continuing after the new leader is Ready plus convergence."]
+    recovery_objective: {definition: "As picker-unavailable, measured from injection_started.", basis: policy, rto_target_s: 120, reference_event: injection_started}
+    configured_timings:
+      - {name: leader switchover, value: "10 to 30 s", kind: documented-range, note: "a documented range, not a guaranteed bound; the declared HA target is 30 s"}
+      - {name: drain-timeout, value: "30 s", kind: configured-delay, note: "router v0.10.0 DefaultDrainTimeout; on SIGTERM the EPP keeps serving ext_proc while it releases the lease"}
+    placement:
+      requirement: "Leader and follower on different nodes and zones; a PDB with minAvailable 1."
+      evidence: "environment.json placement of picker Pods."
+      cpu_tier_limitation: "kind: one node; the test shows lease handover, not failure-domain independence."
+    evidence: [observations.jsonl, requests.jsonl, timings.json, environment.json]
+    cleanup: ["Wait until the Deployment has its captured number of available replicas and the lease has a live holder."]
+    uncertainty: ["The lease holder identity format (pod name prefix) is checked against live Pods at run time, not assumed."]
+
+  - id: picker-index-cold
+    title: Picker index lost on restart (routing outage separated from index rebuild)
+    category: cache-index
+    part10_row: Shared cache unavailable or stale index
+    dependency: endpoint-picker
+    fault: "Restart the picker so its in-memory index is empty; measure routing recovery separately from index recovery."
+    split_from: "Part 11 Test 4 (picker restart half)"
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. It needs an index-state observation (picker metrics or KV events from the simulator) to separate index rebuild from the known picker interruption; without it the exercise would only repeat picker-unavailable."
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/gpu-halves.md
+        reason: "GPU half: real prefix-cache hit rate and its recovery."
+    prerequisites: ["Routing on (prefix-aware scorer)."]
+    injection: {method: "delete the picker Pod (single replica) under load", reversible: true, self_expiring: true}
+    proof: ["Picker Pod UID changed.", "Index-state metric drops to empty."]
+    impacted_population: "Requests during the picker interruption (fail closed) and requests routed with a cold index afterwards."
+    policy_target: "Degraded performance without incorrect output; no zero-error demand across the known picker interruption."
+    expected_behavior:
+      - {id: E1, statement: "The approximate index lives in picker memory and is lost on restart; vLLM recomputes blocks it lacks, so output stays correct.", basis: documentation-derived}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Wrong output attributed to routing.", "Treating the picker interruption's failures as index failures."]
+    recovery_objective: {definition: "Hit-rate recovery time recorded (GPU); CPU tier only separates the phases.", basis: design}
+    evidence: [requests.jsonl, observations.jsonl]
+    cleanup: ["Picker Ready with its captured replica count."]
+    uncertainty: ["Hit-rate recovery time is unknown until measured (Part 10's last empty lower bound)."]
+
+  - id: picker-events-interrupted
+    title: KV event path to the picker interrupted while routing stays available
+    category: cache-index
+    part10_row: Shared cache unavailable or stale index
+    dependency: endpoint-picker
+    fault: "Block the ZMQ event path (TCP 5557) between model servers and the picker for a bounded time, with an expiring mechanism; routing stays up."
+    split_from: "Part 11 Test 4 (lost events half)"
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. Needs an enforcing CNI in the lab, a scoped temporary policy that does not conflict with Part 9's allow policies (F41), and proof that events stopped (picker-side event counter). Not available in the CPU lab as specified."
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/gpu-halves.md
+        reason: "GPU half: hit-rate impact under precise routing."
+    prerequisites: ["Precise routing with KV events.", "NetworkPolicy-capable CNI verified enforcing."]
+    injection: {method: "temporary, scoped NetworkPolicy or expiring NetworkChaos on TCP 5557", reversible: true, self_expiring: false}
+    proof: ["A connection probe on 5557 is refused while 8000 still answers.", "Picker event counters stop increasing."]
+    impacted_population: "Routing decisions made with a stale index."
+    policy_target: "Routing remains available; performance degrades; output unchanged."
+    expected_behavior:
+      - {id: E1, statement: "Events published while the path is down are lost; whether llm-d's indexer requests replays is open.", basis: documentation-derived}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["A test policy that weakens Part 9's production policies.", "Assuming a fixed hit-rate decline."]
+    recovery_objective: {definition: "Index convergence time recorded.", basis: design}
+    evidence: [observations.jsonl]
+    cleanup: ["Delete the temporary policy; verify 5557 reachable again."]
+    uncertainty: ["Effective policy composition with Part 9's allow rules (F41)."]
+
+  # ---------------------------------------------------------------- prefill
+  - id: prefill-active-loss
+    title: Prefill pod serving active traffic terminates
+    category: prefill
+    part10_row: Prefill pod terminates
+    dependency: prefill-role
+    fault: "Force-delete one prefill Pod that is demonstrably serving active requests."
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. Needs a P/D simulator deployment in the lab (prefill role behind the real sidecar) and per-request prefill correlation; the CPU lab as specified has a single role."
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/gpu-halves.md
+        reason: "GPU half: decode health after the prefill restart (stale NIXL agent on the preset image)."
+    prerequisites: ["P/D deployment with >= 2 prefill replicas."]
+    injection: {method: "kubectl delete pod <active prefill> --grace-period=0 --force", reversible: true, self_expiring: true}
+    proof: ["Victim served active requests at kill time (correlation).", "Victim Pod gone; endpoints converge."]
+    impacted_population: "Requests in flight on the victim, requests assigned during convergence, and later traffic, counted separately."
+    policy_target: "Controlled failure before the stream; decode healthy after restart."
+    expected_behavior:
+      - {id: E1, statement: "The sidecar returns the prefill error to the client; no local fallback at router v0.10.0.", basis: source-derived, sources: [{project: llm-d/llm-d-router, ref: v0.10.0, path: pkg/sidecar/proxy/connector_nixlv2.go, note: "as cited in Part 10; not re-read"}]}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Truncated streams counted as success.", "Claims about real KV recovery from the simulator."]
+    recovery_objective: {definition: "Recovery criteria as default; decode check is GPU-only.", basis: policy}
+    evidence: [requests.jsonl, observations.jsonl]
+    cleanup: ["Prefill Deployment back to its captured available replicas."]
+    uncertainty: ["Decode behavior after prefill restart needs real NIXL."]
+
+  # ---------------------------------------------------------------- KV transfer
+  - id: kv-handshake-failure
+    title: New NIXL handshake blocked while HTTP stays open
+    category: kv-transfer
+    part10_row: KV transfer fails
+    dependency: kv-transfer
+    fault: "Block the NIXL side channel (TCP 5600) of the prefill Pods with a scoped temporary policy that the effective policy set actually enforces, then force a new handshake."
+    split_from: "Part 11 Test 3 injection A"
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/kv-handshake-failure.md
+        reason: "GPU only: the simulator has no NIXL and no vllm:nixl_* metrics."
+    prerequisites: ["Enforcing CNI verified.", "Effective policy analysis shows no broader allow policy on 5600 (Part 8's block-nixl.yaml cannot revoke Part 9's allow rules, F41)."]
+    injection: {method: "temporary scoped NetworkPolicy plus deletion of one decode Pod", reversible: true, self_expiring: false}
+    proof: ["Probe: 5600 refused, 8000 open.", "A new handshake attempted and failed (connector log or failed-transfer counter)."]
+    impacted_population: "Requests routed to the new decode Pod during the block."
+    policy_target: "Explicit recomputation (B1 recompute) or an explicit error (B0 fail)."
+    expected_behavior:
+      - {id: E1, statement: "With recompute the client gets a slower answer; with fail an error, as HTTP 500 or an SSE error event then [DONE] depending on whether headers were sent.", basis: source-derived, sources: [{project: vllm-project/vllm, ref: v0.35.0, path: vllm/entrypoints/openai/chat_completion/serving.py, note: "error chunk then [DONE]; re-read 2026-12-14"}]}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Weakening production policy for the test.", "A silent 200 with different output."]
+    recovery_objective: {definition: "Transfers succeed again after the policy is removed.", basis: policy}
+    evidence: [connector logs (sanitized), metric readings, requests.jsonl]
+    cleanup: ["Delete the temporary policy; verify 5600 reachable; decode Pods Ready."]
+    uncertainty: ["Whether recompute behaves the same through MultiConnector."]
+
+  - id: kv-lease-expiry
+    title: Prefill KV lease expires before decode reads it
+    category: kv-transfer
+    part10_row: KV transfer fails
+    dependency: kv-transfer
+    fault: "Hold one prefill process past kv_lease_duration in a disposable lab, with an out-of-band expiry."
+    split_from: "Part 11 Test 3 injection B"
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/kv-lease-expiry.md
+        reason: "GPU only; the fault (SIGSTOP of the engine) can outlive the runner, so it runs only as an owner-approved procedure in a disposable lab."
+    prerequisites: ["Disposable GPU lab.", "An out-of-band SIGCONT timer independent of the operator's session."]
+    injection: {method: "kill -STOP 1 in the prefill container, kill -CONT after the declared hold", reversible: true, self_expiring: false, outlives_runner: "Yes: a stopped process stays stopped; the procedure arms an independent expiry first."}
+    proof: ["vllm:nixl_num_kv_expired_reqs rises on the prefill Pod.", "State ownership of the expired requests correlated."]
+    impacted_population: "Requests whose blocks were held by the stopped prefill."
+    policy_target: "Every failed load is recomputed or reported; any late notification is an integrity-risk incident."
+    expected_behavior:
+      - {id: E1, statement: "kv_lease_duration defaults to 30 s; vllm:nixl_num_notifications_after_expiry exists from v0.34.0.", basis: source-derived, sources: [{project: vllm-project/vllm, ref: v0.34.0, path: docs/features/nixl_connector_usage.md, note: "as cited in Part 10; v0.35.0 not re-checked"}]}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Claiming corruption or successful recompute without evidence.", "Treating a longer lease as proof the race is fixed."]
+    recovery_objective: {definition: "Process resumed; counters stable.", basis: policy}
+    evidence: [metric readings, sanitized logs]
+    cleanup: ["SIGCONT; verify the engine serves; verify the expiry timer is disarmed."]
+    uncertainty: ["Correctness impact of a late notification is a risk signal, not a demonstrated wrong answer."]
+    incident_handling:
+      - "A late notification is an integrity-risk event: contain (drain the affected generation), preserve logs and metrics, identify engine and connector versions, scope the affected requests, and follow operations/incident-response.md."
+
+  - id: generation-mismatch
+    title: Incompatible prefill and decode generations cannot pair
+    category: generation-isolation
+    part10_row: KV transfer fails (P/D skew)
+    dependency: generation-identity
+    fault: "Introduce a candidate generation and attempt a cross-generation pairing."
+    compositions: {B0: not-applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. Needs the generation-isolated fleets of mission 6.2 (separate pools, routing and peer access) deployed in the CPU lab; until then there is no mechanism to test."
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/gpu-halves.md
+        reason: "GPU half: KV transfer isolation and compatibility."
+    prerequisites: ["Generation identity labels and separate pools per generation."]
+    injection: {method: "deploy a candidate generation; attempt cross-generation routing", reversible: true, self_expiring: false}
+    proof: ["Both generations Ready with distinct identity."]
+    impacted_population: "Requests during cutover and rollback."
+    policy_target: "Never permit unqualified mixed-version KV exchange outside a disposable lab."
+    expected_behavior:
+      - {id: E1, statement: "Without isolation, a one-role-first rollout creates a mixed pair that can return 200 with wrong output (llm-d safe-rollouts doc).", basis: documentation-derived}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Any cross-generation prefill/decode pairing.", "Candidate routes weakening authorization."]
+    recovery_objective: {definition: "Cutover and rollback complete with zero cross-generation pairings.", basis: policy}
+    evidence: [requests.jsonl, routing decisions]
+    cleanup: ["Remove the candidate generation."]
+    uncertainty: ["The isolation mechanism is owned by the release work (M6)."]
+
+  - id: external-cache-unavailable
+    title: External shared KV tier unavailable
+    category: cache-index
+    part10_row: Shared cache unavailable
+    dependency: cpu-kv-tier
+    fault: "Make an external shared cache tier unreachable while serving stays available."
+    compositions: {B0: not-applicable, B1: not-applicable, B3: not-applicable}
+    tiers:
+      gpu:
+        required: false
+        status: not-applicable
+        reason: "No composition has an external shared cache tier: the CPU tier is per pod, in host memory (Part 10). Unsupported, not skipped."
+    prerequisites: ["A composition with an external tier."]
+    injection: {method: "n/a", reversible: true, self_expiring: false}
+    proof: ["n/a"]
+    impacted_population: "n/a"
+    policy_target: "Degraded performance without incorrect output."
+    expected_behavior:
+      - {id: E1, statement: "Unsupported in every current composition.", basis: design}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Inventing an outcome for an unsupported case."]
+    recovery_objective: {definition: "n/a", basis: not-applicable}
+    evidence: ["n/a"]
+    cleanup: ["n/a"]
+    uncertainty: []
+
+  # ---------------------------------------------------------------- GPU node
+  - id: spot-node-interruption
+    title: Spot GPU node reclaimed
+    category: gpu-node
+    part10_row: GPU node interrupted
+    dependency: spot-gpu-nodes
+    fault: "Interrupt one Spot GPU node under load, with explicit approval, on a verified target."
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/spot-node-interruption.md
+        reason: "GPU only, owner approval per run; never automatic in CI. A cloud interruption cannot be undone by restoring an API object."
+    prerequisites: ["Owner approval, budget, target identity and Spot status verified."]
+    injection: {method: "gcloud compute instances simulate-maintenance-event (simulated; distinct from a real reclaim)", reversible: false, self_expiring: true}
+    proof: ["Node NotReady or deleted; provider operation record."]
+    impacted_population: "Streams in flight on the node; requests during capacity loss."
+    policy_target: "Both roles keep serving with minReplicas 2; goodput recovers."
+    expected_behavior:
+      - {id: E1, statement: "Default Spot shutdown gives regular Pods 15 of 30 s; the preset's drain needs 60 s, so vLLM is killed before draining.", basis: documentation-derived, sources: [{project: Google Cloud, ref: "docs read 2026-12-13", path: kubernetes-engine/docs/concepts/spot-vms, note: "as cited in Part 10"}, {project: kserve/kserve, ref: v0.21.0, path: config/llmisvcconfig/config-llm-template.yaml, note: "preStop sleep 15 and terminationGracePeriodSeconds 60; re-read 2026-12-14"}]}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Automatic cloud injection from CI.", "Treating a simulated maintenance event as proof of real-reclaim behavior."]
+    recovery_objective: {definition: "Goodput recovery per Part 10 on the GPU tier.", basis: policy}
+    configured_timings:
+      - {name: Spot node shutdown, value: "30 s (15 s regular Pods) by default; up to 120 s where GKE allows", kind: allowance, note: "an allowance, not a guarantee for every node-loss case"}
+    evidence: [provider operation record, requests.jsonl, node lifecycle]
+    cleanup: ["Replacement node and pods Ready; no leftover cloud resources."]
+    uncertainty: ["Whether a simulated event matches a real reclaim."]
+
+  # ---------------------------------------------------------------- Prometheus
+  - id: prometheus-unavailable
+    title: Prometheus unavailable
+    category: prometheus
+    part10_row: Prometheus unavailable
+    dependency: prometheus-keda
+    fault: "Scale the Prometheus custom resource to 0 replicas."
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: implemented
+        adapter: operations/exercises/prometheus_unavailable.py
+        profile: cpu-functional-fast
+        timing:
+          fault_window_s: 120
+        assertions:
+          - {id: A1, kind: control-plane, requirement: "Every ScaledObject of the service declares a fallback (failureThreshold and replicas)."}
+          - {id: A2, kind: during-fault, requirement: "Every ScaledObject reported Fallback=True during the fault window; the measured onset is recorded against the configured allowance (failureThreshold x pollingInterval), which is not a deadline."}
+          - {id: A3, kind: during-fault, requirement: "No role's desired or ready replicas dropped below its pre-fault count during the fault window, observed continuously through the Kubernetes API."}
+          - {id: A4, kind: post-restore, requirement: "Every ScaledObject returned to Fallback=False after restoration."}
+          - {id: A5, kind: during-fault, requirement: "Serving was not affected: in-bound ratio during the fault window at least the baseline criterion."}
+          - {id: A6, kind: runner-recovery, requirement: "The service meets the recovery criteria within the deadline."}
+          - {id: A7, kind: runner-rto, requirement: "Recovery measured from restore_started is at most the RTO target."}
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/gpu-halves.md
+        reason: "GPU half: same fault with real load-driven scaling."
+    prerequisites:
+      - "KEDA installed; ScaledObjects <name>-kserve-keda (and <name>-kserve-prefill-keda when a prefill role exists). If KEDA is absent the adapter reports NOT_RUN."
+      - "Exactly one Prometheus custom resource, in a namespace the sandbox allowlist permits."
+      - "PROMETHEUS_URL survives the Prometheus Pod's replacement (for example a Service port mapping rather than a port-forward to one Pod)."
+    injection: {method: "patch prometheus/<name> spec.replicas to 0", reversible: true, self_expiring: false, outlives_runner: "Yes; `failure-runner restore` replays the registered patch."}
+    proof:
+      - "No Prometheus Pod for the custom resource (Kubernetes API)."
+      - "The Prometheus API does not answer (transport or HTTP error), checked by the runner's own client."
+    impacted_population: "Autoscaling decisions during the outage; serving should be unaffected."
+    policy_target: "Safe autoscaling fallback: replicas never drop during a metrics outage."
+    expected_behavior:
+      - {id: E1, statement: "With fallback configured, after failureThreshold consecutive failed polls KEDA sets the Fallback condition and drives the HPA to fallback.replicas (currentReplicasIfHigher keeps a higher count).", basis: documentation-derived, sources: [{project: kedacore/keda, ref: v2.20.2, path: apis/keda/v1alpha1/condition_types.go, note: "condition name Fallback; behavior per KEDA 2.20 ScaledObject docs as cited in Part 10"}]}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Replicas scaled down during the outage.", "Reading a Prometheus failure as zero load."]
+    recovery_objective: {definition: "Fallback=False and service criteria met after restoration.", basis: policy, rto_target_s: 120, reference_event: restore_started}
+    configured_timings:
+      - {name: fallback onset, value: "failureThreshold x pollingInterval (Part 10: 3 x 15 s = 45 s)", kind: allowance, note: "polling-based; not a wall-clock deadline, especially between positive replica counts under the HPA"}
+    evidence: [observations.jsonl, injection-proof.json, timings.json]
+    cleanup: ["Patch the Prometheus replicas back; verify Pods Ready and the API answering."]
+    uncertainty: ["KEDA may need more than one polling interval after restoration to clear Fallback."]
+
+  - id: prometheus-metric-missing
+    title: A required autoscaling series disappears while Prometheus stays up
+    category: prometheus
+    part10_row: Prometheus unavailable (empty answer variant)
+    dependency: prometheus-keda
+    fault: "Stop scraping the model-server series the ScaledObjects query (remove the workload's monitor) while Prometheus keeps answering."
+    split_from: "Part 11 Test 6 variant"
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. Needs the lab to declare which single ServiceMonitor or PodMonitor feeds the ScaledObject queries, so the injection removes exactly that series; the runner's typed client already distinguishes EMPTY from zero (tests/test_prometheus.py)."
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/gpu-halves.md
+        reason: "GPU half."
+    prerequisites: ["KEDA installed.", "The monitor feeding the trigger queries identified."]
+    injection: {method: "delete the monitor object from a captured snapshot; re-create it", reversible: true, self_expiring: false}
+    proof: ["Prometheus answers vector(1).", "The trigger query returns EMPTY (no series), not 0."]
+    impacted_population: "Autoscaling decisions."
+    policy_target: "Unknown is not zero: with ignoreNullValues false, fallback triggers; without it the HPA scales down, which the contract forbids."
+    expected_behavior:
+      - {id: E1, statement: "KEDA's Prometheus scaler defaults ignoreNullValues to true, reading an empty result as 0.", basis: documentation-derived, sources: [{project: keda.sh, ref: "2.20 docs", path: docs/2.20/scalers/prometheus, note: "as cited in Part 10; not re-read"}]}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Scale-down on a missing series.", "Any zero substituted for a missing series in evidence."]
+    recovery_objective: {definition: "Series back; Fallback=False.", basis: policy}
+    evidence: [metric readings with typed status]
+    cleanup: ["Re-create the monitor from the snapshot; verify the series returns."]
+    uncertainty: ["Which monitor feeds the queries is lab-specific."]
+
+  # ---------------------------------------------------------------- release
+  - id: candidate-stop-service
+    title: Stop a Service-backed candidate route-group member
+    category: model-rollout
+    part10_row: New model underperforms
+    dependency: release-routing
+    fault: "Set serving.kserve.io/stop on a Service-backed candidate member under load."
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. The CPU lab has one scheduler-backed LLMInferenceService and no Service-backed route-group member to stop; the exercise needs a second member and serving-pod correlation."
+    prerequisites: ["Two Service-backed members in one route group.", "x-inference-pod correlation."]
+    injection: {method: "annotate the candidate serving.kserve.io/stop=true", reversible: true, self_expiring: false}
+    proof: ["Route no longer lists the candidate backend."]
+    impacted_population: "Requests during route convergence."
+    policy_target: "No request reaches the stopped member after convergence; none fails outside the convergence window."
+    expected_behavior:
+      - {id: E1, statement: "KServe omits stopped members from the route; a weight-0 backendRef can leak on Envoy Gateway (KServe code comment).", basis: source-derived, sources: [{project: kserve/kserve, ref: v0.21.0, path: pkg/controller/v1alpha2/llmisvc/router_group_routing.go, note: "as cited in Part 10; not re-read"}]}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Any claim about InferencePool compatibility from this test."]
+    recovery_objective: {definition: "Route converged.", basis: policy}
+    evidence: [requests.jsonl]
+    cleanup: ["Remove the annotation."]
+    uncertainty: []
+
+  - id: candidate-stop-inferencepool
+    title: Stop an InferencePool-backed candidate on the production route type
+    category: model-rollout
+    part10_row: New model underperforms
+    dependency: release-routing
+    fault: "Stop a candidate member whose backend is an InferencePool."
+    compositions: {B0: unqualified, B1: unqualified, B3: unqualified}
+    tiers:
+      cpu:
+        required: false
+        status: blocked
+        reason: "Envoy AI Gateway disables ext_proc for routes with several weighted InferencePool backends (Part 10); KServe's own InferencePool canary test runs on Istio only. Not qualified on any composition's gateway."
+      gpu:
+        required: false
+        status: blocked
+        reason: "Same gateway limitation."
+    prerequisites: ["A gateway that routes to several InferencePools."]
+    injection: {method: "stop annotation", reversible: true, self_expiring: false}
+    proof: ["Route converged."]
+    impacted_population: "Requests during convergence; old streams per drain policy."
+    policy_target: "No new traffic to the stopped candidate; baseline reachable."
+    expected_behavior:
+      - {id: E1, statement: "Unsupported on the pinned gateways.", basis: documentation-derived}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Substituting Service weights for InferencePool support."]
+    recovery_objective: {definition: "n/a until qualified", basis: not-applicable}
+    evidence: ["n/a"]
+    cleanup: ["n/a"]
+    uncertainty: []
+
+  - id: candidate-weighted-canary
+    title: Weighted canary across InferencePools
+    category: model-rollout
+    part10_row: New model underperforms
+    dependency: release-routing
+    fault: "Split traffic by weight across two InferencePools and stop the candidate."
+    compositions: {B0: not-applicable, B1: not-applicable, B3: unqualified}
+    tiers:
+      gpu:
+        required: false
+        status: blocked
+        reason: "Weighted routing across InferencePools needs Envoy Gateway v1.11 or later (Agent Router v1.3.0 release notes); no such release exists on 2026-12-14 (docs/operate-closure/baseline.md)."
+    prerequisites: ["A released gateway that supports it."]
+    injection: {method: "weights", reversible: true, self_expiring: false}
+    proof: ["Observed distribution."]
+    impacted_population: "Canary traffic."
+    policy_target: "Separate B3 qualification only."
+    expected_behavior:
+      - {id: E1, statement: "On Envoy Gateway v1.10 a rule with more than one InferencePool returns 500.", basis: documentation-derived}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Claiming weighted pool canaries on B0 or B1."]
+    recovery_objective: {definition: "n/a", basis: not-applicable}
+    evidence: ["n/a"]
+    cleanup: ["n/a"]
+    uncertainty: []
+
+  # ---------------------------------------------------------------- streams and draining
+  - id: stream-interrupted
+    title: Serving pod killed mid-stream
+    category: streams
+    part10_row: Interrupted streams
+    dependency: envoy-gateway
+    fault: "Delete one serving Pod with a one-second grace period while it carries active streams."
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: implemented
+        adapter: operations/exercises/stream_interrupted.py
+        profile: cpu-long-stream
+        parameters:
+          grace_period_s: 1
+          convergence_allowance_s: 10
+        timing:
+          baseline: {duration_s: 90, min_samples: 40}
+          recovery: {window_s: 30, min_samples_per_window: 20}
+        assertions:
+          - {id: A1, kind: population, requirement: "At least one stream was in flight on the victim at injection, correlated by request ID and the x-inference-pod header."}
+          - {id: A2, kind: protocol, requirement: "No stream is counted as success without exactly one [DONE], a finish_reason for every expected choice and non-empty output."}
+          - {id: A3, kind: population, requirement: "Every stream in flight on the victim at the kill ended in a recorded terminal class, and streams served by other pods and submitted before the kill all succeeded."}
+          - {id: A4, kind: during-fault, requirement: "No request submitted after fault confirmation plus the convergence allowance failed."}
+          - {id: A5, kind: runner-recovery, requirement: "The service meets the recovery criteria within the deadline."}
+          - {id: A6, kind: runner-rto, requirement: "Recovery measured from injection_started is at most the RTO target."}
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/gpu-halves.md
+        reason: "GPU half: vLLM's own error framing when its drain times out."
+    prerequisites:
+      - "The workload Deployment has at least 2 ready replicas."
+      - "The simulator container has POD_NAME from the downward API, so responses carry x-inference-pod (llm-d-inference-sim v1.1.0 docs/configuration.md); KServe's fixtures do not set it."
+      - "Streams last at least the long-stream profile's min_stream_duration_s."
+    injection: {method: "kubectl delete pod <victim> --grace-period=1", reversible: true, self_expiring: true}
+    proof: ["The victim Pod is terminating or gone, by UID."]
+    impacted_population: "Streams in flight on the victim at the kill; requests assigned to it during convergence; later traffic."
+    policy_target: "No cut stream counted as success; retries only before headers."
+    expected_behavior:
+      - {id: E1, statement: "A pod killed mid-stream leaves a truncated stream without [DONE]; when vLLM ends a request itself it sends an error event then [DONE].", basis: source-derived, sources: [{project: vllm-project/vllm, ref: v0.35.0, path: vllm/entrypoints/openai/chat_completion/serving.py, note: "re-read 2026-12-14"}]}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["A truncated, aborted or empty stream counted as success."]
+    recovery_objective: {definition: "Default recovery criteria from injection_started.", basis: policy, rto_target_s: 120, reference_event: injection_started}
+    evidence: [requests.jsonl, observations.jsonl, populations.json]
+    cleanup: ["Deployment back to its captured ready replicas."]
+    uncertainty: ["The simulator's SIGTERM handling decides whether streams end with an error event or a reset; the run records which."]
+
+  - id: pod-drain
+    title: Serving pod deleted with its grace period
+    category: draining
+    part10_row: Graceful draining
+    dependency: envoy-gateway
+    fault: "Delete one serving Pod with its default grace period while it carries active streams."
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: implemented
+        adapter: operations/exercises/pod_drain.py
+        profile: cpu-long-stream
+        parameters:
+          convergence_allowance_s: 20
+        timing:
+          baseline: {duration_s: 90, min_samples: 40}
+          fault_window_s: 90
+          recovery: {window_s: 30, min_samples_per_window: 20}
+        assertions:
+          - {id: A1, kind: population, requirement: "At least one stream was in flight on the victim when deletion started."}
+          - {id: A2, kind: during-fault, requirement: "No victim stream failed before the effective grace deadline (deletion plus terminationGracePeriodSeconds)."}
+          - {id: A3, kind: during-fault, requirement: "No new request was assigned to the victim after deletion plus the convergence allowance."}
+          - {id: A4, kind: during-fault, requirement: "No request served by another pod, or submitted after deletion plus the convergence allowance, failed."}
+          - {id: A5, kind: runner-recovery, requirement: "The service meets the recovery criteria within the deadline."}
+          - {id: A6, kind: runner-rto, requirement: "Recovery measured from injection_started is at most the RTO target."}
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/gpu-halves.md
+        reason: "GPU half: vLLM's --shutdown-timeout drain."
+    prerequisites: ["As stream-interrupted."]
+    injection: {method: "kubectl delete pod <victim> (default grace)", reversible: true, self_expiring: true}
+    proof: ["deletionTimestamp set on the victim, by UID."]
+    impacted_population: "Victim's accepted streams; requests assigned during endpoint convergence; later traffic."
+    policy_target: "Accepted requests complete within the effective grace budget; no new traffic after convergence."
+    expected_behavior:
+      - {id: E1, statement: "KServe's preset gives the main container a 15 s preStop sleep and a 60 s grace period; vLLM drains for grace - preStop - 5 s when its version supports --shutdown-timeout.", basis: source-derived, sources: [{project: kserve/kserve, ref: v0.21.0, path: config/llmisvcconfig/config-llm-template.yaml, note: "re-read 2026-12-14; the simulator does not implement vLLM's drain"}]}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Silent cuts of accepted requests before the grace deadline."]
+    recovery_objective: {definition: "Default recovery criteria from injection_started.", basis: policy, rto_target_s: 120, reference_event: injection_started}
+    configured_timings:
+      - {name: terminationGracePeriodSeconds, value: "read from the victim Pod at run time (preset: 60 s)", kind: allowance, note: "the node may grant less (Spot)"}
+    evidence: [requests.jsonl, observations.jsonl]
+    cleanup: ["Deployment back to its captured ready replicas."]
+    uncertainty: ["Whether the simulator drains on SIGTERM is observed, not assumed."]
+
+  - id: rolling-drain
+    title: Rolling update drain
+    category: draining
+    part10_row: Graceful draining
+    dependency: envoy-gateway
+    fault: "Roll the workload Deployment under load."
+    split_from: "Part 11 Draining (rollout half)"
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. A rollout changes the controller-owned Deployment; restoring it safely needs the LLMInferenceService-level change and generation identity (mission 6.2), which the lab does not model."
+      gpu:
+        required: true
+        status: procedure
+        procedure: operations/gpu-qualification/gpu-halves.md
+        reason: "GPU half."
+    prerequisites: ["Generation identity defined."]
+    injection: {method: "a no-op template change through the LLMInferenceService", reversible: true, self_expiring: false}
+    proof: ["New ReplicaSet progressing."]
+    impacted_population: "Requests across the rollout."
+    policy_target: "Capacity and generation isolation maintained; streams drain."
+    expected_behavior:
+      - {id: E1, statement: "Each surge pod needs spare capacity; old pods drain per pod-drain.", basis: design}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Mixed generations exchanging KV."]
+    recovery_objective: {definition: "Rollout complete; criteria met.", basis: policy}
+    evidence: [requests.jsonl]
+    cleanup: ["Revert the template change."]
+    uncertainty: []
+
+  # ---------------------------------------------------------------- storage and artifacts
+  - id: storage-invalid-revision
+    title: Pinned model revision does not exist
+    category: storage
+    part10_row: Storage outage
+    dependency: model-storage
+    fault: "Point spec.model.uri at a revision that does not exist (forty zeros) with the storage initializer enabled."
+    split_from: "Part 11 Storage outage (bad URI half)"
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. The CPU lab runs the simulator with the storage initializer disabled; enabling it needs egress to the model source or an in-lab source, and the mutation is to the LLMInferenceService spec, whose restore must be proven against the controller."
+    prerequisites: ["Storage initializer enabled with a reachable source."]
+    injection: {method: "patch spec.model.uri", reversible: true, self_expiring: false}
+    proof: ["New pod Init:CrashLoopBackOff and the initializer log contains 'Storage initialization failed'."]
+    impacted_population: "None while old pods serve, if the rollout strategy keeps them."
+    policy_target: "Invalid revision rejected; known-good path preserved only where rollout strategy and capacity establish it."
+    expected_behavior:
+      - {id: E1, statement: "The initializer exits 1 and the kubelet backs off up to 300 s.", basis: documentation-derived}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Old pods removed before the new ones are Ready."]
+    recovery_objective: {definition: "Original URI restored; rollout complete.", basis: policy}
+    evidence: [pod status, initializer log excerpt]
+    cleanup: ["Restore the captured URI."]
+    uncertainty: []
+
+  - id: storage-unavailable
+    title: Model storage unreachable
+    category: storage
+    part10_row: Storage outage
+    dependency: model-storage
+    fault: "Block the initializer's access to a valid source, then delete one serving pod."
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. Needs an in-lab model source and an enforcing egress policy, so the outage is proven distinct from a bad URI."
+    prerequisites: ["Enforcing CNI.", "In-lab source."]
+    injection: {method: "scoped egress policy", reversible: true, self_expiring: false}
+    proof: ["Source unreachable from the namespace; reachable from elsewhere."]
+    impacted_population: "New capacity only."
+    policy_target: "Running pods serve; new pods start when the source returns."
+    expected_behavior:
+      - {id: E1, statement: "As storage-invalid-revision, with recovery after the source returns.", basis: design}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Treating a bad URI as an outage."]
+    recovery_objective: {definition: "New pod Ready within backoff cap plus download and load.", basis: policy}
+    evidence: [pod status]
+    cleanup: ["Remove the policy."]
+    uncertainty: []
+
+  - id: storage-credentials-invalid
+    title: Model storage credentials invalid
+    category: storage
+    part10_row: Storage outage
+    dependency: model-storage
+    fault: "Replace the storage credential with an invalid synthetic one."
+    compositions: {B0: applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. Needs an authenticated in-lab source and synthetic credentials; never real ones."
+    prerequisites: ["Authenticated in-lab source."]
+    injection: {method: "swap the credential Secret with a synthetic invalid value", reversible: true, self_expiring: false}
+    proof: ["Initializer reports an authorization failure, distinct from an outage."]
+    impacted_population: "New capacity only."
+    policy_target: "Safe error, no credential in logs, recovery after the credential returns."
+    expected_behavior:
+      - {id: E1, statement: "Authorization failure is distinguishable from an outage in the initializer's error.", basis: unverified}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Credentials in evidence."]
+    recovery_objective: {definition: "Pod Ready after restore.", basis: policy}
+    evidence: [sanitized initializer log]
+    cleanup: ["Restore the captured Secret."]
+    uncertainty: []
+
+  - id: artifact-integrity-rejected
+    title: Artifact fails verification
+    category: artifact-verifier
+    part10_row: null
+    dependency: artifact-verifier
+    fault: "Serve an artifact whose signature or digest does not verify."
+    compositions: {B0: not-applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter in operations/exercises. The verifier belongs to the Part 9 security work; its negative tests run there. This contract records the failure behavior it must show."
+    prerequisites: ["Artifact verifier deployed."]
+    injection: {method: "tampered synthetic artifact", reversible: true, self_expiring: false}
+    proof: ["Verifier reports the failure."]
+    impacted_population: "New capacity only."
+    policy_target: "Readiness blocked; no unsafe workload admitted."
+    expected_behavior:
+      - {id: E1, statement: "Verification failure keeps the pod unready.", basis: design}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["A Ready pod serving an unverified artifact."]
+    recovery_objective: {definition: "Valid artifact restored.", basis: policy}
+    evidence: [verifier result]
+    cleanup: ["Restore the valid artifact."]
+    uncertainty: []
+
+  - id: artifact-verifier-unavailable
+    title: Artifact verifier unavailable
+    category: artifact-verifier
+    part10_row: null
+    dependency: artifact-verifier
+    fault: "Make the verifier itself unavailable while a new pod starts."
+    compositions: {B0: not-applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet; depends on how the Part 9 verifier is deployed (in-pod init step or service)."
+    prerequisites: ["Verifier deployed."]
+    injection: {method: "scale or block the verifier", reversible: true, self_expiring: false}
+    proof: ["Verifier unreachable."]
+    impacted_population: "New capacity only."
+    policy_target: "Fail closed: no pod becomes Ready without verification."
+    expected_behavior:
+      - {id: E1, statement: "Fail closed by design.", basis: design}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Readiness without verification."]
+    recovery_objective: {definition: "Verifier back; pod Ready.", basis: policy}
+    evidence: [pod status]
+    cleanup: ["Restore the verifier."]
+    uncertainty: []
+
+  # ---------------------------------------------------------------- hardened stack (Part 9)
+  - id: jwks-unavailable
+    title: Identity provider JWKS endpoint unavailable
+    category: identity
+    part10_row: null
+    dependency: identity-provider
+    fault: "Make the JWKS endpoint unreachable; tokens keep being presented."
+    compositions: {B0: not-applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. Needs a disposable identity provider in the CPU lab and short-lived synthetic tokens."
+    prerequisites: ["Disposable IdP with synthetic tenant tokens."]
+    injection: {method: "scale the disposable IdP to 0", reversible: true, self_expiring: false}
+    proof: ["JWKS URL unreachable from the gateway namespace."]
+    impacted_population: "Requests after the JWKS cache expires and tokens need verification against new keys."
+    policy_target: "Valid cached keys keep verifying until cacheDuration; then requests fail closed."
+    expected_behavior:
+      - {id: E1, statement: "Envoy Gateway caches the JWKS for cacheDuration, default 300 s.", basis: source-derived, sources: [{project: envoyproxy/gateway, ref: v1.8.1, path: api/v1alpha1/jwt_types.go, note: "re-read 2026-12-14"}]}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Requests accepted without verification."]
+    recovery_objective: {definition: "Verification resumes after the IdP returns.", basis: policy}
+    configured_timings:
+      - {name: JWKS cacheDuration, value: "300 s default", kind: configured-delay, note: "source-derived default; the effective value is read from the SecurityPolicy at run time"}
+    evidence: [requests.jsonl]
+    cleanup: ["Restore the IdP."]
+    uncertainty: []
+
+  - id: jwt-key-rotation
+    title: Signing key rotation
+    category: identity
+    part10_row: null
+    dependency: identity-provider
+    fault: "Rotate the IdP signing key while clients hold tokens signed by the old key."
+    compositions: {B0: not-applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet; needs the disposable IdP."
+    prerequisites: ["Disposable IdP supporting key rotation."]
+    injection: {method: "publish a new key, retire the old", reversible: true, self_expiring: false}
+    proof: ["JWKS contents changed."]
+    impacted_population: "Tokens signed by the retired key."
+    policy_target: "Overlap window: both keys valid during rotation; retired key rejected after."
+    expected_behavior:
+      - {id: E1, statement: "Rotation without overlap fails clients until the cache refreshes.", basis: design}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Retired keys accepted past the overlap."]
+    recovery_objective: {definition: "New tokens verify.", basis: policy}
+    evidence: [requests.jsonl]
+    cleanup: ["Restore the original key set."]
+    uncertainty: []
+
+  - id: rate-limiter-unavailable
+    title: Rate limit service or Redis unavailable
+    category: rate-limit
+    part10_row: Rate limiter or Redis down
+    dependency: rate-limiter
+    fault: "Scale Redis behind the rate limit service to 0."
+    compositions: {B0: not-applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. Needs the rate limit service and Redis deployed in the CPU lab, and a quota low enough to observe enforcement before the fault."
+    prerequisites: ["Global rate limit with Redis.", "A synthetic tenant with a small quota."]
+    injection: {method: "scale Redis to 0", reversible: true, self_expiring: false}
+    proof: ["Redis Pods gone; the rate limit service reports backend errors."]
+    impacted_population: "All requests on rate-limited routes."
+    policy_target: "Whatever failClosed is set to, chosen on purpose and alerted on."
+    expected_behavior:
+      - {id: E1, statement: "With failClosed unset (false), requests pass without quota while the limiter is down; with true, the gateway returns 500.", basis: source-derived, sources: [{project: envoyproxy/gateway, ref: v1.8.1, path: api/v1alpha1/envoygateway_types.go, note: "re-read 2026-12-14"}]}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["An undocumented fail-open."]
+    recovery_objective: {definition: "Quota enforced again.", basis: policy}
+    evidence: [requests.jsonl]
+    cleanup: ["Restore Redis replicas."]
+    uncertainty: ["Which value B1 configures is the security work's decision; the exercise reads it at run time."]
+
+  - id: tenant-processor-unavailable
+    title: Tenant-salt processor unavailable
+    category: tenant-processor
+    part10_row: null
+    dependency: tenant-processor
+    fault: "Scale the tenant-salt processor to 0."
+    split_from: "Mission 8.2 body processor unavailable/timeout/malformed"
+    compositions: {B0: not-applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. Needs the Part 9 processor deployed in the CPU lab."
+    prerequisites: ["Processor deployed with failOpen false."]
+    injection: {method: "scale to 0", reversible: true, self_expiring: false}
+    proof: ["Processor endpoints empty."]
+    impacted_population: "Every inference request."
+    policy_target: "Fail closed: no request reaches the picker without its tenant salt."
+    expected_behavior:
+      - {id: E1, statement: "Configured fail-closed (Part 9).", basis: configured}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["A request served without the salt."]
+    recovery_objective: {definition: "Default criteria after restore.", basis: policy}
+    evidence: [requests.jsonl]
+    cleanup: ["Restore replicas."]
+    uncertainty: []
+
+  - id: tenant-processor-timeout
+    title: Tenant-salt processor times out
+    category: tenant-processor
+    part10_row: null
+    dependency: tenant-processor
+    fault: "Delay the processor's responses beyond the ext_proc message timeout."
+    split_from: "Mission 8.2 body processor unavailable/timeout/malformed"
+    compositions: {B0: not-applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet; needs a processor build with a test-only delay switch."
+    prerequisites: ["Processor with a test delay switch."]
+    injection: {method: "enable the delay switch", reversible: true, self_expiring: false}
+    proof: ["Processor latency above the timeout."]
+    impacted_population: "Every inference request."
+    policy_target: "Fail closed on timeout."
+    expected_behavior:
+      - {id: E1, statement: "Timeout treated as failure with failOpen false.", basis: configured}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["A request served without the salt."]
+    recovery_objective: {definition: "Default criteria.", basis: policy}
+    evidence: [requests.jsonl]
+    cleanup: ["Disable the switch."]
+    uncertainty: []
+
+  - id: tenant-processor-malformed
+    title: Tenant-salt processor returns malformed output
+    category: tenant-processor
+    part10_row: null
+    dependency: tenant-processor
+    fault: "Make the processor return a malformed mutation."
+    split_from: "Mission 8.2 body processor unavailable/timeout/malformed"
+    compositions: {B0: not-applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet; needs a processor build with a test-only malformed-output switch."
+    prerequisites: ["Processor with a test switch."]
+    injection: {method: "enable the switch", reversible: true, self_expiring: false}
+    proof: ["Processor emits the malformed mutation."]
+    impacted_population: "Every inference request."
+    policy_target: "Rejected; never forwarded with a wrong or missing salt."
+    expected_behavior:
+      - {id: E1, statement: "Unverified until tested.", basis: unverified}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Cross-tenant cache sharing."]
+    recovery_objective: {definition: "Default criteria.", basis: policy}
+    evidence: [requests.jsonl]
+    cleanup: ["Disable the switch."]
+    uncertainty: []
+
+  - id: gateway-tls-failure
+    title: Gateway TLS certificate invalid or expired
+    category: gateway-tls
+    part10_row: null
+    dependency: gateway-tls
+    fault: "Replace the listener certificate with an expired synthetic one."
+    compositions: {B0: not-applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: false
+        status: not-implemented
+        reason: "No adapter yet; the CPU lab's gateway URL is plain HTTP through a port mapping."
+    prerequisites: ["TLS listener in the lab."]
+    injection: {method: "swap the certificate Secret", reversible: true, self_expiring: false}
+    proof: ["Handshake fails with a certificate error."]
+    impacted_population: "Every client."
+    policy_target: "Clients reject; no downgrade to plaintext."
+    expected_behavior:
+      - {id: E1, statement: "Handshake fails.", basis: design}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Plaintext fallback."]
+    recovery_objective: {definition: "Valid certificate restored.", basis: policy}
+    evidence: [client handshake results]
+    cleanup: ["Restore the Secret."]
+    uncertainty: []
+
+  - id: secret-sync-failure
+    title: Secret synchronization fails
+    category: secret-sync
+    part10_row: null
+    dependency: secret-sync
+    fault: "Make the external secret store unreachable for External Secrets."
+    compositions: {B0: not-applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet; needs External Secrets with a disposable store in the lab."
+    prerequisites: ["External Secrets with a disposable store."]
+    injection: {method: "block the store", reversible: true, self_expiring: false}
+    proof: ["ExternalSecret SecretSyncedError condition."]
+    impacted_population: "New pods needing rotated credentials."
+    policy_target: "Existing Secrets keep working; rotation alerts."
+    expected_behavior:
+      - {id: E1, statement: "Existing Secrets remain; new values do not arrive.", basis: design}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Secret values in evidence."]
+    recovery_objective: {definition: "Sync resumes.", basis: policy}
+    evidence: [ExternalSecret conditions]
+    cleanup: ["Unblock the store."]
+    uncertainty: []
+
+  - id: network-policy-effective
+    title: Effective NetworkPolicy set enforces the intended paths
+    category: network-policy
+    part10_row: null
+    dependency: network-policy
+    fault: "Apply a scoped temporary deny for one intended path and prove that the effective policy set enforces it."
+    compositions: {B0: not-applicable, B1: applicable, B3: unqualified}
+    tiers:
+      cpu:
+        required: true
+        status: not-implemented
+        reason: "No adapter yet. Needs an enforcing CNI in the CPU lab and the resolved effective policy set (F41): an additive deny cannot revoke a broader allow."
+    prerequisites: ["Enforcing CNI verified."]
+    injection: {method: "temporary scoped policy", reversible: true, self_expiring: false}
+    proof: ["Permitted and forbidden connection probes."]
+    impacted_population: "The targeted path only."
+    policy_target: "Least-privilege paths enforced; test policies never weaken production ones."
+    expected_behavior:
+      - {id: E1, statement: "NetworkPolicies are additive allow rules.", basis: documentation-derived}
+    observed_behavior: {status: not-observed, evidence: []}
+    forbidden: ["Claiming a fault from an accepted but unenforced policy."]
+    recovery_objective: {definition: "Original policy set restored.", basis: policy}
+    evidence: [probe results]
+    cleanup: ["Delete the temporary policy."]
+    uncertainty: []

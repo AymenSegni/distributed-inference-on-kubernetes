@@ -1,0 +1,7 @@
+description: A passing record from another lock (an older or different B1 pin set).
+composition: B1
+environment: staging
+classes: [in-place]
+mutations:
+  - {op: set, check: rolling-drain, field: composition_sha256, value: "0000000000000000000000000000000000000000000000000000000000000000"}
+expect: {decision: HOLD, held: {"failure:rolling-drain": composition-hash-mismatch}}

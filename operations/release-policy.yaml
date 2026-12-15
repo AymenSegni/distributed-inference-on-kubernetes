@@ -1,0 +1,178 @@
+# Release policy for the support assistant (Part 12, Step 5 and "Qualifying";
+# DI-OPERATE-01 M6, spec 9.4, F05, F51).
+#
+# Form: composed. Says which evidence records (schemas/evidence-result.schema.json)
+# a change needs, by composition, change class (operations/change-classes.yaml)
+# and environment, before operations/release-gate may answer PROMOTE_ELIGIBLE.
+# Schema: schemas/release-policy.schema.json.
+# Validation status: static-validated (schema, cross-reference and decision tests
+# in operations/release-gate/tests). The policy has decided nothing real yet: no
+# required evidence exists for any composition on 14 December 2026, so every
+# real evaluation is HOLD.
+#
+# Rules the gate applies (operations/release-gate/README.md has the detail):
+# - A record counts only for the composition and the exact lock file hash given
+#   to the gate, at or above the required validation scope, in an allowed
+#   environment kind, fresh, with current artifact digests, and not ambiguous.
+# - Scope is ordered, but a requirement may also name the environment kinds
+#   allowed. A CPU pass (integration-validated on kind-cpu) never satisfies a
+#   gpu-validated requirement.
+# - Any eligible FAIL is REJECT. Missing, stale, mismatched, duplicate, invalid,
+#   SKIPPED, NOT_RUN, ERROR or INCONCLUSIVE required evidence is HOLD.
+# - PROMOTE_ELIGIBLE starts nothing. Production needs the approvals the change
+#   classes list, given by people; the gate never deploys or edits a route.
+schema_version: 1
+policy_id: support-assistant-release
+policy_version: "1.0.0"
+registry: compositions/registry.yaml
+scope_order: [source-derived, design, static-validated, integration-validated, gpu-validated, production-observed]
+freshness_hours:
+  static-validated: 720
+  integration-validated: 168
+  gpu-validated: 336
+  production-observed: 168
+environments:
+  staging:
+    description: Isolated pre-production cluster or the CPU lab; no live tenant traffic.
+    human_approval: false
+  production:
+    description: The cluster that serves the three tenants.
+    human_approval: true
+
+# Every check a requirement may name. An unknown check in a requirement is a
+# policy error (exit 3), never a skip. owner names the package that emits it.
+checks:
+  # Part 9 security cases (tests/security/cases, CPU gateway integration)
+  - {kind: security, id: security-authn-credentials, owner: M2, min_scope: integration-validated, environment_kinds: [kind-cpu, gpu-lab], artifacts: [manifests/09-security/30-security-policies.yaml]}
+  - {kind: security, id: security-tenant-valid-identities, owner: M2, min_scope: integration-validated, environment_kinds: [kind-cpu, gpu-lab], artifacts: [manifests/09-security/30-security-policies.yaml]}
+  - {kind: security, id: security-identity-entitlement-denials, owner: M2, min_scope: integration-validated, environment_kinds: [kind-cpu, gpu-lab], artifacts: [manifests/09-security/50-tenant-salt.yaml]}
+  - {kind: security, id: security-malformed-oversized, owner: M2, min_scope: integration-validated, environment_kinds: [kind-cpu, gpu-lab]}
+  - {kind: security, id: security-route-allowlist, owner: M2, min_scope: integration-validated, environment_kinds: [kind-cpu, gpu-lab], artifacts: [manifests/09-security/40-inference-route.yaml]}
+  - {kind: security, id: security-body-rewrite-reaches-backend, owner: M2, min_scope: integration-validated, environment_kinds: [kind-cpu, gpu-lab], artifacts: [manifests/09-security/50-tenant-salt.yaml]}
+  - {kind: security, id: security-quota-per-tenant, owner: M2, min_scope: integration-validated, environment_kinds: [kind-cpu, gpu-lab]}
+  - {kind: security, id: security-network-policy-probes, owner: M2, min_scope: integration-validated, environment_kinds: [kind-cpu, gpu-lab], artifacts: [manifests/09-security/80-network-policies.yaml]}
+  - {kind: security, id: security-artifact-tamper-blocks-start, owner: M2, min_scope: integration-validated, environment_kinds: [kind-cpu, gpu-lab], artifacts: [manifests/09-security/90-support-assistant-hardened.yaml]}
+  # Part 11 failure exercises (operations/failure-contract.yaml ids), CPU tier
+  - {kind: failure, id: picker-unavailable, owner: M4/M5, min_scope: integration-validated, environment_kinds: [kind-cpu]}
+  - {kind: failure, id: picker-leader-loss, owner: M4/M5, min_scope: integration-validated, environment_kinds: [kind-cpu]}
+  - {kind: failure, id: pod-drain, owner: M4/M5, min_scope: integration-validated, environment_kinds: [kind-cpu]}
+  - {kind: failure, id: rolling-drain, owner: M4/M5, min_scope: integration-validated, environment_kinds: [kind-cpu]}
+  - {kind: failure, id: stream-interrupted, owner: M4/M5, min_scope: integration-validated, environment_kinds: [kind-cpu]}
+  - {kind: failure, id: candidate-stop-service, owner: M4/M5, min_scope: integration-validated, environment_kinds: [kind-cpu]}
+  - {kind: failure, id: generation-mismatch, owner: M3/M5, min_scope: integration-validated, environment_kinds: [kind-cpu]}
+  - {kind: failure, id: storage-invalid-revision, owner: M4/M5, min_scope: integration-validated, environment_kinds: [kind-cpu]}
+  # Gateway-dependency faults: the failure contract owns these IDs (one owner per fault).
+  - {kind: failure, id: tenant-processor-unavailable, owner: M4/M5, min_scope: integration-validated, environment_kinds: [kind-cpu]}
+  - {kind: failure, id: tenant-processor-timeout, owner: M4/M5, min_scope: integration-validated, environment_kinds: [kind-cpu]}
+  - {kind: failure, id: tenant-processor-malformed, owner: M4/M5, min_scope: integration-validated, environment_kinds: [kind-cpu]}
+  - {kind: failure, id: rate-limiter-unavailable, owner: M4/M5, min_scope: integration-validated, environment_kinds: [kind-cpu]}
+  # GPU tier: only gpu-validated records from a GPU lab satisfy these
+  - {kind: failure, id: kv-handshake-failure, owner: M5, min_scope: gpu-validated, environment_kinds: [gpu-lab]}
+  - {kind: failure, id: kv-lease-expiry, owner: M5, min_scope: gpu-validated, environment_kinds: [gpu-lab]}
+  - {kind: failure, id: prefill-active-loss, owner: M5, min_scope: gpu-validated, environment_kinds: [gpu-lab]}
+  - {kind: failure, id: generation-mismatch-gpu, owner: M3/M5, min_scope: gpu-validated, environment_kinds: [gpu-lab], match_id: generation-mismatch}
+  - {kind: failure, id: spot-node-interruption, owner: M5, min_scope: gpu-validated, environment_kinds: [gpu-lab]}
+  # Part 14, Part 15
+  - {kind: governance, id: telemetry-markers, owner: M8, min_scope: integration-validated, environment_kinds: [kind-cpu, gpu-lab]}
+  - {kind: release, id: promotion-gate, owner: M9, min_scope: static-validated, environment_kinds: [local-unit, ci-unit]}
+
+# Required checks per composition, change class and environment. The gate takes
+# the union of `always` and every class the change has.
+requirements:
+  B1:
+    always:
+      staging:
+        - security-authn-credentials
+        - security-tenant-valid-identities
+        - security-identity-entitlement-denials
+        - security-route-allowlist
+        - security-body-rewrite-reaches-backend
+        - security-network-policy-probes
+      production:
+        - security-authn-credentials
+        - security-tenant-valid-identities
+        - security-identity-entitlement-denials
+        - security-malformed-oversized
+        - security-route-allowlist
+        - security-body-rewrite-reaches-backend
+        - security-quota-per-tenant
+        - tenant-processor-unavailable
+        - tenant-processor-timeout
+        - tenant-processor-malformed
+        - rate-limiter-unavailable
+        - security-network-policy-probes
+        - picker-unavailable
+        - telemetry-markers
+    in-place:
+      staging: [rolling-drain, pod-drain, stream-interrupted]
+      production: [rolling-drain, pod-drain, stream-interrupted, prefill-active-loss]
+    picker-recreate:
+      staging: [picker-unavailable, picker-leader-loss]
+      production: [picker-unavailable, picker-leader-loss]
+    route-only:
+      staging: [candidate-stop-service, generation-mismatch]
+      production: [candidate-stop-service, generation-mismatch, generation-mismatch-gpu, kv-handshake-failure, promotion-gate]
+    webhook-rejected:
+      staging: []
+      production: []
+    stop-apply-start:
+      staging: [security-artifact-tamper-blocks-start, storage-invalid-revision]
+      production: [security-artifact-tamper-blocks-start, storage-invalid-revision, kv-handshake-failure, kv-lease-expiry, prefill-active-loss, spot-node-interruption, promotion-gate]
+  B3:
+    # Upgrade candidate: staging qualification only (Part 12 worked example).
+    always:
+      staging: [security-authn-credentials, security-route-allowlist, security-body-rewrite-reaches-backend, picker-unavailable]
+    in-place:
+      staging: [rolling-drain]
+    picker-recreate:
+      staging: [picker-unavailable, picker-leader-loss]
+    route-only:
+      staging: [candidate-stop-service, generation-mismatch]
+    webhook-rejected:
+      staging: []
+    stop-apply-start:
+      staging: [security-artifact-tamper-blocks-start, storage-invalid-revision]
+
+# Which compositions may be promoted where. B2 has no lock and can never be
+# named; B3 is a candidate and never goes to production; B0 is historical.
+promotable:
+  staging: [B1, B3]
+  production: [B1]
+
+# Checks that may be absent, each with an environment and a reason. Absent
+# optional checks do not hold; a FAIL in one still rejects. None is optional for
+# B1 today: every listed requirement is mandatory.
+optional: []
+
+# F05: what release strategies exist for B1 and B3, from verified sources
+# (docs/operate-closure/baseline.md, 14 December 2026).
+release_strategy:
+  supported:
+    - id: generation-isolated-cutover
+      classes: [route-only]
+      description: >-
+        Run the new generation as a separate LLMInferenceService with its own
+        pool, Deployments, peers and caches; verify it with no live traffic;
+        move traffic by changing the user-managed route or committing the stop
+        annotation on the old member; keep the old fleet until the new one is
+        accepted. Needs capacity for both fleets.
+    - id: stop-apply-start
+      classes: [stop-apply-start]
+      description: Declared downtime; no two generations ever run together.
+  unsupported:
+    - id: weighted-inferencepool-canary
+      reason: >-
+        Weighted routing across several InferencePools needs Envoy Gateway
+        v1.11 or later (Agent Router v1.3.0 release notes). No Envoy Gateway
+        v1.11 release exists; the latest is v1.10.1 (10 December 2026), where a
+        rule with more than one InferencePool returns HTTP 500. KServe
+        v0.22.0-rc1's kserve-deps.env pins Envoy Gateway v1.8.1. B1 runs Envoy
+        AI Gateway v1.1.0, where KServe v0.21.0's own e2e suite runs the pool
+        canary on Istio only. Weighted pool canaries are unavailable on every
+        released Envoy Gateway; do not emulate one with Service backends and
+        call it the same thing.
+      sources:
+        - docs/operate-closure/baseline.md
+        - compositions/registry.yaml (B3 known_incompatibilities)
+    - id: weight-zero-rollback
+      reason: KServe v0.21.0 omits stopped route-group members because a weight-0 backendRef still leaks traffic on Envoy Gateway (router_group_routing.go, as cited in Part 12).

@@ -1,0 +1,7 @@
+description: Production in-place change without the GPU prefill-loss exercise.
+composition: B1
+environment: production
+classes: [in-place]
+mutations:
+  - {op: drop, check: prefill-active-loss}
+expect: {decision: HOLD, held: {"failure:prefill-active-loss": missing}}

@@ -1,0 +1,7 @@
+description: A CPU integration record older than its 168 h freshness window.
+composition: B1
+environment: staging
+classes: [in-place]
+mutations:
+  - {op: age, check: security-route-allowlist, hours: 200}
+expect: {decision: HOLD, held: {"security:security-route-allowlist": stale}}

@@ -1,0 +1,158 @@
+# Failure runner: offline tests on every pull request; CPU integration on demand and on schedule.
+#
+# Provenance: composed for DI-OPERATE-01 (M4, M5). Validation status: written
+# and linted (actionlint), not yet run on GitHub. The cpu-integration job has
+# never run; it depends on the CPU lab scripts in operations/cpu-lab/.
+#
+# Permissions: read-only repository contents; no secrets, no cloud
+# credentials, no GPU. Every action is pinned to a commit SHA.
+#
+# Time budget of cpu-integration (an estimate, not an observation; record the
+# observed time after the first runs and adjust): lab bootstrap and readiness,
+# owned by operations/cpu-lab/, unknown until measured; each of the 5 executable
+# exercises takes about 6 to 10 minutes (60-90 s baseline, 60-120 s fault
+# window, restoration up to 300 s, three or more recovery windows, a request
+# timeout of evaluation lag); required exercises without an adapter produce a
+# NOT_RUN record at once. Exercises run one after another on one disposable
+# cluster: they share mutation targets, so they are never parallel.
+name: failure-runner
+
+on:
+  pull_request:
+    paths:
+      - "operations/failure-contract.yaml"
+      - "operations/failure-runner/**"
+      - "operations/exercises/**"
+      - "operations/gpu-qualification/**"
+      - "schemas/**"
+      - "compositions/**"
+      - "scripts/test-failure-runner.sh"
+      - ".github/workflows/failure-runner.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "41 5 * * 2"   # weekly extended CPU run, so drift shows up without a change
+
+permissions: {}
+
+concurrency:
+  group: failure-runner-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+env:
+  UV_VERSION: "0.9.16"
+
+jobs:
+  offline:
+    name: Unit, fixture and legacy-reproduction tests (no cluster)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+
+      - name: Offline tests (scripts/test-failure-runner.sh)
+        run: scripts/test-failure-runner.sh
+
+  cpu-integration:
+    name: CPU integration on a disposable kind cluster
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    needs: offline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      FAILURE_RUNNER_ENVIRONMENT: di-operate-cpu
+      RUN_ID: ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Set paths
+        run: |
+          {
+            echo "DI_OPERATE_LAB_STATE_DIR=${RUNNER_TEMP}/di-operate-cpu"
+            echo "RESULTS_DIR=${RUNNER_TEMP}/failure-results"
+          } >> "${GITHUB_ENV}"
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+
+      - name: Bootstrap the CPU lab
+        timeout-minutes: 45
+        run: |
+          set -euo pipefail
+          mkdir -p "${DI_OPERATE_LAB_STATE_DIR}" "${RESULTS_DIR}"
+          operations/cpu-lab/bootstrap.sh
+
+      - name: Verify the lab is ready
+        timeout-minutes: 15
+        run: operations/cpu-lab/verify-ready.sh
+
+      - name: Run every planned CPU exercise
+        id: run
+        timeout-minutes: 75
+        run: |
+          set -uo pipefail
+          runner() { uv run --project operations/failure-runner --locked failure-runner "$@"; }
+          runner plan --composition B1 --tier cpu --output "${RESULTS_DIR}/plan.json"
+          status=0
+          runner run --composition B1 --tier cpu \
+            --environment "${FAILURE_RUNNER_ENVIRONMENT}" \
+            --env-file "${DI_OPERATE_LAB_STATE_DIR}/lab.env" \
+            --allowlist "${DI_OPERATE_LAB_STATE_DIR}/sandbox-allowlist.yaml" \
+            --all-planned --results-dir "${RESULTS_DIR}" --run-id "${RUN_ID}" || status=$?
+          echo "run exit status: ${status}"
+          echo "status=${status}" >> "${GITHUB_OUTPUT}"
+
+      - name: Summarize and aggregate
+        id: gate
+        if: ${{ !cancelled() }}
+        run: |
+          set -uo pipefail
+          runner() { uv run --project operations/failure-runner --locked failure-runner "$@"; }
+          runner summarize --run-dir "${RESULTS_DIR}/${RUN_ID}" || true
+          status=0
+          runner aggregate --composition B1 --tier cpu --run-dir "${RESULTS_DIR}/${RUN_ID}" \
+            --plan "${RESULTS_DIR}/plan.json" --output "${RESULTS_DIR}/aggregate.json" >/dev/null || status=$?
+          jq -r '"decision: \(.decision) - \(.reason)"' "${RESULTS_DIR}/aggregate.json" || true
+          echo "status=${status}" >> "${GITHUB_OUTPUT}"
+
+      - name: Clean up the lab
+        if: always()
+        timeout-minutes: 15
+        run: operations/cpu-lab/cleanup.sh
+
+      - name: Upload every per-exercise record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failure-runner-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/failure-results/
+            ${{ runner.temp }}/di-operate-cpu/logs/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Fail unless every required exercise passed
+        if: ${{ !cancelled() }}
+        env:
+          GATE_STATUS: ${{ steps.gate.outputs.status }}
+        run: |
+          echo "aggregate exit status: ${GATE_STATUS:-missing}"
+          [ "${GATE_STATUS:-1}" = "0" ]

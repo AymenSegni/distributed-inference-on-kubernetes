@@ -1,0 +1,52 @@
+# CPU lab only: the store behind Envoy Gateway's global rate limit, at the
+# address security/gateway-config/envoy-gateway-ratelimit.fragment.yaml names
+# (redis.envoy-gateway-system.svc.cluster.local:6379). Valkey 8.1 speaks the
+# Redis protocol the rate limit service uses. No persistence, no auth: a
+# disposable lab store, never a production one.
+# Form: composed for DI-OPERATE-01. Image pinned by index digest, 15 December 2026.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: envoy-gateway-system
+  labels:
+    app.kubernetes.io/name: rate-limit-store
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rate-limit-store
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rate-limit-store
+    spec:
+      containers:
+        - name: valkey
+          image: docker.io/valkey/valkey:8.1-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
+          args: [valkey-server, --save, "", --appendonly, "no"]
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            tcpSocket:
+              port: redis
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: envoy-gateway-system
+spec:
+  selector:
+    app.kubernetes.io/name: rate-limit-store
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis

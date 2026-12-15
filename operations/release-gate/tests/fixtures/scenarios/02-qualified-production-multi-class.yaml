@@ -1,0 +1,5 @@
+description: A change that is in-place and route-only at once; the union of both requirement sets passes, GPU records included.
+composition: B1
+environment: production
+classes: [in-place, route-only]
+expect: {decision: PROMOTE_ELIGIBLE, human_approval: true, approvers: [service-owner]}

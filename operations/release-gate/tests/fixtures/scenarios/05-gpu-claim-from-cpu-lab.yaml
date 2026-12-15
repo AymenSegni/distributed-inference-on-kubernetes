@@ -1,0 +1,7 @@
+description: A record that claims gpu-validated but ran on the CPU lab is inconsistent and disregarded.
+composition: B1
+environment: production
+classes: [stop-apply-start]
+mutations:
+  - {op: set, check: kv-lease-expiry, field: environment.kind, value: kind-cpu}
+expect: {decision: HOLD, held: {"failure:kv-lease-expiry": invalid-record}, issues: [invalid-record]}

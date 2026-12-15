@@ -1,0 +1,98 @@
+{
+  "artifacts": [],
+  "assertions": [
+    {
+      "expected": true,
+      "id": "envoy-proxy->tenant-salt:9000",
+      "observed": true,
+      "requirement": "5.1 positive policy connection",
+      "status": "PASS"
+    },
+    {
+      "expected": true,
+      "id": "prometheus->picker:9090",
+      "observed": true,
+      "requirement": "5.1 positive policy connection",
+      "status": "PASS"
+    },
+    {
+      "expected": false,
+      "id": "stranger->decode:8000",
+      "observed": false,
+      "requirement": "5.1 negative policy connection",
+      "status": "PASS"
+    },
+    {
+      "expected": false,
+      "id": "stranger->picker:9002",
+      "observed": false,
+      "requirement": "5.1 negative policy connection",
+      "status": "PASS"
+    },
+    {
+      "expected": false,
+      "id": "stranger->tenant-salt:9000",
+      "observed": false,
+      "requirement": "5.1 negative policy connection",
+      "status": "PASS"
+    },
+    {
+      "expected": false,
+      "id": "grafana->decode:8000",
+      "observed": false,
+      "requirement": "5.1 negative policy connection",
+      "status": "PASS"
+    },
+    {
+      "expected": false,
+      "id": "envoy-gateway-controller->picker:9002",
+      "observed": false,
+      "requirement": "5.1 negative policy connection",
+      "status": "PASS"
+    },
+    {
+      "expected": false,
+      "id": "other-support-pod->decode:8000",
+      "observed": false,
+      "requirement": "5.1 negative policy connection",
+      "status": "PASS"
+    },
+    {
+      "expected": false,
+      "id": "other-support-pod->prefill:5600",
+      "observed": false,
+      "requirement": "5.1 negative policy connection",
+      "status": "PASS"
+    },
+    {
+      "expected": 9,
+      "id": "probes-ran",
+      "observed": 9,
+      "requirement": "every probe configured",
+      "status": "PASS"
+    }
+  ],
+  "check_id": "security-network-policy-probes",
+  "check_kind": "security",
+  "cleanup": {
+    "status": "NOT_NEEDED"
+  },
+  "composition_id": "B1",
+  "composition_sha256": "2211efeb0620321767d1042ed8e5a9dee320e66017e6edb1304f2f046daa859d",
+  "environment": {
+    "kind": "kind-cpu",
+    "name": "cpu-lab"
+  },
+  "events": [],
+  "finished_at": "2026-12-15T10:14:01Z",
+  "integration_subtype": "cpu-gateway",
+  "limitations": [
+    "CPU gateway integration with synthetic identities and payloads; proves no GPU cache isolation."
+  ],
+  "run_id": "security-network-policy-probes-2f416443bd78",
+  "schema_version": 1,
+  "source_commit": "187196aae147b5ccf662ad8bae2630e73d0199ed",
+  "started_at": "2026-12-15T10:13:38Z",
+  "status": "PASS",
+  "validation_scope": "integration-validated"
+}

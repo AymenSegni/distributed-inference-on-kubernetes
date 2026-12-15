@@ -1,0 +1,51 @@
+# Part 15: evaluator identity and operator permissions (10-identity.yaml)
+#
+# Form: composed for DI-OPERATE-01 (M9, F02). The evaluator pod needs no
+# Kubernetes API access: its ServiceAccount has no token mounted and no binding.
+# The people who run an evaluation get a namespaced Role limited to creating and
+# deleting the reference services and the evaluator Job in quality-eval.
+# The inference identity is separate: a JWT with tenant=quality-eval from the
+# Part 9 identity provider, accepted only by the evaluation gateway
+# (30-gateway.yaml). The production gateway's policy does not list that tenant.
+# Composition: B1 (proposed, not qualified).
+# Validation status: design. Schema-validated with kubeconform (core schemas, the
+# repository's pinned CRDs and, for Envoy Gateway kinds, the v1.8.1
+# envoy-gateway-crds.yaml release asset); statically checked by
+# quality/tests/test_eval_manifests.py. Not applied to a cluster: no
+# integration test has shown the isolation it describes.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: quality-evaluator
+  namespace: quality-eval
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: quality-eval-operator
+  namespace: quality-eval
+rules:
+  - apiGroups: [serving.kserve.io]
+    resources: [llminferenceservices]
+    verbs: [get, list, watch, create, delete]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list, watch, create, delete]
+  - apiGroups: [""]
+    resources: [pods, pods/log]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: quality-eval-operator
+  namespace: quality-eval
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: QUALITY_EVAL_OPERATORS            # placeholder: your identity provider's group
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: quality-eval-operator

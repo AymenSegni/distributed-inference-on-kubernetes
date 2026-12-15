@@ -1,0 +1,228 @@
+# Part 13, GPU idle cost (finops-rules.yaml)
+# https://aymensegni.com/posts/distributed-inference-13-finops#what-vllm-reports
+#
+# Form: derived. The article's finops-rules.yaml block, corrected (DI-OPERATE-01, M7, F19):
+#   - no `or vector(0)`: when telemetry is missing, stale or incomplete, the
+#     idle and not-serving records are absent and support:finops_telemetry_state
+#     says unknown. A missing series never reads as zero idle replicas;
+#   - GPUs are counted from each pod's GPU request (kube-state-metrics), so a
+#     tensor-parallel pod with two GPUs counts two, and a pod with several
+#     engines counts once; the article counted vLLM series, one per engine;
+#   - billed capacity is restricted to the support assistant's node pool and
+#     deduplicated by node, so OpenRL's pool and duplicate scrapes do not count;
+#   - a pod is idle only with fresh telemetry and at least 48 samples (80% of
+#     15 minutes at the 15 s scrape interval of manifests/05-baseline/
+#     servicemonitor.yaml); counter resets are handled by increase();
+#   - support:gpu_billed is an operational capacity estimate, not the bill.
+#     benchmarks/finops reconciles it against billed GPU-hours.
+# Validation status: static-validated. `promtool test rules
+# benchmarks/queries/tests/finops-rules.test.yaml` with promtool 3.16.0 (run by
+# scripts/test-finops.sh). Not run against a live Prometheus or cluster.
+#
+# Sources (read 14 December 2026):
+#   vLLM v0.34.0 vllm/v1/metrics/loggers.py: vllm:num_requests_running,
+#     vllm:num_requests_waiting, vllm:prompt_tokens, vllm:generation_tokens,
+#     labels model_name and engine. B1 executes v0.35.0; re-check names there.
+#   kube-state-metrics v2.20.0 (chart 9.1.0, bundled by kube-prometheus-stack
+#     94.2.2) docs/metrics: kube_pod_container_resource_requests (node label),
+#     kube_pod_status_ready, kube_pod_status_phase, kube_node_status_capacity,
+#     kube_node_labels.
+#
+# Deployment-specific values to check before use:
+#   - kube_node_labels carries label_cloud_google_com_gke_nodepool only if
+#     kube-state-metrics runs with metricLabelsAllowlist
+#     nodes=[cloud.google.com/gke-nodepool]; the chart default is empty. Without
+#     it support:gpu_billed is absent and the state is unknown.
+#   - the pool name h100-pool is Part 5's; ComputeClass auto-created pools
+#     (Part 13) have other names and must be added to the matcher.
+#   - job="kube-state-metrics" is kube-prometheus-stack's job label.
+#   - every pod in namespace support that requests nvidia.com/gpu is expected
+#     to be a vLLM engine. A GPU pod of anything else makes the state unknown.
+groups:
+  - name: support-finops
+    rules:
+      # GPUs held by each scheduled, non-terminal GPU pod in support (dedup by container).
+      - record: support:gpu_pod_gpus
+        expr: |
+          sum by (namespace, pod, node) (
+            max by (namespace, pod, container, node) (
+              kube_pod_container_resource_requests{namespace="support", resource="nvidia_com_gpu", node!=""}
+            )
+          ) > 0
+          unless on (namespace, pod)
+            (max by (namespace, pod) (kube_pod_status_phase{namespace="support", phase=~"Succeeded|Failed"}) == 1)
+
+      # Nodes of the support assistant's GPU pool.
+      - record: support:gpu_pool_node
+        expr: |
+          max by (node) (kube_node_labels{label_cloud_google_com_gke_nodepool=~"h100-pool"})
+
+      # GPU capacity of the pool's nodes, one value per node: an operational estimate.
+      - record: support:gpu_billed
+        expr: |
+          sum(
+            max by (node) (kube_node_status_capacity{resource="nvidia_com_gpu"})
+            * on (node) group_left ()
+            support:gpu_pool_node
+          )
+
+      # GPU pods whose Ready condition is true.
+      - record: support:gpu_pod_ready_gpus
+        expr: |
+          support:gpu_pod_gpus
+            and on (namespace, pod)
+          (max by (namespace, pod) (kube_pod_status_ready{namespace="support", condition="true"}) == 1)
+
+      # Pods whose every series the idle test needs was sampled in the last 60 s.
+      - record: support:vllm_pod_reporting
+        expr: |
+          group by (namespace, pod) (time() - timestamp(vllm:num_requests_running{namespace="support"}) < 60)
+            and on (namespace, pod)
+          group by (namespace, pod) (time() - timestamp(vllm:num_requests_waiting{namespace="support"}) < 60)
+            and on (namespace, pod)
+          group by (namespace, pod) (time() - timestamp(vllm:prompt_tokens_total{namespace="support"}) < 60)
+            and on (namespace, pod)
+          group by (namespace, pod) (time() - timestamp(vllm:generation_tokens_total{namespace="support"}) < 60)
+
+      # Fewest samples of any running-requests series of the pod in 15 minutes.
+      - record: support:vllm_pod_samples_15m
+        expr: |
+          min by (namespace, pod) (count_over_time(vllm:num_requests_running{namespace="support"}[15m]))
+
+      # Activity over 15 minutes, all engines of the pod, duplicate scrapes collapsed.
+      - record: support:vllm_pod_activity_15m
+        expr: |
+          max by (namespace, pod) (max_over_time(vllm:num_requests_running{namespace="support"}[15m]))
+          + on (namespace, pod)
+          max by (namespace, pod) (max_over_time(vllm:num_requests_waiting{namespace="support"}[15m]))
+          + on (namespace, pod)
+          sum by (namespace, pod) (max by (namespace, pod, engine, model_name) (increase(vllm:prompt_tokens_total{namespace="support"}[15m])))
+          + on (namespace, pod)
+          sum by (namespace, pod) (max by (namespace, pod, engine, model_name) (increase(vllm:generation_tokens_total{namespace="support"}[15m])))
+
+      # Pod-level classification, valued in GPUs.
+      - record: support:vllm_pod_idle_gpus
+        expr: |
+          support:gpu_pod_gpus
+            and on (namespace, pod) support:vllm_pod_reporting
+            and on (namespace, pod) (support:vllm_pod_activity_15m == 0)
+            and on (namespace, pod) (support:vllm_pod_samples_15m >= 48)
+
+      - record: support:vllm_pod_active_gpus
+        expr: |
+          support:gpu_pod_gpus
+            and on (namespace, pod) support:vllm_pod_reporting
+            and on (namespace, pod) (support:vllm_pod_activity_15m > 0)
+
+      # Reporting, but neither idle nor active can be shown: too few samples or a missing series.
+      - record: support:vllm_pod_undetermined_gpus
+        expr: |
+          (support:gpu_pod_gpus and on (namespace, pod) support:vllm_pod_reporting)
+            unless on (namespace, pod) support:vllm_pod_idle_gpus
+            unless on (namespace, pod) support:vllm_pod_active_gpus
+
+      # Ready GPU pods without fresh vLLM telemetry: their state is unknown.
+      - record: support:gpu_pod_unknown_gpus
+        expr: |
+          support:gpu_pod_ready_gpus unless on (namespace, pod) support:vllm_pod_reporting
+
+      # vLLM telemetry from a pod that kube-state-metrics shows no GPU request for.
+      - record: support:vllm_pod_unmapped
+        expr: |
+          support:vllm_pod_reporting unless on (namespace, pod) support:gpu_pod_gpus
+
+      # GPU pods scheduled outside the pool whose capacity support:gpu_billed counts.
+      - record: support:gpu_pod_off_pool_gpus
+        expr: |
+          support:gpu_pod_gpus unless on (node) support:gpu_pool_node
+
+      - record: support:finops_ksm_up
+        expr: |
+          max(up{job="kube-state-metrics"}) == 1
+
+      # Present (value 1) only when every input the outputs need is known.
+      - record: support:finops_telemetry_complete
+        expr: |
+          support:finops_ksm_up
+            and on () support:gpu_billed
+            and on () absent(support:gpu_pod_unknown_gpus)
+            and on () absent(support:vllm_pod_undetermined_gpus)
+            and on () absent(support:vllm_pod_unmapped)
+            and on () absent(support:gpu_pod_off_pool_gpus)
+
+      # Explicit state. Exactly one of the two series exists at any evaluation.
+      - record: support:finops_telemetry_state
+        labels: {state: ok}
+        expr: support:finops_telemetry_complete
+      - record: support:finops_telemetry_state
+        labels: {state: unknown}
+        expr: absent(support:finops_telemetry_complete)
+
+      # 1 when complete, 0 when not: avg_over_time of this is the window's coverage.
+      # Absence of the completeness signal maps to 0 (not ok), the safe direction.
+      - record: support:finops_telemetry_ok
+        expr: |
+          support:finops_telemetry_complete
+            or on ()
+          absent(support:finops_telemetry_complete) * 0
+
+      # Why the state is unknown; one series per problem present.
+      - record: support:finops_telemetry_problem
+        labels: {problem: kube_state_metrics_down}
+        expr: absent(support:finops_ksm_up)
+      - record: support:finops_telemetry_problem
+        labels: {problem: no_pool_gpu_capacity}
+        expr: absent(support:gpu_billed)
+      - record: support:finops_telemetry_problem
+        labels: {problem: ready_pod_without_vllm_telemetry}
+        expr: count(support:gpu_pod_unknown_gpus)
+      - record: support:finops_telemetry_problem
+        labels: {problem: idle_state_undetermined}
+        expr: count(support:vllm_pod_undetermined_gpus)
+      - record: support:finops_telemetry_problem
+        labels: {problem: vllm_pod_without_gpu_request}
+        expr: count(support:vllm_pod_unmapped)
+      - record: support:finops_telemetry_problem
+        labels: {problem: gpu_pod_outside_pool}
+        expr: count(support:gpu_pod_off_pool_gpus)
+
+      # Outputs. Defined only when telemetry is complete; then zero is a real zero.
+      - record: support:vllm_idle_replicas
+        expr: |
+          (count(support:vllm_pod_idle_gpus) and on () support:finops_telemetry_complete)
+            or on ()
+          (support:finops_telemetry_complete * 0)
+
+      - record: support:vllm_idle_gpus
+        expr: |
+          (sum(support:vllm_pod_idle_gpus) and on () support:finops_telemetry_complete)
+            or on ()
+          (support:finops_telemetry_complete * 0)
+
+      # GPUs held by pods whose engine reports telemetry (serving or idle).
+      - record: support:gpu_engine_gpus
+        expr: |
+          (sum(support:gpu_pod_gpus and on (namespace, pod) support:vllm_pod_reporting) and on () support:finops_telemetry_complete)
+            or on ()
+          (support:finops_telemetry_complete * 0)
+
+      # Pool GPUs without a reporting engine: provisioning, pulling, loading or empty.
+      - record: support:gpu_not_serving
+        expr: |
+          (support:gpu_billed - on () support:gpu_engine_gpus) >= 0
+
+      - alert: SupportGPUReplicaIdle
+        expr: support:vllm_idle_replicas > 0
+        for: 1h
+        labels:
+          severity: ticket
+        annotations:
+          summary: "{{ $value }} support-assistant replica(s) held a GPU and served nothing for over an hour."
+
+      - alert: SupportFinOpsTelemetryUnknown
+        expr: support:finops_telemetry_state{state="unknown"} == 1
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Idle and not-serving GPU records are unknown; see support:finops_telemetry_problem."

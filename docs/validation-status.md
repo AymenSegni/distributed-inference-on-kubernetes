@@ -1,8 +1,8 @@
 # Validation status
 
-What has been checked for each artifact, by which tool, against which version, and what has not been checked. Nothing in this repository has run on a Kubernetes cluster or a GPU, so no artifact is runtime-validated. A passing CI run means the files are well formed for the pinned versions. It does not mean they serve a request.
+What has been checked for each artifact, by which tool, against which version, and what has not been checked. A passing CI run means the files are well formed for the pinned versions. It does not mean they serve a request.
 
-Two manifests have been run through KServe v0.21.0's admission and controller in envtest, which is an API server without nodes. That is marked where it applies, and it is not runtime validation.
+Until 14 December 2026 nothing in this repository had run on a Kubernetes cluster. Two manifests had been run through KServe v0.21.0's admission and controller in envtest, an API server without nodes; that is marked where it applies. On 14 December 2026 the CPU lab ([operations/cpu-lab](../operations/cpu-lab/)) ran end to end on kind with the llm-d inference simulator, and one failure exercise ran on it (see [Recorded runs](#recorded-runs)). Nothing has run on a GPU, so nothing is gpu-validated, and no composition is qualified: B2 does not exist.
 
 ## Statuses
 
@@ -12,6 +12,19 @@ Two manifests have been run through KServe v0.21.0's admission and controller in
 | Static-validated | Parsed and checked by the named tooling against the pinned versions and schemas |
 | Runtime-validated | Executed in a documented environment, with evidence. **No artifact has this status.** |
 | Experimental / untested | Proposed or incomplete; not claimed to work end to end |
+
+The operate work (DI-OPERATE-01) uses the vocabulary of its evidence model, which refines the statuses above without replacing their history. A single artifact can hold several statuses for different claims.
+
+| Status | Meaning | Relation to the statuses above |
+| --- | --- | --- |
+| source-derived | Inferred from a named upstream source at a named tag or commit | Refines documentation-derived |
+| design | A proposal, incomplete or untested | Same as experimental / untested |
+| static-validated | Syntax, schema, configuration loader or unit-level logic checked by a named tool, with its result | Same as static-validated |
+| integration-validated, with a subtype | Run against a real API server (`api-server`), a controller (`controller`), the CPU simulator (`cpu-simulator`) or the CPU simulator behind the real gateway (`cpu-gateway`), with evidence | New. The envtest runs of 2 December 2026 are `api-server` and `controller` |
+| gpu-validated | Run on real accelerators and connector paths, with evidence | The GPU form of runtime-validated. **Nothing has this status.** |
+| production-observed | A bounded observation under real operating conditions, with publishable evidence | **Nothing has this status.** |
+
+A passed unit test is not a passed cluster test. A record proves only its own scope, composition and verdict: an integration-validated record with verdict FAIL is evidence that the stack violated its contract, not that it works.
 
 ## Artifacts
 
@@ -40,10 +53,56 @@ Two manifests have been run through KServe v0.21.0's admission and controller in
 | Shell commands in the READMEs | Documentation-derived, adapted as listed in [provenance.md](provenance.md#command-adaptations-in-the-readmes) | Static-validated (syntax and lint only) | `bash -n` and shellcheck on every `bash` block | **Never executed.** gcloud, Helm and kubectl commands have not run against any project or cluster. |
 | `operations/runbook.md` | Derived | Documentation-derived | markdownlint, links | Not exercised |
 | `operations/failure-modes.md`, documented behaviour table | Derived | Documentation-derived | markdownlint, links | Not exercised |
-| `operations/failure-modes.md`, exercise steps and the `block-nixl` NetworkPolicy | Composed | Experimental / untested | `bash -n`, shellcheck; the policy's labels compared with the Deployments KServe's controller generates in envtest | Never run; no policy has been applied; enforcement is a property of your cluster |
+| `operations/failure-modes.md`, exercise steps and the `block-nixl` NetworkPolicy | Composed | Experimental / untested (the executable forms are the failure-runner exercises below) | `bash -n`, shellcheck; the policy's labels compared with the Deployments KServe's controller generates in envtest | Never run; no policy has been applied; enforcement is a property of your cluster |
 | `tests/kserve-v0.21.0/*_test.go` | Composed | Run on 2 December 2026, see its README | KServe v0.21.0's test suite, envtest Kubernetes 1.36.2 | Not in CI. Shows what KServe's code does with these files, not that they serve |
 | `post-training/README.md`, OpenRL quickstart | Derived | Documentation-derived | `bash -n`, shellcheck; the v0.0.9 bundle's checksum checked against the release's `checksums.sha256` | Never run; needs a DRA-enabled cluster |
 | `post-training/adapter-handoff-design.md` | Derived | Experimental / untested | markdownlint, links | A design; step 3 has no documented procedure |
+
+## Operate-closure artifacts (Parts 9 to 15)
+
+Statuses use the vocabulary above. Counts are from each package's test script, run on 15 December 2026 on macOS with no cluster.
+
+| Artifact | Status | Checked by | Not checked |
+| --- | --- | --- | --- |
+| `compositions/registry.yaml`, `compositions/*.lock.yaml` | source-derived (pins read at their tags), static-validated (yamllint; read by the runner and the release gate in their tests) | yamllint; runner and release-gate unit tests | B1 is proposed, not qualified; B2 does not exist; B3 is a candidate |
+| `schemas/*.schema.json` | static-validated | JSON parse; each package's tests validate their records against them | Nothing beyond the records the tests produce |
+| `docs/operate-closure/baseline.md`, `traceability.yaml` | source-derived | yamllint (traceability) | — |
+| `operations/failure-contract.yaml` | static-validated (schema and cross-reference checks); the `picker-unavailable` row also integration-validated (`cpu-gateway`), observed once, verdict FAIL | `scripts/test-failure-runner.sh` | Every other row is not observed |
+| `operations/failure-runner/` | static-validated: 201 offline tests, including reproductions of the defects of the harness published in Part 11; executed once against the CPU lab | `scripts/test-failure-runner.sh` (pytest, uv-locked) | Only one exercise has run on a cluster |
+| `operations/exercises/picker_unavailable.py` | integration-validated (`cpu-gateway`): runs `20261214T230157Z-e07cd2` and `20261214T231926Z-17fd28`, verdict FAIL both times | Lifecycle tests; the recorded runs | The GPU tier; the owner decision on its draining phase is pending |
+| `operations/exercises/` (the other four adapters) | static-validated | Lifecycle tests against a fake cluster in simulated time | Never run on a cluster |
+| `operations/gpu-qualification/` | design | markdownlint, links, shell blocks | Never executed; needs owner approval and a budget |
+| `operations/cpu-lab/` | integration-validated: bootstrap, readiness and the `picker-unavailable` exercise ran end to end on kind on 14 December 2026 | The recorded runs and their environment captures; a clean rebuild from the scripts alone on the same day passed all five readiness checks before run `20261214T231926Z-17fd28` | Runs on a desktop VM only; the CI job has not run |
+| `.github/workflows/failure-runner.yml` | static-validated | actionlint 1.7.12 | Never run on GitHub |
+| `security/tenant-salt/` | static-validated (77 unit tests and subtests); integration-validated (`cpu-gateway`), 15 December 2026 | `scripts/test-security.sh` (go vet, go test -race); the security run below | Not run under GPU load |
+| `security/request-recorder/` | static-validated (4 unit tests); integration-validated (`cpu-gateway`), 15 December 2026 | `scripts/test-security.sh`; the security run below | Test-only |
+| `security/artifact-verifier/` | static-validated (24 tests); integration-validated (`cpu-gateway`): init container on kind, 15 December 2026 | `scripts/test-security.sh` (pytest); the security run below | `gs://` tested only against a local fake; what a GPU engine loads is unobservable |
+| `security/gateway-config/` | integration-validated (`cpu-gateway`): merged into the lab's Envoy Gateway, 15 December 2026 | `tests/security/lab/setup.sh`; the quota case | The store outage (`rate-limiter-unavailable`) has not run |
+| `tests/security/` | static-validated (37 offline tests); integration-validated (`cpu-gateway`): the 9 CPU-lab cases pass with `45-endpoint-picker-per-route.yaml` and the corrected credentials case | `scripts/test-security.sh`; `tests/security/lab/run.sh` | The dependency exercises have not run |
+| `manifests/09-security/` | static-validated; 00 to 80 integration-validated (`cpu-gateway`), 15 December 2026 | kubeconform, pinned schemas; `tests/security/lab/` | 90 needs GPUs; the lab uses an inline key set and lower quotas |
+| `manifests/12-gitops/` | static-validated (Argo CD v3.6.6 CRDs) | kubeconform; `operations/release-gate/tests/test_gitops.py` | The custom Lua health check has not executed; never applied |
+| `operations/release-gate/`, `operations/change-classes.yaml`, `operations/release-policy.yaml` | static-validated (42 tests) | `scripts/test-release.sh` | No real release decided |
+| `operations/rollback-and-break-glass.md`, `operations/incident-response.md` | design | markdownlint, links | No step has run |
+| `benchmarks/finops/` | static-validated (78 tests; promtool rule tests) | `scripts/test-finops.sh` | Never read a real billing export; every example is synthetic |
+| `benchmarks/queries/` (corrected rules and tests) | static-validated | promtool 3.16.0 `check rules`, `test rules` | Never ran against a live Prometheus |
+| `governance/` | static-validated (71 tests) | `scripts/test-governance.sh` | Never read a running cluster, project or bucket |
+| `manifests/14-governance/`, `manifests/15-quality/` | design (kubeconform-valid) | kubeconform, pinned schemas | CEL expressions not evaluated by an API server; never applied |
+| `quality/` | static-validated (203 tests) | `scripts/test-quality.sh` | No evaluation has run; every score is a synthetic input |
+
+## Recorded runs
+
+| Run | Exercise | Composition and tier | Scope | Verdict | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| `20261214T230157Z-e07cd2` | `picker-unavailable` | B1, CPU (kind, llm-d-inference-sim v1.1.0) | integration-validated, `cpu-gateway` | FAIL (A2, A3, A4); A1, A5, A6, A7 PASS; cleanup verified; recovery 92.9 s against a 120 s target | [evidence](operate-closure/evidence/20261214T230157Z-e07cd2/B1/picker-unavailable/) |
+| `20261214T231926Z-17fd28` | `picker-unavailable`, on a lab rebuilt from the scripts alone | B1, CPU (kind, llm-d-inference-sim v1.1.0) | integration-validated, `cpu-gateway` | FAIL (A2, A4); A1, A3, A5, A6, A7 PASS; cleanup verified; recovery 98.1 s against a 120 s target | [evidence](operate-closure/evidence/20261214T231926Z-17fd28/B1/picker-unavailable/) |
+| `20261215T100226Z-65bf29` | Part 9 security cases, on the manifests as first written | B1, CPU (kind, Envoy Gateway v1.8.1, simulator) | integration-validated, `cpu-gateway` | 7 PASS, 2 FAIL (route allowlist, credentials); bodies of 32 KiB and more refused | [evidence](operate-closure/evidence/security-20261215T100226Z-65bf29/) |
+| `20261215T101307Z-05468d` | Part 9 security cases, with `connection.bufferLimit: 4Mi` | B1, CPU (kind, Envoy Gateway v1.8.1, simulator) | integration-validated, `cpu-gateway` | 7 PASS, 2 FAIL (route allowlist, credentials) | [evidence](operate-closure/evidence/security-20261215T101307Z-05468d/) |
+| `20261215T115122Z-25c8a2` | Part 9 security cases, with `45-endpoint-picker-per-route.yaml` | B1, CPU (kind, Envoy Gateway v1.8.1, simulator) | integration-validated, `cpu-gateway` | 8 PASS, 1 FAIL (credentials) | [evidence](operate-closure/evidence/security-20261215T115122Z-25c8a2/) |
+| `20261215T143243Z-cbe651` | Part 9 security cases on a lab rebuilt by the scripts, with the picker patch and the corrected credentials case | B1, CPU (kind, Envoy Gateway v1.8.1, simulator) | integration-validated, `cpu-gateway` | 9 PASS | [evidence](operate-closure/evidence/security-20261215T143243Z-cbe651/) |
+
+What the runs showed: for about 30 s after the scale to zero, the terminating picker kept serving requests (router v0.10.0's `--drain-timeout` default); after that, every request failed with HTTP 500 until the picker returned, after a median of 8.7 s in the first run and 10.5 s in the second, and up to 20 s in both. The first run's HTTP-error assertion failed because one stream was cut when the old picker stopped; the second run had no cut stream. Fail-closed is confirmed on the CPU tier once the picker process is gone; the slow rejections fail the 5 s bound. Whether to split the exercise into a draining and an absent phase is an owner decision recorded in the failure contract, and the verdict stays FAIL until then. The first run was recorded against contract 1.0.0, so the aggregator now reports it as stale; the second ran against 1.1.0, the current contract. The contract's `observed_behavior` names the first run only, because adding a run there changes the contract's hash and would make the second run stale too.
+
+What the security runs showed: authentication, entitlements, malformed and oversized bodies, the rewritten body at the backend, per-tenant quotas, the NetworkPolicies and the artifact verifier behave as Part 9 says. Two cases fail on the manifests as first written. A `POST` to a path that matches no route reaches the Endpoint Picker before any authentication, because Envoy AI Gateway v1.1.0 enables the picker's filter on the whole listener (F57). `manifests/09-security/45-endpoint-picker-per-route.yaml` fixes it: with it, such requests get 404 without reaching the picker, and the route-allowlist case passes ([measurements](operate-closure/evidence/security-experiments-picker-patch-20261215/)). The credentials case's forged token had no audience, so Envoy answered 403 rather than 401 (F59); with the owner's approval the case now sends it with the right audience and checks another audience separately. With the patch and the corrected case, all nine pass. The lab also found Envoy's 32 KiB default buffer refusing request bodies far below the processor's 4 MiB limit (F58, fixed); [security-experiments-20261215](operate-closure/evidence/security-experiments-20261215/) has the measurements.
 
 [provenance.md](provenance.md) gives the source of every file. [compatibility-matrix.md](compatibility-matrix.md) gives every pinned version.
 

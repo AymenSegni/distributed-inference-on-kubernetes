@@ -1,0 +1,911 @@
+# Inference data inventory and deletion semantics for the support assistant.
+#
+# Provenance: composed for DI-OPERATE-01 (M8, findings F07 and F22). Form:
+# derived from Part 14's fifteen-row data map ("Step 1: prompt retention") and
+# its deletion table, extended and corrected:
+#   - rows 16 onwards add stores Part 14 did not list: Cloud Storage live
+#     objects, noncurrent versions, soft-deleted objects, locks and holds,
+#     replicated copies, disk snapshots, Backup for GKE, kubelet log files,
+#     Redis AOF and RDB files, OpenRL rollouts and checkpoints, Part 15's golden
+#     set, evaluation outputs and judge traffic, Part 13's per-request replay
+#     records, the picker index and long-term managed metrics;
+#   - every row separates logical invalidation from deletion and states the
+#     strongest assurance this stack can give; no row claims physical erasure;
+#   - retention is a policy; effective_value stays null until an owner records
+#     the value read from the running system. Neither is evidence of deletion.
+# Validation status: static-validated (governance/tests/test_inventory.py checks
+# it against schemas/data-inventory.schema.json and the rules in the README).
+# Nothing here was read from a running cluster or project.
+#
+# Owners are role placeholders (ROLE:...). Replace them with real owners in
+# your copy; never commit personal names or contact details here.
+#
+# Sources were read on 14 December 2026 unless a row says otherwise.
+schema_version: 1
+inventory_version: "2.0.0"
+composition_id: B1
+categories:
+  # ---- Part 14's fifteen rows ----
+  - id: envoy-access-log
+    store: Envoy access log (Envoy Gateway v1.8.1)
+    original_row: 1
+    in_build: true
+    data_held: Path with query string, user agent, x-forwarded-for and downstream address, request ID, authority, upstream host. No body.
+    prompt_content: possible
+    default_state: On, JSON to stdout, when no accessLog is configured
+    owner: ROLE:platform-owner
+    access: Readers of the cluster's container logs and of the Cloud Logging bucket they land in
+    location:
+      processing: Gateway proxy pods in the cluster region
+      storage: Node log files (see kubelet-container-logs), then Cloud Logging (see cloud-logging-buckets)
+      replicas_and_backups: Whatever the log bucket and any log sinks copy
+    retention:
+      policy: Inherits the log bucket's retention
+      effective_value: null
+      effective_value_source: gcloud logging buckets describe for the bucket that receives the gateway namespace
+    invalidation: Change the EnvoyProxy telemetry.accessLog format to drop client addresses and query strings for new entries
+    deletion: Expires with the log bucket's retention; existing entries are not rewritten by a format change
+    assurance: provider-retention-expiry
+    verification: Send a synthetic marker in a query string through governance/telemetry_markers and confirm where it appears
+    exception: A client that puts data in the URL puts it in this log; prompt text in a query string is possible, not prevented
+    evidence: {status: source-derived, ref: null}
+    sources: ["Envoy Gateway v1.8.1 internal/gatewayapi/listener.go L762-L775 and internal/xds/translator/accesslog.go L39-L63 (cited by Part 14)"]
+
+  - id: cloud-logging-buckets
+    store: Cloud Logging _Default bucket and any support-logs bucket (GKE workload logging)
+    original_row: 2
+    in_build: true
+    data_held: Every container's stdout and stderr, including anything an application prints
+    prompt_content: possible
+    default_state: GKE workload logging on; _Default keeps 30 days unless changed
+    owner: ROLE:platform-owner
+    access: Project principals with logging read roles; log views can narrow this
+    location:
+      processing: Logging ingestion; region of the bucket
+      storage: Bucket location (global unless the organization's default storage location was set before the project existed)
+      replicas_and_backups: Log sinks to other buckets, BigQuery or Pub/Sub copy entries with their own retention
+    retention:
+      policy: _Default 30 days by default, configurable 1 to 3,650 days; support-logs set by its owner
+      effective_value: null
+      effective_value_source: gcloud logging buckets list --project=PROJECT_ID
+    invalidation: An exclusion on _Default stops new matching entries from being stored there
+    deletion: Entries expire with the bucket's retention; an exclusion does not delete stored entries
+    assurance: provider-retention-expiry
+    verification: Synthetic marker test over an export of the bucket for the collection window
+    exception: The _Required bucket keeps audit logs 400 days and cannot be changed; it holds admin activity, not container stdout
+    evidence: {status: source-derived, ref: null}
+    sources: ["Google Cloud, Routing and storage overview and Default settings for log storage (cited by Part 14, read 13 December 2026)"]
+
+  - id: vllm-access-log
+    store: vLLM uvicorn access log (KServe v0.21.0 preset)
+    original_row: 3
+    in_build: true
+    data_held: Path, method, status, client address. No body.
+    prompt_content: identifiers
+    default_state: On for every path except /health, /metrics, /ping
+    owner: ROLE:platform-owner
+    access: As cloud-logging-buckets
+    location:
+      processing: Model server pods
+      storage: Node log files, then Cloud Logging
+      replicas_and_backups: As cloud-logging-buckets
+    retention:
+      policy: Inherits the log bucket's retention
+      effective_value: null
+      effective_value_source: As cloud-logging-buckets
+    invalidation: Not separable from the bucket
+    deletion: Expires with the bucket's retention
+    assurance: provider-retention-expiry
+    verification: Synthetic marker test
+    exception: None known
+    evidence: {status: source-derived, ref: null}
+    sources: ["KServe v0.21.0 config/llmisvcconfig/config-llm-template.yaml (cited by Part 14)"]
+
+  - id: vllm-request-logging
+    store: vLLM request and output logging (v0.34.0 source analysis; B1 executes v0.35.0)
+    original_row: 4
+    in_build: false
+    data_held: With --enable-log-requests, request IDs and parameters at INFO and prompt text and token IDs at DEBUG; --enable-log-outputs logs generated text at INFO
+    prompt_content: "yes"
+    default_state: Off; rejected at admission by manifests/14-governance/no-prompt-logging.yaml
+    owner: ROLE:platform-owner
+    access: As cloud-logging-buckets once printed
+    location:
+      processing: Model server pods
+      storage: Node log files, then Cloud Logging
+      replicas_and_backups: As cloud-logging-buckets
+    retention:
+      policy: Must stay off for every tenant; if it was ever on, the bucket's retention applies to what was written
+      effective_value: null
+      effective_value_source: Admission policy audit plus the rendered Deployment's arguments
+    invalidation: Turning it off stops new entries only
+    deletion: Entries already written expire with the bucket's retention
+    assurance: provider-retention-expiry
+    verification: The admission policy test fixtures and a synthetic marker test in DEBUG-free configuration
+    exception: KServe merges presets after admission, so a changed LLMInferenceServiceConfig can add a flag the policy never sees
+    evidence: {status: source-derived, ref: null}
+    sources: ["vLLM v0.34.0 vllm/entrypoints/serve/utils/request_logger.py and vllm/engine/arg_utils.py (cited by Part 14)"]
+
+  - id: endpoint-picker-logs
+    store: Endpoint Picker logs (router v0.10.0)
+    original_row: 5
+    in_build: true
+    data_held: Model names and routing decisions at default verbosity; debug output not verified
+    prompt_content: possible
+    default_state: JSON at default verbosity
+    owner: ROLE:platform-owner
+    access: As cloud-logging-buckets
+    location:
+      processing: Picker pods
+      storage: Node log files, then Cloud Logging
+      replicas_and_backups: As cloud-logging-buckets
+    retention:
+      policy: Inherits the log bucket's retention
+      effective_value: null
+      effective_value_source: As cloud-logging-buckets
+    invalidation: Lower verbosity for new entries
+    deletion: Expires with the bucket's retention
+    assurance: provider-retention-expiry
+    verification: Synthetic marker test at the verbosity you run; repeat whenever verbosity changes
+    exception: What debug verbosity logs is unverified
+    evidence: {status: unverified, ref: null}
+    sources: ["Part 14, data map row 5"]
+
+  - id: gpu-kv-cache
+    store: vLLM GPU KV cache (prefix caching on)
+    original_row: 6
+    in_build: true
+    data_held: KV tensors computed from prompts
+    prompt_content: derived
+    default_state: Prefix caching on; LRU eviction
+    owner: ROLE:platform-owner
+    access: The model server process; anyone who can exec into the pod or attach to the GPU
+    location:
+      processing: GPU memory of prefill and decode pods
+      storage: GPU memory only
+      replicas_and_backups: Copies move to the decode pod over NIXL (plaintext pod network)
+    retention:
+      policy: No time limit; blocks stay until evicted by newer traffic or the process exits
+      effective_value: null
+      effective_value_source: Not observable per tenant at the pinned versions
+    invalidation: Salt rotation stops new requests reusing old blocks; process exit makes the blocks unavailable to serving
+    deletion: No API deletes one tenant's blocks; no evidence of GPU memory sanitization between processes is established here
+    assurance: logical-only
+    verification: None per tenant. Process replacement can be shown (pod UID changed); sanitization cannot
+    exception: Per-tenant selective deletion requires a dedicated pool (see placement-policy.yaml)
+    evidence: {status: source-derived, ref: null}
+    sources: ["vLLM v0.34.0 docs/design/prefix_caching.md (cited by Part 14)"]
+
+  - id: cpu-offload-tier
+    store: OffloadingConnector CPU tier, 100 GiB pinned host memory (CPUOffloadingSpec)
+    original_row: 7
+    in_build: true
+    data_held: KV tensors
+    prompt_content: derived
+    default_state: On for decode in the Part 7 composition
+    owner: ROLE:platform-owner
+    access: The model server process; node-level access to host memory
+    location:
+      processing: Decode pods' host memory
+      storage: Host memory only
+      replicas_and_backups: None
+    retention:
+      policy: No time limit; LRU or ARC eviction, or process exit
+      effective_value: null
+      effective_value_source: Not observable per tenant
+    invalidation: The manager's reset_cache clears its index and advances a generation counter without zeroing buffers (Part 14); only reachable through a development endpoint
+    deletion: None by API; process exit releases the memory to the kernel, which is not shown to zero it before reuse by this repository
+    assurance: logical-only
+    verification: None per tenant
+    exception: Do not describe a restart as erasure
+    evidence: {status: source-derived, ref: null}
+    sources: ["vLLM v0.34.0 vllm/v1/kv_offload/cpu/manager.py L459-L467; vllm/v1/kv_offload/factory.py L31 and L62-L68 (default spec CPUOffloadingSpec)"]
+
+  - id: filesystem-kv-tier
+    store: Filesystem or external KV tier (llm-d filesystem offload, LMCache, Mooncake, TieringOffloadingSpec)
+    original_row: 8
+    in_build: false
+    data_held: KV tensors on shared storage, across pods and restarts
+    prompt_content: derived
+    default_state: Not in the build; placement-policy.yaml makes such a pool ineligible for contract-review
+    owner: ROLE:platform-owner
+    access: Every pod that mounts the volume
+    location:
+      processing: Model server pods
+      storage: The shared volume or external store
+      replicas_and_backups: Volume snapshots and backups of that store
+    retention:
+      policy: The connector never evicts; an external evictor is the retention policy
+      effective_value: null
+      effective_value_source: The evictor's configuration
+    invalidation: Salt rotation stops reuse; files remain
+    deletion: File or volume deletion through the storage API; provider decides byte erasure
+    assurance: reference-removed
+    verification: List the volume after the evictor runs; snapshots must be listed separately
+    exception: Not allowed for volatile-only tenants
+    evidence: {status: source-derived, ref: null}
+    sources: ["llm-d v1.0.0 docs/architecture/kv-management/kv-offloader.md (cited by Part 14)"]
+
+  - id: kv-events
+    store: KV events stream (port 5557, precise routing only)
+    original_row: 9
+    in_build: false
+    data_held: Prompt token IDs and the salt, in transit; the picker keeps hashes
+    prompt_content: "yes"
+    default_state: Not in the build
+    owner: ROLE:platform-owner
+    access: Anything that can connect to the publisher
+    location:
+      processing: Model server to picker
+      storage: In transit only
+      replicas_and_backups: None
+    retention:
+      policy: Not stored by the publisher
+      effective_value: null
+      effective_value_source: --kv-events-config on the rendered Deployment
+    invalidation: Disable the flag
+    deletion: Not applicable
+    assurance: none
+    verification: placement check rejects --kv-events-config for volatile-only tenants
+    exception: None
+    evidence: {status: source-derived, ref: null}
+    sources: ["vLLM v0.34.0 vllm/distributed/kv_events.py L56-L77 (cited by Part 14)"]
+
+  - id: traces
+    store: vLLM request spans (off unless --otlp-traces-endpoint is set)
+    original_row: 10
+    in_build: false
+    data_held: Token counts, latencies, request ID, sampling parameters, model name
+    prompt_content: identifiers
+    default_state: Off; KServe's tracing preset turns it on at ratio 0.05
+    owner: ROLE:observability-owner
+    access: Readers of the trace backend
+    location:
+      processing: Model server, collector
+      storage: Your trace backend
+      replicas_and_backups: The backend's
+    retention:
+      policy: The trace backend's retention
+      effective_value: null
+      effective_value_source: Trace backend configuration
+    invalidation: None
+    deletion: Backend retention
+    assurance: provider-retention-expiry
+    verification: Synthetic marker test over exported spans, including span names and allowed attribute values
+    exception: An attribute allowlist does not stop a sensitive value in an allowed key or a span name
+    evidence: {status: source-derived, ref: null}
+    sources: ["vLLM v0.34.0 vllm/tracing/utils.py and vllm/v1/engine/output_processor.py L943-L1001 (cited by Part 14)"]
+
+  - id: vllm-metrics
+    store: vLLM Prometheus metrics
+    original_row: 11
+    in_build: true
+    data_held: Counters and histograms labeled model_name and engine
+    prompt_content: none
+    default_state: Scraped by the Part 5 ServiceMonitor
+    owner: ROLE:observability-owner
+    access: Prometheus readers
+    location:
+      processing: Prometheus in the cluster
+      storage: Prometheus volume; also managed-prometheus-long-term if collected there
+      replicas_and_backups: Remote-write targets, if configured
+    retention:
+      policy: Prometheus retention
+      effective_value: null
+      effective_value_source: Prometheus --storage.tsdb.retention.time
+    invalidation: None needed
+    deletion: Retention or the TSDB admin delete API
+    assurance: provider-retention-expiry
+    verification: Synthetic marker test over a metrics export (label values)
+    exception: None
+    evidence: {status: source-derived, ref: null}
+    sources: ["vLLM v0.34.0 vllm/v1/metrics/loggers.py"]
+
+  - id: picker-metrics
+    store: Endpoint Picker metrics (router v0.10.0)
+    original_row: 12
+    in_build: true
+    data_held: Request and token metrics labeled fairness_id (tenant), priority, model names
+    prompt_content: identifiers
+    default_state: Authenticated /metrics endpoint
+    owner: ROLE:observability-owner
+    access: Holders of a token allowed to read metrics; Prometheus readers
+    location:
+      processing: Picker pods, Prometheus
+      storage: Prometheus volume
+      replicas_and_backups: Remote-write targets
+    retention:
+      policy: Prometheus retention
+      effective_value: null
+      effective_value_source: Prometheus configuration
+    invalidation: None
+    deletion: Retention
+    assurance: provider-retention-expiry
+    verification: The fairness_id label carries only gateway-set tenant IDs (Part 9 tests)
+    exception: A user ID in the fairness header would become a label on every request
+    evidence: {status: source-derived, ref: null}
+    sources: ["llm-d-router v0.10.0 pkg/epp/metrics/metrics.go L300-L355 (cited by Part 14)"]
+
+  - id: inference-perf-reports
+    store: inference-perf v0.7.1 per-request reports
+    original_row: 13
+    in_build: true
+    data_held: Raw request and response payloads when per_request reporting is on
+    prompt_content: "yes"
+    default_state: per_request off; when on, request and response fields default on
+    owner: ROLE:benchmark-owner
+    access: Readers of the report location
+    location:
+      processing: The load generator
+      storage: Local disk or the report bucket (see gcs-live-objects)
+      replicas_and_backups: Bucket versions, soft delete and replication rows apply
+    retention:
+      policy: Only synthetic or approved prompts; reports deleted after the analysis
+      effective_value: null
+      effective_value_source: Report bucket lifecycle and soft-delete settings
+    invalidation: None
+    deletion: Object deletion, then the bucket's soft-delete window (see gcs-soft-deleted-objects)
+    assurance: reference-removed
+    verification: List live, noncurrent and soft-deleted objects under the report prefix
+    exception: Part 13's per-request replay records are a separate row (replay-per-request-records)
+    evidence: {status: source-derived, ref: null}
+    sources: ["inference-perf v0.7.1 docs/config.md (cited by Part 14)"]
+
+  - id: openrl-queue-and-shared-volume
+    store: OpenRL v0.0.9 Redis queue and shared volume
+    original_row: 14
+    in_build: false
+    data_held: Queued sampling and training requests as JSON; runs, Hugging Face cache, evaluation prompts on /mnt/shared
+    prompt_content: "yes"
+    default_state: Redis without a password; see redis-aof-and-rdb, openrl-rollouts and openrl-checkpoints for the persisted copies
+    owner: ROLE:post-training-owner
+    access: Anything in the cluster network that can reach Redis; every pod mounting the shared volume
+    location:
+      processing: openrl-system namespace
+      storage: Redis memory, its 20 Gi PVC, the shared RWX volume
+      replicas_and_backups: Disk snapshots and backups of both volumes
+    retention:
+      policy: Results expire after 300 s; queues and runs stay until deleted
+      effective_value: null
+      effective_value_source: Redis key TTLs and the volume contents
+    invalidation: Consuming a queue entry removes it from memory only
+    deletion: See redis-aof-and-rdb; run directories deleted through the filesystem
+    assurance: reference-removed
+    verification: Synthetic records only; list keys and the persistence directory after deletion and rewrite
+    exception: No production conversation may reach it without an approved privacy review
+    evidence: {status: source-derived, ref: null}
+    sources: ["OpenRL v0.0.9 k8s/deploy/base/redis.yaml and src/server/store.py (cited by Part 14)"]
+
+  - id: llm-d-async-and-batch
+    store: llm-d async processor and batch gateway
+    original_row: 15
+    in_build: false
+    data_held: Queued payloads and results in Redis or Pub/Sub; batch input and output files in S3 or a PVC
+    prompt_content: "yes"
+    default_state: Not in the build
+    owner: ROLE:platform-owner
+    access: The processor and gateway service accounts
+    location:
+      processing: Cluster
+      storage: Redis or Pub/Sub; object storage or PVC
+      replicas_and_backups: The backing store's
+    retention:
+      policy: completion_window per job; garbage collection hourly removes expired jobs and files
+      effective_value: null
+      effective_value_source: Batch gateway GC configuration
+    invalidation: Job expiry
+    deletion: GC deletes files through the storage API
+    assurance: reference-removed
+    verification: List the storage prefix after GC
+    exception: Object storage versioning or soft delete extends what GC removes
+    evidence: {status: source-derived, ref: null}
+    sources: ["llm-d batch gateway v1.1.0 cmd/batch-gc/config.yaml (cited by Part 14)"]
+
+  # ---- Additions (F22) ----
+  - id: gcs-live-objects
+    store: Cloud Storage live objects (model mirror, report bucket, golden-set and evaluation buckets)
+    original_row: null
+    in_build: true
+    data_held: Weights (no prompts), benchmark reports, golden sets, evaluation outputs
+    prompt_content: possible
+    default_state: Live until deleted or until a lifecycle rule deletes them
+    owner: ROLE:data-owner
+    access: Bucket IAM; uniform bucket-level access recommended
+    location:
+      processing: Bucket location
+      storage: Bucket location (region, dual-region or multi-region)
+      replicas_and_backups: See gcs-noncurrent-versions, gcs-soft-deleted-objects, gcs-replicated-copies
+    retention:
+      policy: Lifecycle rules per prefix
+      effective_value: null
+      effective_value_source: gcloud storage buckets describe gs://BUCKET --format="json(lifecycle,softDeletePolicy,versioning,retentionPolicy,location,locationType)"
+    invalidation: None
+    deletion: Deleting a live object makes it noncurrent if versioning is on, otherwise soft-deleted if soft delete is on; lifecycle deletion behaves the same way
+    assurance: reference-removed
+    verification: List live, noncurrent (--all-versions) and soft-deleted (--soft-deleted) objects for the prefix
+    exception: A lifecycle Delete action is not immediate or permanent deletion
+    evidence: {status: source-derived, ref: null}
+    sources: ["Google Cloud, Soft delete (https://cloud.google.com/storage/docs/soft-delete), section Interactions with other products and features"]
+
+  - id: gcs-noncurrent-versions
+    store: Cloud Storage noncurrent object versions (Object Versioning)
+    original_row: null
+    in_build: true
+    data_held: Earlier generations of overwritten or deleted objects
+    prompt_content: possible
+    default_state: Off unless versioning is enabled on the bucket
+    owner: ROLE:data-owner
+    access: Bucket IAM (readable by generation)
+    location:
+      processing: Bucket location
+      storage: Bucket location
+      replicas_and_backups: As the bucket
+    retention:
+      policy: Lifecycle rules on noncurrent versions (numNewerVersions, daysSinceNoncurrentTime)
+      effective_value: null
+      effective_value_source: Bucket versioning and lifecycle configuration
+    invalidation: None
+    deletion: Deleting a noncurrent version makes it soft-deleted when soft delete is on
+    assurance: reference-removed
+    verification: gcloud storage ls --all-versions gs://BUCKET/PREFIX
+    exception: Versions survive the deletion of the live object
+    evidence: {status: source-derived, ref: null}
+    sources: ["Google Cloud, Soft delete: Object Versioning interaction (read 14 December 2026)"]
+
+  - id: gcs-soft-deleted-objects
+    store: Cloud Storage soft-deleted objects
+    original_row: null
+    in_build: true
+    data_held: Deleted or overwritten objects, restorable during the soft-delete retention
+    prompt_content: possible
+    default_state: Soft delete is enabled by default for buckets that support it, 7-day retention; configurable 3 to 90 days, 0 disables
+    owner: ROLE:data-owner
+    access: Principals allowed to list and restore soft-deleted objects
+    location:
+      processing: Bucket location
+      storage: Bucket location
+      replicas_and_backups: As the bucket
+    retention:
+      policy: The soft-delete retention in force when the object was deleted; a later change applies only to later deletions
+      effective_value: null
+      effective_value_source: gcloud storage buckets describe gs://BUCKET --format="json(softDeletePolicy)"
+    invalidation: Soft-deleted objects cannot be read, only listed or restored
+    deletion: Permanent deletion by the provider when the retention ends; pausing hard deletion keeps them indefinitely; lifecycle rules do not affect them
+    assurance: provider-retention-expiry
+    verification: gcloud storage ls --soft-deleted gs://BUCKET/PREFIX after the deletion, and again after the retention
+    exception: Restoring creates a new live generation; project deletion keeps soft-deleted buckets for the shorter of their retention and the project recovery window
+    evidence: {status: source-derived, ref: null}
+    sources: ["Google Cloud, Soft delete (https://cloud.google.com/storage/docs/soft-delete), read 14 December 2026"]
+
+  - id: gcs-locks-and-holds
+    store: Cloud Storage Bucket Lock retention policies, Object Retention Lock, event-based and temporary holds
+    original_row: null
+    in_build: false
+    data_held: Any object under a locked policy or hold
+    prompt_content: possible
+    default_state: Off unless configured
+    owner: ROLE:legal-owner
+    access: Bucket IAM; changing a lock needs specific permissions, a locked policy cannot be shortened
+    location:
+      processing: Bucket location
+      storage: Bucket location
+      replicas_and_backups: As the bucket
+    retention:
+      policy: Owner decision, documented with its legal basis
+      effective_value: null
+      effective_value_source: gcloud storage buckets describe (retentionPolicy) and object metadata (retention, holds)
+    invalidation: None
+    deletion: Blocked until the retention ends or the hold is released
+    assurance: not-deletable-by-operator
+    verification: Describe the bucket and objects
+    exception: A legal hold or retention lock overrides every deletion request in this inventory; record it as an owner decision
+    evidence: {status: unverified, ref: null}
+    sources: ["Google Cloud, Soft delete: Bucket Lock and Object Retention Lock are compatible with soft delete but do not affect soft-deleted objects (read 14 December 2026)"]
+
+  - id: gcs-replicated-copies
+    store: Replicated copies of dual-region and multi-region buckets
+    original_row: null
+    in_build: false
+    data_held: Same as the bucket
+    prompt_content: possible
+    default_state: Only for dual-region or multi-region buckets
+    owner: ROLE:data-owner
+    access: Bucket IAM
+    location:
+      processing: Every location of the bucket
+      storage: Every location of the bucket
+      replicas_and_backups: Provider-managed replicas
+    retention:
+      policy: As the bucket
+      effective_value: null
+      effective_value_source: Bucket location type
+    invalidation: None
+    deletion: Follows the bucket's deletion and soft-delete behavior; replica erasure timing is the provider's
+    assurance: reference-removed
+    verification: Residency is the bucket's locationType and location; choose a region for confidential data
+    exception: A multi-region bucket can store data outside a single approved region
+    evidence: {status: unverified, ref: null}
+    sources: ["Part 14 Step 4 (regional residency); bucket location types to be verified per bucket"]
+
+  - id: disk-snapshots
+    store: Persistent Disk snapshots and Kubernetes VolumeSnapshots of PVCs (Redis, OpenRL shared volume, any cache volume)
+    original_row: null
+    in_build: false
+    data_held: Point-in-time copies of the volume
+    prompt_content: possible
+    default_state: None unless a snapshot schedule or VolumeSnapshot exists
+    owner: ROLE:platform-owner
+    access: Project principals with snapshot permissions
+    location:
+      processing: Region of the disk
+      storage: Snapshot storage location (multi-regional by default unless set)
+      replicas_and_backups: Snapshot copies
+    retention:
+      policy: Snapshot schedule retention or manual deletion
+      effective_value: null
+      effective_value_source: gcloud compute snapshots list; kubectl get volumesnapshots -A
+    invalidation: None
+    deletion: Snapshot deletion through the API
+    assurance: reference-removed
+    verification: List snapshots whose source is a listed volume
+    exception: Deleting a PVC does not delete its snapshots
+    evidence: {status: unverified, ref: null}
+    sources: ["Kubernetes VolumeSnapshot API; snapshot storage location default unverified in this repository"]
+
+  - id: backup-for-gke
+    store: Backup for GKE backups of namespaces with PVC data
+    original_row: null
+    in_build: false
+    data_held: Kubernetes objects and volume data of backed-up namespaces
+    prompt_content: possible
+    default_state: Not configured by the series
+    owner: ROLE:platform-owner
+    access: Backup plan administrators
+    location:
+      processing: Backup region
+      storage: Backup region
+      replicas_and_backups: Provider-managed
+    retention:
+      policy: Backup plan retention
+      effective_value: null
+      effective_value_source: gcloud beta container backup-restore backup-plans describe
+    invalidation: None
+    deletion: Backup deletion or plan retention
+    assurance: provider-retention-expiry
+    verification: List backups covering support and openrl-system
+    exception: Restoring a backup restores data deleted since
+    evidence: {status: unverified, ref: null}
+    sources: ["Not configured by Parts 5 to 15; row present so that enabling it updates this inventory"]
+
+  - id: kubelet-container-logs
+    store: Container log files on node disk (/var/log/pods) before and after shipping
+    original_row: null
+    in_build: true
+    data_held: Every container's stdout and stderr
+    prompt_content: possible
+    default_state: Written by the container runtime; rotated by size
+    owner: ROLE:platform-owner
+    access: Node access, kubectl logs
+    location:
+      processing: Each node
+      storage: Node boot disk
+      replicas_and_backups: Shipped to Cloud Logging
+    retention:
+      policy: Rotation by size and file count; removed with the pod
+      effective_value: null
+      effective_value_source: Node kubelet configuration (containerLogMaxSize, containerLogMaxFiles)
+    invalidation: None
+    deletion: File rotation and pod removal; node deletion deletes the boot disk
+    assurance: reference-removed
+    verification: Synthetic marker test over kubectl logs output in the collection window
+    exception: Spot reclaim deletes the node and its disk; erasure timing is the provider's
+    evidence: {status: unverified, ref: null}
+    sources: ["Kubernetes logging architecture; GKE defaults unverified in this repository"]
+
+  - id: redis-aof-and-rdb
+    store: OpenRL Redis persistence files (redis:7-alpine, --appendonly yes)
+    original_row: null
+    in_build: false
+    data_held: Multi-part AOF in appendonlydir (base file with RDB preamble, incremental files, manifest) and dump.rdb snapshots
+    prompt_content: "yes"
+    default_state: AOF on (OpenRL args); RDB snapshots on by Redis default save points when no save directive is given
+    owner: ROLE:post-training-owner
+    access: Redis clients; anyone mounting the 20 Gi PVC
+    location:
+      processing: openrl-system
+      storage: The Redis PVC (/data)
+      replicas_and_backups: disk-snapshots and backup-for-gke rows
+    retention:
+      policy: Until rewrite and snapshot replace the files; keys deleted in memory stay in older AOF and RDB files until then
+      effective_value: null
+      effective_value_source: CONFIG GET appendonly, save, appenddirname; ls -l /data /data/appendonlydir
+    invalidation: DEL or expiry removes the key from memory and appends a delete to the AOF
+    deletion: BGREWRITEAOF and BGSAVE produce files without the key and unlink the old ones; unlinked blocks are not wiped
+    assurance: reference-removed
+    verification: With synthetic keys only - write, delete, rewrite, then search the persistence files for the synthetic marker
+    exception: The image tag 7-alpine floats; the effective Redis version and defaults must be read from the running pod
+    evidence: {status: source-derived, ref: null}
+    sources: ["OpenRL v0.0.9 k8s/deploy/base/redis.yaml L45-L56 (image redis:7-alpine, args --appendonly yes --maxmemory 3gb)", "Redis 7.2.4 redis.conf L418-L439 (default save points), L1420 (appenddirname), L1517 (aof-use-rdb-preamble)"]
+
+  - id: openrl-rollouts
+    store: OpenRL rollouts, rewards and judge outputs in run directories
+    original_row: null
+    in_build: false
+    data_held: Sampled completions for training prompts, rewards, grading results
+    prompt_content: "yes"
+    default_state: Written to /mnt/shared during runs
+    owner: ROLE:post-training-owner
+    access: Pods mounting the shared volume
+    location:
+      processing: openrl-system and the reward code's host
+      storage: Shared RWX volume (Filestore)
+      replicas_and_backups: disk-snapshots and backup-for-gke rows
+    retention:
+      policy: Delete after the adapter is exported and its provenance record written
+      effective_value: null
+      effective_value_source: Run directory listing
+    invalidation: None
+    deletion: Filesystem deletion of the run directory
+    assurance: reference-removed
+    verification: List the run directory and snapshots after deletion
+    exception: Rollouts used as evaluation evidence move to the evaluation-outputs row with its retention
+    evidence: {status: unverified, ref: null}
+    sources: ["Part 14 Step 5 (OpenRL); OpenRL v0.0.9 run layout not re-verified here"]
+
+  - id: openrl-checkpoints
+    store: OpenRL checkpoints and exported adapters
+    original_row: null
+    in_build: false
+    data_held: Model weights trained on prompts; can memorise training data
+    prompt_content: derived
+    default_state: Written during and after runs
+    owner: ROLE:post-training-owner
+    access: Shared volume; adapter storage that KServe reads
+    location:
+      processing: openrl-system
+      storage: Shared volume, then the adapter bucket
+      replicas_and_backups: Bucket versions, soft delete, replication
+    retention:
+      policy: Keep only promoted adapters with provenance records (quality/schemas)
+      effective_value: null
+      effective_value_source: Adapter bucket listing (live, noncurrent, soft-deleted)
+    invalidation: Remove from routes and the adapter list
+    deletion: Object and directory deletion; bucket rows apply
+    assurance: reference-removed
+    verification: Provenance record lists every published digest; list storage for unlisted digests
+    exception: Deleting training data does not remove what an adapter learned from it
+    evidence: {status: design, ref: null}
+    sources: ["Part 15 Adapter provenance; DI-OPERATE-01 spec 12.4"]
+
+  - id: evaluation-golden-set
+    store: Part 15 golden set, canary set and release-test set
+    original_row: null
+    in_build: true
+    data_held: Prompts and expected answers or rubrics; the contract-review slice may hold confidential text
+    prompt_content: "yes"
+    default_state: Versioned files (Git or bucket)
+    owner: ROLE:quality-owner
+    access: Owning team per slice; evaluator identity read-only
+    location:
+      processing: Evaluation namespace (manifests/15-quality)
+      storage: Repository or evaluation bucket
+      replicas_and_backups: Git history, bucket versions and soft delete
+    retention:
+      policy: Synthetic or approved redacted items only in this repository; private sets stay in access-controlled storage
+      effective_value: null
+      effective_value_source: Dataset manifest (quality/schemas) and bucket settings
+    invalidation: A new dataset revision supersedes the old one
+    deletion: Git history keeps every committed revision; bucket rows apply
+    assurance: reference-removed
+    verification: quality/tests check that example items are marked synthetic
+    exception: Never commit confidential items to Git; history rewriting is the only removal
+    evidence: {status: static-validated, ref: quality/tests/test_dataset.py}
+    sources: ["Part 15 Evaluation datasets; DI-OPERATE-01 spec 12.2"]
+
+  - id: evaluation-outputs
+    store: Evaluation outputs (lm-evaluation-harness --log_samples, Inspect logs, gate inputs)
+    original_row: null
+    in_build: true
+    data_held: Every item's prompt and both models' answers
+    prompt_content: "yes"
+    default_state: Written by the evaluator to its output path
+    owner: ROLE:quality-owner
+    access: Evaluator identity; reviewers of the gate decision
+    location:
+      processing: Evaluation namespace
+      storage: Evaluation bucket or job volume
+      replicas_and_backups: Bucket rows apply
+    retention:
+      policy: Keep the gate decision and summary statistics; delete per-item outputs after review unless synthetic
+      effective_value: null
+      effective_value_source: Evaluation bucket lifecycle and soft delete
+    invalidation: None
+    deletion: Object deletion; soft-delete window applies
+    assurance: reference-removed
+    verification: List the run prefix (live, noncurrent, soft-deleted) after cleanup
+    exception: Gate evidence records keep hashes and counts, never item text
+    evidence: {status: design, ref: null}
+    sources: ["Part 15 Run the harness through the gateway; DI-OPERATE-01 spec 12.1"]
+
+  - id: judge-requests
+    store: Requests to and answers from the grader model
+    original_row: null
+    in_build: false
+    data_held: The graded answer, the rubric and often the prompt
+    prompt_content: "yes"
+    default_state: Not run by this repository
+    owner: ROLE:quality-owner
+    access: The grader's operator
+    location:
+      processing: Wherever the judge runs; must be an approved region and provider
+      storage: The judge provider's logs and retention
+      replicas_and_backups: The provider's
+    retention:
+      policy: Local or approved judges only; no confidential prompt to an unapproved external provider
+      effective_value: null
+      effective_value_source: Judge provider agreement (owner decision)
+    invalidation: None
+    deletion: Provider-dependent
+    assurance: none
+    verification: quality judge calibration record names judge location and approval
+    exception: No new third-party processor is authorised by DI-OPERATE-01
+    evidence: {status: design, ref: null}
+    sources: ["DI-OPERATE-01 spec 11.2 and 12.2"]
+
+  - id: replay-per-request-records
+    store: Per-request latency and quality records for joint goodput (Part 13 replay)
+    original_row: null
+    in_build: false
+    data_held: Per-request timing, tenant and the quality verdict; prompts if per_request request fields are on
+    prompt_content: possible
+    default_state: Not collected by the series
+    owner: ROLE:finops-owner
+    access: Cost analysts
+    location:
+      processing: Load generator
+      storage: Report bucket
+      replicas_and_backups: Bucket rows apply
+    retention:
+      policy: Keep timing and verdict fields only; turn request and response fields off
+      effective_value: null
+      effective_value_source: inference-perf report configuration
+    invalidation: None
+    deletion: Object deletion; soft-delete window applies
+    assurance: reference-removed
+    verification: Synthetic marker test over the report files
+    exception: Joint SLO-and-quality success needs these records (benchmarks/finops); keep them prompt-free
+    evidence: {status: design, ref: null}
+    sources: ["Part 13 Why production goodput needs per-request data"]
+
+  - id: picker-prefix-index
+    store: Endpoint Picker in-memory prefix index
+    original_row: null
+    in_build: true
+    data_held: Salted block hashes, not text
+    prompt_content: derived
+    default_state: In memory while the picker runs
+    owner: ROLE:platform-owner
+    access: The picker process
+    location:
+      processing: Picker pods
+      storage: Memory only
+      replicas_and_backups: None
+    retention:
+      policy: Until the picker restarts or entries age out
+      effective_value: null
+      effective_value_source: Picker configuration
+    invalidation: Salt rotation makes old hashes unmatchable
+    deletion: Picker restart (an outage on this stack)
+    assurance: logical-only
+    verification: None per tenant
+    exception: None
+    evidence: {status: source-derived, ref: null}
+    sources: ["Part 14 Step 3 table"]
+
+  - id: managed-prometheus-long-term
+    store: Google Managed Service for Prometheus (if collecting)
+    original_row: null
+    in_build: false
+    data_held: Metric samples including fairness_id labels
+    prompt_content: identifiers
+    default_state: On by default for new Standard clusters from 1.27 (Part 14)
+    owner: ROLE:observability-owner
+    access: Project monitoring readers
+    location:
+      processing: Not guaranteed to happen in the storage location (Part 14)
+      storage: Region where the data originates
+      replicas_and_backups: Provider-managed
+    retention:
+      policy: 24 months, downsampled after one and six weeks (Part 14)
+      effective_value: null
+      effective_value_source: Whether managed collection is enabled for the cluster
+    invalidation: None
+    deletion: Provider retention
+    assurance: provider-retention-expiry
+    verification: Check whether the cluster's managed collection is enabled and which PodMonitorings exist
+    exception: Retention not configurable per series
+    evidence: {status: source-derived, ref: null}
+    sources: ["Google Cloud, Managed Service for Prometheus and Monitoring data regionality (cited by Part 14, read 13 December 2026)"]
+
+operations:
+  - id: salt-rotation
+    name: Rotate the tenant's cache salt
+    applies_to: [gpu-kv-cache, cpu-offload-tier, filesystem-kv-tier, picker-prefix-index]
+    kind: logical-invalidation
+    establishes: New requests no longer reuse blocks cached under the old salt
+    does_not_establish: That old blocks are gone; they stay until evicted or the process exits
+    evidence_obtainable: Salt version in the gateway configuration; cache-hit metrics for the tenant drop
+    assurance: logical-only
+    available_in_production: true
+  - id: cache-reset-dev-endpoint
+    name: POST /reset_prefix_cache (VLLM_SERVER_DEV_MODE=1 only)
+    applies_to: [gpu-kv-cache, cpu-offload-tier]
+    kind: logical-invalidation
+    establishes: The engine's prefix index is cleared when no running request holds blocks
+    does_not_establish: Zeroed GPU or host buffers; per-tenant deletion; success while requests run
+    evidence_obtainable: The endpoint's success field
+    assurance: logical-only
+    available_in_production: false
+  - id: pod-replacement
+    name: Replace the model server pods (kubectl rollout restart, or a new generation)
+    applies_to: [gpu-kv-cache, cpu-offload-tier, picker-prefix-index]
+    kind: process-replacement
+    establishes: Previous process state is no longer available to active serving
+    does_not_establish: Hardware sanitization of GPU or host memory; deletion of any persistent copy (logs, volumes, snapshots, buckets)
+    evidence_obtainable: New pod UIDs and container start times for every replica of both roles
+    assurance: logical-only
+    available_in_production: true
+  - id: pvc-deletion
+    name: Delete a PersistentVolumeClaim
+    applies_to: [redis-aof-and-rdb, openrl-queue-and-shared-volume, filesystem-kv-tier]
+    kind: reference-deletion
+    establishes: With reclaim policy Delete, the provisioner deletes the PersistentVolume and its disk through the provider API
+    does_not_establish: Deletion of snapshots or backups; erasure of the disk's blocks; anything when the policy is Retain
+    evidence_obtainable: kubectl get pv (reclaim policy, phase); provider disk listing
+    assurance: reference-removed
+    available_in_production: true
+  - id: object-deletion
+    name: Delete a Cloud Storage object (directly or by lifecycle rule)
+    applies_to: [gcs-live-objects, gcs-noncurrent-versions, inference-perf-reports, evaluation-outputs, replay-per-request-records]
+    kind: reference-deletion
+    establishes: The live object is no longer readable
+    does_not_establish: Removal of noncurrent versions or of the soft-deleted copy, which stays restorable for the retention in force
+    evidence_obtainable: Listings with --all-versions and --soft-deleted
+    assurance: reference-removed
+    available_in_production: true
+  - id: soft-delete-expiry
+    name: Soft-delete retention ends
+    applies_to: [gcs-soft-deleted-objects]
+    kind: provider-expiry
+    establishes: The provider permanently deletes the object; it can no longer be restored
+    does_not_establish: Physical erasure timing or method; anything while hard deletion is paused
+    evidence_obtainable: The object no longer appears in --soft-deleted listings after the retention
+    assurance: provider-retention-expiry
+    available_in_production: true
+  - id: log-retention-expiry
+    name: Log bucket retention ends
+    applies_to: [cloud-logging-buckets, envoy-access-log, vllm-access-log, endpoint-picker-logs]
+    kind: provider-expiry
+    establishes: Entries older than the retention are no longer queryable in that bucket
+    does_not_establish: Removal from sinks, exports or the _Required bucket
+    evidence_obtainable: Bucket retention setting; absence of old entries in queries
+    assurance: provider-retention-expiry
+    available_in_production: true
+  - id: aof-rewrite
+    name: Delete keys, then BGREWRITEAOF and BGSAVE
+    applies_to: [redis-aof-and-rdb]
+    kind: reference-deletion
+    establishes: Current persistence files no longer contain the keys
+    does_not_establish: Erasure of unlinked file blocks, snapshots or backups
+    evidence_obtainable: Synthetic-key search of the new files (governance/telemetry_markers scan over an export)
+    assurance: reference-removed
+    available_in_production: true
+  - id: secure-physical-erasure
+    name: Secure physical erasure of memory or media
+    applies_to: [gpu-kv-cache, cpu-offload-tier, disk-snapshots, gcs-soft-deleted-objects]
+    kind: physical-erasure
+    establishes: Nothing this stack can perform or verify
+    does_not_establish: Any claim; requires a provider guarantee, dedicated hardware or separate evidence, recorded as an owner decision
+    evidence_obtainable: None from this repository
+    assurance: none
+    available_in_production: false

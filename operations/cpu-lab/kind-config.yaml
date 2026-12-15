@@ -1,0 +1,18 @@
+# kind cluster for the CPU tier (DI-OPERATE-01, M5).
+#
+# Form: composed. Status: integration environment definition; see README.md for
+# what has actually run on it.
+# Node image: kind v0.30.0's default, pinned by digest from the v0.30.0 release
+# notes (https://github.com/kubernetes-sigs/kind/releases/tag/v0.30.0).
+# CNI: kind's default kindnet. verify-ready.sh proves NetworkPolicy enforcement
+# with a positive and a negative connection test before any policy exercise.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: di-operate-cpu
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.34.0@sha256:7416a61b42b1662ca6ca89f02028ac133a309a2a30ba309614e8ec94d976dc5a
+  - role: worker
+    image: kindest/node:v1.34.0@sha256:7416a61b42b1662ca6ca89f02028ac133a309a2a30ba309614e8ec94d976dc5a
+  - role: worker
+    image: kindest/node:v1.34.0@sha256:7416a61b42b1662ca6ca89f02028ac133a309a2a30ba309614e8ec94d976dc5a

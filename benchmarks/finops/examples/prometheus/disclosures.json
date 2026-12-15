@@ -1,0 +1,5 @@
+{
+  "unregistered_capacity": "SYNTHETIC: nodes billed before registering are absent from kube-state-metrics",
+  "reservations_commitments": "none in this synthetic example",
+  "shared_overhead": "forwarding rule reported as shared-unallocated"
+}

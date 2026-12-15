@@ -1,0 +1,11 @@
+{
+ "description": "p99 missing",
+ "expected_decision": "HOLD",
+ "expected_check": "latency/ttft_p99_s",
+ "operations": [
+  {
+   "op": "remove",
+   "path": "/latency/candidate/metrics_s/ttft_p99_s"
+  }
+ ]
+}

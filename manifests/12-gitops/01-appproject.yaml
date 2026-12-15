@@ -1,0 +1,36 @@
+# Part 12, Step 1: one project for the inference platform's Applications
+# Form: composed for DI-OPERATE-01 (B1). Fields from the Argo CD v3.6.6
+# AppProject CRD (manifests/crds/appproject-crd.yaml).
+# The repository URL is a placeholder for the platform repository that vendors
+# each layer (see README.md). Validation status: static-validated (kubeconform).
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: inference-platform
+  namespace: argocd
+spec:
+  description: Support assistant platform layers, synced in Part 5's install order.
+  sourceRepos:
+    - https://git.example.com/platform/inference.git
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: argocd}
+    - {server: https://kubernetes.default.svc, namespace: cert-manager}
+    - {server: https://kubernetes.default.svc, namespace: envoy-gateway-system}
+    - {server: https://kubernetes.default.svc, namespace: lws-system}
+    - {server: https://kubernetes.default.svc, namespace: kserve}
+    - {server: https://kubernetes.default.svc, namespace: keda}
+    - {server: https://kubernetes.default.svc, namespace: monitoring}
+    - {server: https://kubernetes.default.svc, namespace: external-secrets}
+    - {server: https://kubernetes.default.svc, namespace: support}
+  clusterResourceWhitelist: # what the vendored installs create cluster-wide
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRole}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding}
+    - {group: admissionregistration.k8s.io, kind: ValidatingWebhookConfiguration}
+    - {group: admissionregistration.k8s.io, kind: MutatingWebhookConfiguration}
+    - {group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicy}
+    - {group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicyBinding}
+    - {group: gateway.networking.k8s.io, kind: GatewayClass}
+    - {group: "", kind: Namespace}
+  orphanedResources:
+    warn: true

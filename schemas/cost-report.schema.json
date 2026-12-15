@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/cost-report.schema.json",
+  "title": "Cost report (schema_version 1)",
+  "description": "Provenance: composed for DI-OPERATE-01 (M7, Part 13). Validation status: static-validated by benchmarks/finops/tests. Output of benchmarks/finops (finops_calc). Money values are decimal strings in the report currency; null means undefined or unknown, never zero. The promotion gate (quality/) reads the cost block from this report.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "worksheet_version", "composition_id", "data_origin", "status", "currency", "window", "errors", "warnings"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "worksheet_version": { "const": "1.0.0" },
+    "composition_id": { "enum": ["B0", "B1", "B2", "B3", null] },
+    "data_origin": { "enum": ["synthetic", "hypothetical", "billing-export", null] },
+    "status": {
+      "description": "COMPLETE: every value defined, ledger conserved, capacity reconciled, attribution verified. INCOMPLETE: valid input but some value is undefined, unreconciled or provisional. INVALID: input rejected; no figures are reported.",
+      "enum": ["COMPLETE", "INCOMPLETE", "INVALID"]
+    },
+    "currency": { "oneOf": [{ "type": "string", "pattern": "^[A-Z]{3}$" }, { "type": "null" }] },
+    "window": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start", "end"],
+          "properties": { "start": { "type": "string" }, "end": { "type": "string" } }
+        }
+      ]
+    },
+    "errors": { "type": "array", "items": { "type": "string" } },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "billed_total": { "$ref": "#/$defs/money" },
+    "billed_by_category": { "type": "object", "additionalProperties": { "$ref": "#/$defs/money" } },
+    "reconciliation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "billed_gpu_hours", "estimated_gpu_hours", "difference_ratio", "note"],
+      "properties": {
+        "status": { "enum": ["RECONCILED", "NOT_RECONCILED", "UNKNOWN"] },
+        "billed_gpu_hours": { "$ref": "#/$defs/nullable_decimal" },
+        "estimated_gpu_hours": { "$ref": "#/$defs/nullable_decimal" },
+        "difference_ratio": { "$ref": "#/$defs/nullable_decimal" },
+        "note": { "type": "string" }
+      }
+    },
+    "idle_line": { "$ref": "#/$defs/value" },
+    "ledger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "provisional", "fleet_total", "tenants", "shared_unallocated", "conservation_residual"],
+      "properties": {
+        "status": { "enum": ["CONSERVED", "NOT_CONSERVED"] },
+        "provisional": { "type": "boolean" },
+        "fleet_total": { "$ref": "#/$defs/money" },
+        "tenants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tenant_id", "weighted_share", "allocated_shared", "direct", "allocated_total", "attribution_verified"],
+            "properties": {
+              "tenant_id": { "type": "string" },
+              "weighted_share": { "$ref": "#/$defs/nullable_decimal" },
+              "allocated_shared": { "$ref": "#/$defs/money" },
+              "direct": { "$ref": "#/$defs/money" },
+              "allocated_total": { "$ref": "#/$defs/money" },
+              "attribution_verified": { "type": "boolean" }
+            }
+          }
+        },
+        "shared_unallocated": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["total", "idle", "shared_lines", "unattributed_usage"],
+          "properties": {
+            "total": { "$ref": "#/$defs/money" },
+            "idle": { "$ref": "#/$defs/money" },
+            "shared_lines": { "$ref": "#/$defs/money" },
+            "unattributed_usage": { "$ref": "#/$defs/money" }
+          }
+        },
+        "conservation_residual": { "$ref": "#/$defs/money" }
+      }
+    },
+    "interruption": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["events", "overhead", "replacement_unserved_gpu_hours", "lost_work_approximation"],
+          "properties": {
+            "events": { "type": "integer", "minimum": 0 },
+            "overhead": { "$ref": "#/$defs/value" },
+            "replacement_unserved_gpu_hours": { "$ref": "#/$defs/value" },
+            "lost_work_approximation": { "$ref": "#/$defs/value" }
+          }
+        }
+      ]
+    },
+    "success": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fleet", "tenants"],
+      "properties": {
+        "fleet": { "$ref": "#/$defs/success_block" },
+        "tenants": { "type": "object", "additionalProperties": { "$ref": "#/$defs/success_block" } }
+      }
+    },
+    "cost_per_good_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fleet_fully_loaded", "tenants_active_allocated"],
+      "properties": {
+        "fleet_fully_loaded": { "$ref": "#/$defs/value" },
+        "tenants_active_allocated": { "type": "object", "additionalProperties": { "$ref": "#/$defs/value" } }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "INVALID" } } },
+      "then": { "properties": { "errors": { "minItems": 1 } } },
+      "else": { "required": ["billed_total", "billed_by_category", "reconciliation", "idle_line", "ledger", "interruption", "success", "cost_per_good_request"] }
+    }
+  ],
+  "$defs": {
+    "money": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
+    "nullable_decimal": { "oneOf": [{ "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" }, { "type": "null" }] },
+    "value": {
+      "description": "A figure with its epistemic status. exact: computed from complete evidence. estimate: point estimate with an interval. bounds: only an interval is defensible. undefined: denominator zero or evidence missing; value is null, never zero.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "value", "lower", "upper", "method", "notes"],
+      "properties": {
+        "status": { "enum": ["exact", "estimate", "bounds", "undefined"] },
+        "value": { "$ref": "#/$defs/nullable_decimal" },
+        "lower": { "$ref": "#/$defs/nullable_decimal" },
+        "upper": { "$ref": "#/$defs/nullable_decimal" },
+        "method": { "type": "string" },
+        "notes": { "type": "array", "items": { "type": "string" } }
+      },
+      "allOf": [
+        { "if": { "properties": { "status": { "const": "undefined" } } }, "then": { "properties": { "value": { "type": "null" } } } },
+        { "if": { "properties": { "status": { "const": "bounds" } } }, "then": { "properties": { "value": { "type": "null" } } } },
+        { "if": { "properties": { "status": { "const": "exact" } } }, "then": { "properties": { "value": { "type": "string" } } } }
+      ]
+    },
+    "success_block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["submitted", "completed", "errored", "aborted", "unfinished", "good"],
+      "properties": {
+        "submitted": { "type": "integer", "minimum": 0 },
+        "completed": { "type": "integer", "minimum": 0 },
+        "errored": { "type": "integer", "minimum": 0 },
+        "aborted": { "type": "integer", "minimum": 0 },
+        "unfinished": { "type": "integer", "minimum": 0 },
+        "good": { "$ref": "#/$defs/value" }
+      }
+    }
+  }
+}

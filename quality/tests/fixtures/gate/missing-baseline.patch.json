@@ -1,0 +1,11 @@
+{
+ "description": "missing baseline",
+ "expected_decision": "ERROR",
+ "expected_check": null,
+ "operations": [
+  {
+   "op": "remove",
+   "path": "/baseline"
+  }
+ ]
+}

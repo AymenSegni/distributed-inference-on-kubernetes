@@ -1,0 +1,17 @@
+[
+ {
+  "listener": "https",
+  "status": 200,
+  "tenant": "helpdesk"
+ },
+ {
+  "listener": "https",
+  "status": 200,
+  "tenant": "contract-review"
+ },
+ {
+  "listener": "batch",
+  "status": 200,
+  "tenant": "support-ops"
+ }
+]

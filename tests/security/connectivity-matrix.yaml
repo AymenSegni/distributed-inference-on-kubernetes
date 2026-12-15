@@ -1,0 +1,99 @@
+# Intended connectivity of the support namespace (Part 9, Step 5; B1).
+#
+# Form: composed for DI-OPERATE-01 from Part 9's port map. Used twice:
+# - offline, test_network_policy.py computes the effective allow set of
+#   manifests/09-security/80-network-policies.yaml over these endpoints and
+#   probe ports and requires it to equal `allow` exactly: anything more is an
+#   unintended allow, anything less blocks a needed connection;
+# - in the CPU lab, cases/test_lab_security.py probes a subset with real
+#   connections (positive and negative), when DI_SEC_LAB=1.
+# Labels are the ones KServe v0.21.0, Envoy Gateway v1.8.1 and the monitoring
+# stack put on pods; see the header of 80-network-policies.yaml for sources.
+# Validation status: static-validated (the offline test).
+schema_version: 1
+namespace: support
+endpoints:
+  # pods in support
+  - name: decode
+    namespace: support
+    labels: {app.kubernetes.io/name: support-assistant, kserve.io/component: workload, llm-d.ai/role: decode, app.kubernetes.io/component: llminferenceservice-workload, app.kubernetes.io/part-of: llminferenceservice}
+  - name: prefill
+    namespace: support
+    labels: {app.kubernetes.io/name: support-assistant, kserve.io/component: workload, llm-d.ai/role: prefill, app.kubernetes.io/component: llminferenceservice-workload-prefill, app.kubernetes.io/part-of: llminferenceservice}
+  - name: picker
+    namespace: support
+    labels: {app.kubernetes.io/name: support-assistant, app.kubernetes.io/component: llminferenceservice-router-scheduler, app.kubernetes.io/part-of: llminferenceservice}
+  - name: tenant-salt
+    namespace: support
+    labels: {app.kubernetes.io/name: tenant-salt}
+  - name: other-support-pod # a debug or evaluation pod someone starts in support
+    namespace: support
+    labels: {app: debug}
+  # pods elsewhere
+  - name: envoy-proxy
+    namespace: envoy-gateway-system
+    labels: {app.kubernetes.io/name: envoy, app.kubernetes.io/component: proxy, app.kubernetes.io/managed-by: envoy-gateway, gateway.envoyproxy.io/owning-gateway-name: kserve-ingress-gateway, gateway.envoyproxy.io/owning-gateway-namespace: kserve}
+  - name: other-gateway-proxy # an Envoy proxy of another Gateway
+    namespace: envoy-gateway-system
+    labels: {app.kubernetes.io/name: envoy, app.kubernetes.io/component: proxy, app.kubernetes.io/managed-by: envoy-gateway, gateway.envoyproxy.io/owning-gateway-name: other, gateway.envoyproxy.io/owning-gateway-namespace: other}
+  - name: envoy-gateway-controller
+    namespace: envoy-gateway-system
+    labels: {app.kubernetes.io/name: gateway-helm, control-plane: envoy-gateway}
+  - name: prometheus
+    namespace: monitoring
+    labels: {app.kubernetes.io/name: prometheus}
+  - name: grafana
+    namespace: monitoring
+    labels: {app.kubernetes.io/name: grafana}
+  - name: kube-dns
+    namespace: kube-system
+    labels: {k8s-app: kube-dns}
+  - name: stranger
+    namespace: default
+    labels: {app: stranger}
+  # addresses
+  - {name: api-server, ip: CONTROL_PLANE_IP}
+  - {name: metadata-server, ip: 169.254.169.254}
+  - {name: model-mirror, ip: MODEL_SOURCE_CIDR}
+  - {name: internet, ip: 203.0.113.10}
+probe:
+  protocols: [TCP, UDP, SCTP]
+  ports: [22, 53, 80, 443, 5557, 5600, 8000, 8001, 8080, 9000, 9002, 9003, 9090, 29999, 30000, 30050, 30099, 30100]
+allow:
+  - {from: envoy-proxy, to: decode, protocol: TCP, ports: [8000], basis: "inference into the routing sidecar (KServe preset port)"}
+  - {from: envoy-proxy, to: picker, protocol: TCP, ports: [9002], basis: "ext_proc gRPC (scheduler preset)"}
+  - {from: envoy-proxy, to: tenant-salt, protocol: TCP, ports: [9000], basis: "ext_proc gRPC (manifests/09-security/50-tenant-salt.yaml)"}
+  - {from: prometheus, to: decode, protocol: TCP, ports: [8000, 8001], basis: "scrape"}
+  - {from: prometheus, to: prefill, protocol: TCP, ports: [8000], basis: "scrape"}
+  - {from: prometheus, to: picker, protocol: TCP, ports: [9090], basis: "scrape with bearer token"}
+  - {from: picker, to: decode, protocol: TCP, ports: [8000], basis: "metrics for scoring (inferred in Part 9)"}
+  - {from: picker, to: prefill, protocol: TCP, ports: [8000], basis: "metrics for scoring (inferred in Part 9)"}
+  - {from: picker, to: api-server, protocol: TCP, ports: [443], basis: "watch pods and the InferencePool"}
+  - {from: picker, to: kube-dns, protocol: TCP, ports: [53]}
+  - {from: picker, to: kube-dns, protocol: UDP, ports: [53]}
+  - {from: decode, to: prefill, protocol: TCP, ports: [8000], basis: "sidecar remote prefill"}
+  - {from: decode, to: prefill, protocol: TCP, ports: [5600], basis: "NIXL handshake"}
+  - {from: decode, to: prefill, protocol: TCP, ports: [30000, 30050, 30099], basis: "UCX data, bounded range (unverified that UCX honors it)"}
+  - {from: decode, to: api-server, protocol: TCP, ports: [443], basis: "routing sidecar informers"}
+  - {from: decode, to: metadata-server, protocol: TCP, ports: [80], basis: "Workload Identity"}
+  - {from: decode, to: model-mirror, protocol: TCP, ports: [443], basis: "fetch-and-verify download"}
+  - {from: decode, to: kube-dns, protocol: TCP, ports: [53]}
+  - {from: decode, to: kube-dns, protocol: UDP, ports: [53]}
+  - {from: prefill, to: decode, protocol: TCP, ports: [30000, 30050, 30099], basis: "UCX data, direction unverified"}
+  - {from: prefill, to: metadata-server, protocol: TCP, ports: [80]}
+  - {from: prefill, to: model-mirror, protocol: TCP, ports: [443]}
+  - {from: prefill, to: kube-dns, protocol: TCP, ports: [53]}
+  - {from: prefill, to: kube-dns, protocol: UDP, ports: [53]}
+# Connections the CPU lab must prove both ways (a subset; see the lab case).
+lab_probes:
+  positive:
+    - {from: envoy-proxy, to: tenant-salt, port: 9000}
+    - {from: prometheus, to: picker, port: 9090}
+  negative:
+    - {from: stranger, to: decode, port: 8000}
+    - {from: stranger, to: picker, port: 9002}
+    - {from: stranger, to: tenant-salt, port: 9000}
+    - {from: grafana, to: decode, port: 8000}
+    - {from: envoy-gateway-controller, to: picker, port: 9002}
+    - {from: other-support-pod, to: decode, port: 8000}
+    - {from: other-support-pod, to: prefill, port: 5600}

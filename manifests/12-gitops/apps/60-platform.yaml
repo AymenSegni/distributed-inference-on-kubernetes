@@ -1,0 +1,30 @@
+# Part 12, Step 1: layer 60 (platform), sync wave 6
+# Form: composed for DI-OPERATE-01 (B1). Holds: KEDA 2.20.2, kube-prometheus-stack 94.2.2, External Secrets, Redis for the rate limit service, the namespace support.
+# Path layout: README.md in this directory's parent. Validation status:
+# static-validated (kubeconform, Argo CD v3.6.6 CRD). Not run on a cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+spec:
+  project: inference-platform
+  source:
+    repoURL: https://git.example.com/platform/inference.git
+    targetRevision: main
+    path: layers/60-platform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: false # deletions are reviewed changes, never a side effect of a sync
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=false
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}

@@ -1,0 +1,7 @@
+description: Two files carry the same run_id; both are disregarded as ambiguous.
+composition: B1
+environment: staging
+classes: [in-place]
+mutations:
+  - {op: duplicate, check: pod-drain}
+expect: {decision: HOLD, held: {"failure:pod-drain": duplicate-run-id}, issues: [duplicate-run-id]}

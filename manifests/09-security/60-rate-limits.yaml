@@ -1,0 +1,60 @@
+# Part 9, Step 4: a request quota per tenant
+# https://aymensegni.com/posts/distributed-inference-09-security-multi-tenancy#step-4-tenant-specific-quotas
+#
+# Form: derived for DI-OPERATE-01 (B1) from the article's BackendTrafficPolicy:
+# one Exact rule per tenant instead of one Distinct rule, so each tenant has its
+# own limit and an unexpected fairness value matches no bucket. Limits are
+# examples, not measured capacity.
+# Sources: Envoy Gateway v1.8.1 api/v1alpha1/ratelimit_types.go and
+# backendtrafficpolicy_types.go. Not run on a cluster.
+# Validation status: static-validated (kubeconform, Envoy Gateway v1.8.1 CRDs).
+#
+# Prerequisite: the Envoy Gateway rate limit service with a Redis backend
+# (security/gateway-config/envoy-gateway-ratelimit.fragment.yaml). On a Redis
+# or rate limit service outage Envoy Gateway v1.8.1 lets traffic through unless
+# rateLimit.failClosed is true (api/v1alpha1/envoygateway_types.go;
+# internal/xds/translator/ratelimit.go sets failure_mode_deny from it). The
+# fragment sets it to true: the quota is a security control here, so a Redis
+# outage refuses requests (HTTP 500) instead of lifting every quota.
+#
+# Quota is not fairness and not priority: this limits how much each tenant may
+# send; the router's flow control decides who waits (fairness ID); the
+# InferenceObjective decides who is shed first (priority).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: tenant-limits
+  namespace: support
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: support-assistant-inference
+  rateLimit:
+    type: Global
+    global:
+      rules:
+        - clientSelectors:
+            - headers:
+                - name: x-llm-d-inference-fairness-id
+                  type: Exact
+                  value: helpdesk
+          limit:
+            requests: 600
+            unit: Minute
+        - clientSelectors:
+            - headers:
+                - name: x-llm-d-inference-fairness-id
+                  type: Exact
+                  value: contract-review
+          limit:
+            requests: 120
+            unit: Minute
+        - clientSelectors:
+            - headers:
+                - name: x-llm-d-inference-fairness-id
+                  type: Exact
+                  value: support-ops
+          limit:
+            requests: 300
+            unit: Minute

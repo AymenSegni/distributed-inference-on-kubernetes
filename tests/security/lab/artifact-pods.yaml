@@ -1,0 +1,148 @@
+# CPU lab only: the artifact verifier as the init container of two pods, one
+# started from a signed model tree (positive control) and one from a copy with
+# one byte appended after signing. The trees are a lab mirror that setup.sh
+# copies onto every kind node at /lab-mirror/{good,tampered}; the policy pins
+# a disposable lab key. The init container's name and arguments follow
+# manifests/09-security/90-support-assistant-hardened.yaml, with file://
+# in place of gs://.
+# Form: composed for DI-OPERATE-01. Image pinned by index digest, 15 December 2026.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: support-artifacts
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: verify-good
+  namespace: support-artifacts
+  labels:
+    app.kubernetes.io/name: artifact-verify-lab
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+  initContainers:
+    - name: fetch-and-verify
+      image: di-lab/artifact-verifier:dev
+      imagePullPolicy: Never
+      args:
+        - fetch-and-verify
+        - --policy=/etc/model-signing/policy.json
+        - --public-key=/etc/model-signing/mirror.pub
+        - --signature-uri=file:///mirror/tiny-model.sigstore.json
+        - --volume-root=/work
+        - --dest-name=model
+        - --receipt=/work/receipt.json
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]
+      volumeMounts:
+        - name: mirror
+          mountPath: /mirror
+          readOnly: true
+        - name: work
+          mountPath: /work
+        - name: trust
+          mountPath: /etc/model-signing
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+  containers:
+    - name: main
+      image: docker.io/library/busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+      command: [sh, -c, "ls -l /mnt/models/model && sleep 86400"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]
+      volumeMounts:
+        - name: work
+          mountPath: /mnt/models
+          readOnly: true
+  volumes:
+    - name: mirror
+      hostPath:
+        path: /lab-mirror/good
+        type: Directory
+    - name: work
+      emptyDir: {}
+    - name: trust
+      configMap:
+        name: model-signing-trust
+    - name: tmp
+      emptyDir: {}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: verify-tampered
+  namespace: support-artifacts
+  labels:
+    app.kubernetes.io/name: artifact-verify-lab
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+  initContainers:
+    - name: fetch-and-verify
+      image: di-lab/artifact-verifier:dev
+      imagePullPolicy: Never
+      args:
+        - fetch-and-verify
+        - --policy=/etc/model-signing/policy.json
+        - --public-key=/etc/model-signing/mirror.pub
+        - --signature-uri=file:///mirror/tiny-model.sigstore.json
+        - --volume-root=/work
+        - --dest-name=model
+        - --receipt=/work/receipt.json
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]
+      volumeMounts:
+        - name: mirror
+          mountPath: /mirror
+          readOnly: true
+        - name: work
+          mountPath: /work
+        - name: trust
+          mountPath: /etc/model-signing
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+  containers:
+    - name: main
+      image: docker.io/library/busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+      command: [sh, -c, "ls -l /mnt/models/model && sleep 86400"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]
+      volumeMounts:
+        - name: work
+          mountPath: /mnt/models
+          readOnly: true
+  volumes:
+    - name: mirror
+      hostPath:
+        path: /lab-mirror/tampered
+        type: Directory
+    - name: work
+      emptyDir: {}
+    - name: trust
+      configMap:
+        name: model-signing-trust
+    - name: tmp
+      emptyDir: {}

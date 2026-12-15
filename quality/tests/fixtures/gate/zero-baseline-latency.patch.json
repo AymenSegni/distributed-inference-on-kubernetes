@@ -1,0 +1,12 @@
+{
+ "description": "zero baseline latency",
+ "expected_decision": "HOLD",
+ "expected_check": "latency/ttft_p95_s",
+ "operations": [
+  {
+   "op": "replace",
+   "path": "/latency/baseline/metrics_s/ttft_p95_s",
+   "value": 0.0
+  }
+ ]
+}

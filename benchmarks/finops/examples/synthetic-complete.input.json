@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "worksheet_version": "1.0.0",
+  "composition_id": "B1",
+  "data_origin": "synthetic",
+  "accounting": {
+    "window": {
+      "start": "2026-12-01T00:00:00Z",
+      "end": "2026-12-02T00:00:00Z"
+    },
+    "currency": "XTS",
+    "policy": {
+      "scope": [
+        "gpu_compute",
+        "cpu_ram",
+        "network",
+        "storage",
+        "platform",
+        "commitments_credits"
+      ],
+      "credits_and_commitments": "included-as-billed",
+      "rounding": {
+        "minor_units": 2,
+        "mode": "ROUND_HALF_EVEN"
+      }
+    }
+  },
+  "billed_lines": [
+    {
+      "id": "gpu-shared-pool",
+      "category": "gpu_compute",
+      "description": "SYNTHETIC: shared H100 pool, 4 GPUs x 24 h",
+      "amount": 960.0,
+      "currency": "XTS",
+      "window": {
+        "start": "2026-12-01T00:00:00Z",
+        "end": "2026-12-02T00:00:00Z"
+      },
+      "source": "synthetic",
+      "quantity": 96,
+      "unit": "gpu-hour",
+      "allocation": "tenant-shared"
+    },
+    {
+      "id": "gpu-contract-review-pool",
+      "category": "gpu_compute",
+      "description": "SYNTHETIC: dedicated volatile-cache pool, 1 GPU x 24 h",
+      "amount": 240.0,
+      "currency": "XTS",
+      "window": {
+        "start": "2026-12-01T00:00:00Z",
+        "end": "2026-12-02T00:00:00Z"
+      },
+      "source": "synthetic",
+      "quantity": 24,
+      "unit": "gpu-hour",
+      "allocation": "tenant-direct",
+      "tenant_id": "contract-review"
+    },
+    {
+      "id": "cpu-ram-shared",
+      "category": "cpu_ram",
+      "description": "SYNTHETIC: CPU and memory of the GPU nodes",
+      "amount": 48.0,
+      "currency": "XTS",
+      "window": {
+        "start": "2026-12-01T00:00:00Z",
+        "end": "2026-12-02T00:00:00Z"
+      },
+      "source": "synthetic",
+      "allocation": "tenant-shared"
+    },
+    {
+      "id": "forwarding-rule",
+      "category": "network",
+      "description": "SYNTHETIC: gateway load balancer",
+      "amount": 6.0,
+      "currency": "XTS",
+      "window": {
+        "start": "2026-12-01T00:00:00Z",
+        "end": "2026-12-02T00:00:00Z"
+      },
+      "source": "synthetic",
+      "allocation": "shared-unallocated"
+    },
+    {
+      "id": "credit",
+      "category": "commitments_credits",
+      "description": "SYNTHETIC: promotional credit, included as billed",
+      "amount": -24.0,
+      "currency": "XTS",
+      "window": {
+        "start": "2026-12-01T00:00:00Z",
+        "end": "2026-12-02T00:00:00Z"
+      },
+      "source": "synthetic",
+      "allocation": "tenant-shared"
+    }
+  ],
+  "capacity_estimate": {
+    "source": "SYNTHETIC: avg_over_time of support:gpu_billed, support:vllm_idle_gpus, support:gpu_not_serving over the window x 24",
+    "telemetry_state": "ok",
+    "gpu_hours_capacity": 120.5,
+    "gpu_hours_idle": 12,
+    "gpu_hours_not_serving": 3,
+    "disclosures": {
+      "unregistered_capacity": "SYNTHETIC: a node billed before it registers with the API server is absent from kube-state-metrics",
+      "reservations_commitments": "none in this synthetic example",
+      "shared_overhead": "forwarding rule reported as shared-unallocated"
+    }
+  },
+  "reconciliation": {
+    "gpu_hours_tolerance_ratio": 0.02
+  },
+  "interruption": {
+    "events": [
+      {
+        "id": "reclaim-1",
+        "instance_id": "SYNTHETIC-INSTANCE-1",
+        "gpus": 1,
+        "reclaimed_at": "2026-12-01T09:59:30Z",
+        "replacement_created_at": "2026-12-01T10:00:00Z",
+        "replacement_ready_at": "2026-12-01T10:14:00Z",
+        "first_good_request_at": "2026-12-01T10:16:00Z",
+        "failed_requests": 40,
+        "retried_requests": 25
+      }
+    ],
+    "counterfactual": {
+      "method": "comparable-window",
+      "description": "SYNTHETIC: same fleet, same weekday one week earlier, no reclaim",
+      "billed_total": 1180.0,
+      "currency": "XTS",
+      "window": {
+        "start": "2026-11-24T00:00:00Z",
+        "end": "2026-11-25T00:00:00Z"
+      }
+    },
+    "retry_cost": {
+      "already_in_billed_total": true
+    }
+  },
+  "requests": {
+    "window": {
+      "start": "2026-12-01T00:00:00Z",
+      "end": "2026-12-02T00:00:00Z"
+    },
+    "fleet": {
+      "submitted": 100000,
+      "completed": 98500,
+      "errored": 1000,
+      "aborted": 300,
+      "success_evidence": {
+        "method": "paired-census",
+        "records": 100000,
+        "jointly_good": 90100
+      }
+    },
+    "tenants": {
+      "helpdesk": {
+        "submitted": 70000,
+        "completed": 69000,
+        "errored": 700,
+        "aborted": 200,
+        "success_evidence": {
+          "method": "paired-census",
+          "records": 70000,
+          "jointly_good": 64000
+        }
+      },
+      "contract-review": {
+        "submitted": 5000,
+        "completed": 4900,
+        "errored": 80,
+        "aborted": 20,
+        "success_evidence": {
+          "method": "paired-census",
+          "records": 5000,
+          "jointly_good": 4600
+        }
+      },
+      "support-ops": {
+        "submitted": 25000,
+        "completed": 24600,
+        "errored": 220,
+        "aborted": 80,
+        "success_evidence": {
+          "method": "paired-census",
+          "records": 25000,
+          "jointly_good": 21500
+        }
+      }
+    }
+  },
+  "allocation": {
+    "basis": "weighted-tokens",
+    "weights": {
+      "uncached_input": 1,
+      "cached_input": 0.1,
+      "output": 2.5
+    },
+    "weights_rationale": "SYNTHETIC policy estimate: output tokens cost a decode step, uncached input a prefill, cached input a smaller but nonzero share (retained memory, transfer). Not a measured per-request charge.",
+    "tenants": [
+      {
+        "tenant_id": "helpdesk",
+        "attribution_verified": true,
+        "tokens": {
+          "uncached_input": 4000000,
+          "cached_input": 6000000,
+          "output": 2000000
+        }
+      },
+      {
+        "tenant_id": "contract-review",
+        "attribution_verified": true,
+        "tokens": {
+          "uncached_input": 10000000,
+          "cached_input": 1000000,
+          "output": 400000
+        }
+      },
+      {
+        "tenant_id": "support-ops",
+        "attribution_verified": true,
+        "tokens": {
+          "uncached_input": 3000000,
+          "cached_input": 2000000,
+          "output": 1500000
+        }
+      }
+    ]
+  }
+}

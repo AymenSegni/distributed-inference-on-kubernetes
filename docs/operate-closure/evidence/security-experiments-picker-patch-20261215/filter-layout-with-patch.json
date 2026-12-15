@@ -1,0 +1,103 @@
+{
+ "source": "Envoy admin /config_dump of the kserve-ingress-gateway proxy with 45-endpoint-picker-per-route.yaml applied, 15 December 2026, B1 CPU lab; names and enabled state only",
+ "listeners": {
+  "kserve/kserve-ingress-gateway/batch": [
+   {
+    "filter": "envoy.filters.http.api_key_auth",
+    "enabled_at_listener": false
+   },
+   {
+    "filter": "envoy.filters.http.ext_proc/envoyextensionpolicy/support/tenant-salt-lab/extproc/0",
+    "enabled_at_listener": false
+   },
+   {
+    "filter": "envoy.filters.http.ext_proc/envoyextensionpolicy/support/tenant-salt/extproc/0",
+    "enabled_at_listener": false
+   },
+   {
+    "filter": "envoy.filters.http.rbac",
+    "enabled_at_listener": true
+   },
+   {
+    "filter": "envoy.filters.http.ratelimit",
+    "enabled_at_listener": true
+   },
+   {
+    "filter": "envoy.filters.http.ext_proc/endpointpicker/support-assistant-inference-pool_support_ext_proc",
+    "enabled_at_listener": false
+   },
+   {
+    "filter": "envoy.filters.http.header_to_metadata",
+    "enabled_at_listener": true
+   },
+   {
+    "filter": "envoy.filters.http.router",
+    "enabled_at_listener": true
+   }
+  ],
+  "kserve/kserve-ingress-gateway/https": [
+   {
+    "filter": "envoy.filters.http.jwt_authn",
+    "enabled_at_listener": true
+   },
+   {
+    "filter": "envoy.filters.http.ext_proc/envoyextensionpolicy/support/tenant-salt-lab/extproc/0",
+    "enabled_at_listener": false
+   },
+   {
+    "filter": "envoy.filters.http.ext_proc/envoyextensionpolicy/support/tenant-salt/extproc/0",
+    "enabled_at_listener": false
+   },
+   {
+    "filter": "envoy.filters.http.rbac",
+    "enabled_at_listener": true
+   },
+   {
+    "filter": "envoy.filters.http.ratelimit",
+    "enabled_at_listener": true
+   },
+   {
+    "filter": "envoy.filters.http.ext_proc/endpointpicker/support-assistant-inference-pool_support_ext_proc",
+    "enabled_at_listener": false
+   },
+   {
+    "filter": "envoy.filters.http.header_to_metadata",
+    "enabled_at_listener": true
+   },
+   {
+    "filter": "envoy.filters.http.router",
+    "enabled_at_listener": true
+   }
+  ]
+ },
+ "routes": {
+  "kserve/kserve-ingress-gateway/batch": [
+   {
+    "match": "/support/support-assistant/v1/chat/completions",
+    "endpoint_picker_per_route": [
+     "FilterConfig enabled"
+    ]
+   },
+   {
+    "match": "/support/lab-recorder/v1/chat/completions",
+    "endpoint_picker_per_route": [
+     "ExtProcPerRoute disabled"
+    ]
+   }
+  ],
+  "kserve/kserve-ingress-gateway/https": [
+   {
+    "match": "/support/support-assistant/v1/chat/completions",
+    "endpoint_picker_per_route": [
+     "FilterConfig enabled"
+    ]
+   },
+   {
+    "match": "/support/lab-recorder/v1/chat/completions",
+    "endpoint_picker_per_route": [
+     "ExtProcPerRoute disabled"
+    ]
+   }
+  ]
+ }
+}

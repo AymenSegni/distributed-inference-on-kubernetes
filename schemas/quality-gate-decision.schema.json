@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/quality-gate-decision.schema.json",
+  "title": "Promotion gate decision (schema_version 1)",
+  "description": "Provenance: composed for DI-OPERATE-01 (M9, F06). Validation status: static-validated by quality/tests. Output of python -m qgate gate. decision HOLD with status ERROR means the input was rejected. automatic_action is always none: PROMOTE_ELIGIBLE asks the listed roles for approval and changes nothing by itself. Exit codes: 0 PROMOTE_ELIGIBLE, 1 REJECT, 2 HOLD, 3 HOLD because of an input or runner error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "decision", "status", "exit_code", "policy", "candidate", "baseline", "evaluated_at", "groups", "statistics", "input_errors", "automatic_action", "requires_approval"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "decision": { "enum": ["PROMOTE_ELIGIBLE", "REJECT", "HOLD"] },
+    "status": { "enum": ["PASS", "FAIL", "INCONCLUSIVE", "ERROR"] },
+    "exit_code": { "enum": [0, 1, 2, 3] },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": { "id": { "type": ["string", "null"] }, "version": { "type": ["string", "null"] } }
+    },
+    "candidate": { "type": ["object", "null"] },
+    "baseline": { "type": ["object", "null"] },
+    "evaluated_at": { "type": ["string", "null"] },
+    "groups": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "quality": { "$ref": "#/$defs/group" }, "latency": { "$ref": "#/$defs/group" },
+        "goodput": { "$ref": "#/$defs/group" }, "errors": { "$ref": "#/$defs/group" },
+        "cost": { "$ref": "#/$defs/group" }, "prerequisites": { "$ref": "#/$defs/group" }
+      }
+    },
+    "statistics": { "type": "object" },
+    "input_errors": { "type": "array", "items": { "type": "string" } },
+    "automatic_action": { "const": "none" },
+    "requires_approval": { "type": "array", "items": { "type": "string" } }
+  },
+  "allOf": [
+    { "if": { "properties": { "decision": { "const": "PROMOTE_ELIGIBLE" } } },
+      "then": { "properties": { "status": { "const": "PASS" }, "exit_code": { "const": 0 }, "input_errors": { "maxItems": 0 }, "requires_approval": { "minItems": 1 } }, "required": ["groups"] } },
+    { "if": { "properties": { "decision": { "const": "REJECT" } } },
+      "then": { "properties": { "status": { "const": "FAIL" }, "exit_code": { "const": 1 } } } },
+    { "if": { "properties": { "status": { "const": "ERROR" } } },
+      "then": { "properties": { "decision": { "const": "HOLD" }, "exit_code": { "const": 3 }, "input_errors": { "minItems": 1 } } } }
+  ],
+  "$defs": {
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "checks"],
+      "properties": {
+        "status": { "enum": ["PASS", "FAIL", "HOLD"] },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "status", "detail"],
+            "properties": {
+              "id": { "type": "string" },
+              "status": { "enum": ["PASS", "FAIL", "HOLD", "SKIPPED", "INFO"] },
+              "detail": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

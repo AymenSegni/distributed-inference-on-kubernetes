@@ -1,0 +1,8 @@
+description: An older PASS and a newer SKIPPED; the latest result holds.
+composition: B1
+environment: staging
+classes: [in-place]
+mutations:
+  - {op: age, check: security-body-rewrite-reaches-backend, hours: 6}
+  - {op: add, check: security-body-rewrite-reaches-backend, age_hours: 1, fields: {status: SKIPPED, status_reason: lab input missing, assertions: []}}
+expect: {decision: HOLD, held: {"security:security-body-rewrite-reaches-backend": "latest eligible record is SKIPPED"}}

@@ -1,0 +1,127 @@
+# Part 15: network isolation of the evaluation namespace (50-network-policies.yaml)
+#
+# Form: composed for DI-OPERATE-01 (M9, F02, F24). NetworkPolicies are additive
+# (Kubernetes NetworkPolicy docs): start from default deny in both directions,
+# then allow only
+#   - evaluator -> DNS, and the evaluation gateway's Envoy pods on container port
+#     10080 (Envoy Gateway v1.8.1 shifts listener port 80 by 10000:
+#     internal/gatewayapi/translator.go L45-L49, listener.go L1295-L1296);
+#   - evaluation gateway Envoy pods -> reference pods on 8000;
+#   - reference pods <-> each other in this namespace (scheduler, NIXL, prefill);
+#   - reference pods -> DNS, the GKE metadata server and TCP 443 outside private
+#     ranges, for the model download (Hugging Face or the Part 9 mirror).
+# The Envoy pods are selected by Envoy Gateway's owning-gateway labels
+# (translator.go L36-L41) in envoy-gateway-system, the controller's default
+# namespace. Enforcement needs a CNI that implements NetworkPolicy (B1:
+# GKE Dataplane V2); egress to the GKE metadata server on 80 and 988 is an
+# assumption to verify on the cluster version you run.
+# Composition: B1 (proposed, not qualified).
+# Validation status: design. Schema-validated with kubeconform (core schemas, the
+# repository's pinned CRDs and, for Envoy Gateway kinds, the v1.8.1
+# envoy-gateway-crds.yaml release asset); statically checked by
+# quality/tests/test_eval_manifests.py. Not applied to a cluster: no
+# integration test has shown the isolation it describes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: quality-eval
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: evaluator-egress
+  namespace: quality-eval
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: quality-evaluator
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: quality-eval-gateway
+              gateway.envoyproxy.io/owning-gateway-namespace: quality-eval
+      ports:
+        - {protocol: TCP, port: 10080}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: references-ingress
+  namespace: quality-eval
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: llminferenceservice
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: quality-eval-gateway
+              gateway.envoyproxy.io/owning-gateway-namespace: quality-eval
+      ports:
+        - {protocol: TCP, port: 8000}
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: llminferenceservice
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: references-egress
+  namespace: quality-eval
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: llminferenceservice
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: llminferenceservice
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - ipBlock:
+            cidr: 169.254.169.254/32
+      ports:
+        - {protocol: TCP, port: 80}
+        - {protocol: TCP, port: 988}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
+      ports:
+        - {protocol: TCP, port: 443}

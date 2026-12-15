@@ -1,0 +1,8 @@
+description: A required check failed on the exact composition.
+composition: B1
+environment: staging
+classes: [in-place]
+mutations:
+  - {op: set, check: stream-interrupted, field: status, value: FAIL}
+  - {op: set, check: stream-interrupted, field: assertions, value: [{id: A1, requirement: fixture, status: FAIL, expected: true, observed: false}]}
+expect: {decision: REJECT, failed: ["failure:stream-interrupted"]}

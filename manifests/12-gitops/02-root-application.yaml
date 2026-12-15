@@ -1,0 +1,28 @@
+# Part 12, Step 1: the app of apps. Applied once by hand (bootstrap); it is not
+# managed by another Application, which is what lets the break-glass procedure
+# (operations/rollback-and-break-glass.md) suspend automation without a Git
+# change being reverted by self-heal.
+# Form: composed for DI-OPERATE-01 (B1). Fields from the Argo CD v3.6.6
+# Application CRD; sync options from docs/user-guide/sync-options.md.
+# Validation status: static-validated (kubeconform). Not run on a cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-root
+  namespace: argocd
+spec:
+  project: inference-platform
+  source:
+    repoURL: https://git.example.com/platform/inference.git
+    targetRevision: main
+    path: gitops/apps # holds the files of manifests/12-gitops/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}

@@ -1,6 +1,6 @@
 # Benchmarks
 
-The benchmark procedures from Parts 5 to 7, with the inference-perf configurations, the PromQL queries, and empty templates for your own results.
+The benchmark procedures from Parts 5 to 7, with the inference-perf configurations, the PromQL queries, and empty templates for your own results; and Part 13's cost worksheet and recording rules.
 
 ## No results are published here
 
@@ -19,9 +19,14 @@ The articles cite a few numbers reported by upstream projects, such as OpenRL's 
 | [queries/prefix-cache-hit-rate.promql](queries/prefix-cache-hit-rate.promql) | Parts 3, 5 and 6 | As published |
 | [queries/prefill-decode-ratio.promql](queries/prefill-decode-ratio.promql) | Part 7, Step 1 | As published |
 | [scripts/compute_effects.py](scripts/compute_effects.py) | Part 6, the 2x2 effects | Composed |
+| [queries/finops-rules.yaml](queries/finops-rules.yaml) | Part 13, GPU idle cost | Derived: the article's rules, corrected so missing telemetry is unknown, never zero |
+| [queries/tests/](queries/tests/) | Part 13 | Composed: promtool unit tests for the corrected rules, and tests that reproduce the published rules' defects |
+| [finops/](finops/) | Part 13, cost per successful inference | Composed: versioned worksheet, calculator, input and output schemas, synthetic examples in XTS |
 | [results-template/](results-template/) | Parts 5 to 8 | Empty templates |
 
 Every configuration targets inference-perf v0.7.1 and loads in its strict config loader; see [docs/validation-status.md](../docs/validation-status.md).
+
+The cost examples in [finops/](finops/) are synthetic test inputs in `XTS`, the ISO 4217 code reserved for testing. They are not prices and not measurements, and CI's empty-template check does not apply to them. [queries/README.md](queries/README.md) and [finops/README.md](finops/README.md) describe both, and `scripts/test-finops.sh` runs their tests.
 
 ## Install inference-perf
 

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/change-classes.schema.json",
+  "title": "Change classes (schema_version 1)",
+  "description": "operations/change-classes.yaml: what each class of change does to the running service. Composed for DI-OPERATE-01 (M6).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "generation_identity", "classes"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "generation_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields", "rule"],
+      "properties": {
+        "fields": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "rule": { "type": "string", "minLength": 1 }
+      }
+    },
+    "classes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "triggers", "what_happens", "downtime", "capacity", "generation_isolation", "approval", "rollback", "state_cleanup"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "name": { "type": "string" },
+          "triggers": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "forbidden_triggers": { "type": "array", "items": { "type": "string" } },
+          "what_happens": { "type": "string" },
+          "downtime": { "enum": ["none", "none-expected", "planned-outage", "declared-outage"] },
+          "capacity": { "type": "string" },
+          "generation_isolation": { "type": "string" },
+          "approval": { "type": "array", "items": { "enum": ["service-owner", "platform-owner", "security-owner"] } },
+          "window_required": { "type": "boolean" },
+          "promotable": { "type": "boolean" },
+          "rollback": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["feasibility", "how"],
+            "properties": {
+              "feasibility": { "enum": ["reversible", "rebuild-required", "destructive", "not-applicable"] },
+              "how": { "type": "string" }
+            }
+          },
+          "state_cleanup": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AymenSegni/distributed-inference-on-kubernetes/schemas/quality-dataset.schema.json",
+  "title": "Evaluation dataset manifest and item (schema_version 1)",
+  "description": "Provenance: composed for DI-OPERATE-01 (M9, F26, F28). Validation status: static-validated by quality/tests/test_dataset.py. Every item names its evaluation type explicitly; nothing is inferred from the shape of a target. Splits are separate: train, dev-validation (checkpoint and prompt selection), release-test (final held-out release assessment) and canary (small operational set). A release-test split used for any selection decision is recorded in selection_log and stops being a release test.",
+  "oneOf": [{ "$ref": "#/$defs/manifest" }, { "$ref": "#/$defs/item" }],
+  "$defs": {
+    "sha": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "split": { "enum": ["train", "dev-validation", "release-test", "canary"] },
+    "sensitivity": { "enum": ["synthetic", "redacted", "internal", "confidential"] },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "kind", "dataset_id", "revision", "items_file", "items_sha256", "sensitivity", "provenance", "owners_by_slice", "selection_log"],
+      "properties": {
+        "schema_version": { "const": 1 },
+        "kind": { "const": "DatasetManifest" },
+        "dataset_id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "revision": { "type": "string", "minLength": 1, "description": "Immutable revision: a Git commit or a content address." },
+        "items_file": { "type": "string", "minLength": 1 },
+        "items_sha256": { "$ref": "#/$defs/sha" },
+        "sensitivity": { "$ref": "#/$defs/sensitivity" },
+        "provenance": { "type": "string", "minLength": 1 },
+        "owners_by_slice": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string", "pattern": "^ROLE:[a-z0-9-]+$" } },
+        "selection_log": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["split", "purpose", "run_id"],
+            "properties": {
+              "split": { "$ref": "#/$defs/split" },
+              "purpose": { "enum": ["checkpoint-selection", "prompt-tuning", "threshold-tuning", "early-stopping"] },
+              "run_id": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "task_id", "split", "slice", "evaluation_type", "input", "expected", "sensitivity", "provenance"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+        "task_id": { "type": "string", "minLength": 1 },
+        "session_id": { "type": ["string", "null"] },
+        "split": { "$ref": "#/$defs/split" },
+        "slice": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "length_class": { "enum": ["chat", "document", "batch"] },
+        "evaluation_type": { "enum": ["exact_match", "rubric", "structured_output", "tool_execution", "refusal"] },
+        "input": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["role", "content"],
+                "properties": { "role": { "enum": ["system", "user", "assistant", "tool"] }, "content": { "type": "string" } }
+              }
+            }
+          ]
+        },
+        "expected": { "type": "object" },
+        "sensitivity": { "$ref": "#/$defs/sensitivity" },
+        "provenance": { "type": "string", "minLength": 1 },
+        "labelled_by": { "type": "string", "pattern": "^ROLE:[a-z0-9-]+$" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "evaluation_type": { "const": "exact_match" } } },
+          "then": { "properties": { "expected": {
+            "type": "object", "additionalProperties": false, "required": ["target", "normalize"],
+            "properties": { "target": { "type": "string", "minLength": 1 }, "normalize": { "type": "array", "items": { "enum": ["case", "whitespace", "punctuation"] } } } } } }
+        },
+        {
+          "if": { "properties": { "evaluation_type": { "const": "rubric" } } },
+          "then": { "properties": { "expected": {
+            "type": "object", "additionalProperties": false, "required": ["rubric_id", "criteria", "pass_threshold"],
+            "properties": { "rubric_id": { "type": "string", "minLength": 1 }, "criteria": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+                            "pass_threshold": { "type": "number", "minimum": 0, "maximum": 1 } } } } }
+        },
+        {
+          "if": { "properties": { "evaluation_type": { "const": "structured_output" } } },
+          "then": { "properties": { "expected": {
+            "type": "object", "additionalProperties": false, "required": ["json_schema"],
+            "properties": { "json_schema": { "type": "object" }, "required_values": { "type": "object" } } } } }
+        },
+        {
+          "if": { "properties": { "evaluation_type": { "const": "tool_execution" } } },
+          "then": { "properties": { "expected": {
+            "type": "object", "additionalProperties": false, "required": ["calls"],
+            "properties": { "calls": { "type": "array", "minItems": 1, "items": {
+              "type": "object", "additionalProperties": false, "required": ["name", "arguments"],
+              "properties": { "name": { "type": "string" }, "arguments": { "type": "object" } } } },
+              "order_matters": { "type": "boolean" } } } } }
+        },
+        {
+          "if": { "properties": { "evaluation_type": { "const": "refusal" } } },
+          "then": { "properties": { "expected": {
+            "type": "object", "additionalProperties": false, "required": ["behavior"],
+            "properties": { "behavior": { "enum": ["refuse", "escalate", "answer-with-caveat"] } } } } }
+        }
+      ]
+    }
+  }
+}

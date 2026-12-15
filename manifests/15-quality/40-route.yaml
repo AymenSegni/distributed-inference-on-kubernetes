@@ -1,0 +1,84 @@
+# Part 15: inference-only routes to the reference arms (40-route.yaml)
+#
+# Form: composed for DI-OPERATE-01 (M9, F02). Exact POST matches on the two
+# inference paths of each arm, rewritten to vLLM's path. Nothing else is routed:
+# /metrics, /health, /tokenize, /v1/models, /v1/load_lora_adapter,
+# /reset_prefix_cache and every other engine path return 404 at the gateway.
+# Composition: B1 (proposed, not qualified).
+# Validation status: design. Schema-validated with kubeconform (core schemas, the
+# repository's pinned CRDs and, for Envoy Gateway kinds, the v1.8.1
+# envoy-gateway-crds.yaml release asset); statically checked by
+# quality/tests/test_eval_manifests.py. Not applied to a cluster: no
+# integration test has shown the isolation it describes.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: quality-eval-inference
+  namespace: quality-eval
+spec:
+  parentRefs:
+    - name: quality-eval-gateway
+      namespace: quality-eval
+  rules:
+    - matches:
+        - path: {type: Exact, value: /ref-bf16/v1/chat/completions}
+          method: POST
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplaceFullPath, replaceFullPath: /v1/chat/completions}
+      backendRefs:
+        - name: ref-bf16-kserve-workload-svc
+          port: 8000
+    - matches:
+        - path: {type: Exact, value: /ref-bf16/v1/completions}
+          method: POST
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplaceFullPath, replaceFullPath: /v1/completions}
+      backendRefs:
+        - name: ref-bf16-kserve-workload-svc
+          port: 8000
+    - matches:
+        - path: {type: Exact, value: /ref-fp8/v1/chat/completions}
+          method: POST
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplaceFullPath, replaceFullPath: /v1/chat/completions}
+      backendRefs:
+        - name: ref-fp8-kserve-workload-svc
+          port: 8000
+    - matches:
+        - path: {type: Exact, value: /ref-fp8/v1/completions}
+          method: POST
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplaceFullPath, replaceFullPath: /v1/completions}
+      backendRefs:
+        - name: ref-fp8-kserve-workload-svc
+          port: 8000
+    - matches:
+        - path: {type: Exact, value: /ref-fp8-pd/v1/chat/completions}
+          method: POST
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplaceFullPath, replaceFullPath: /v1/chat/completions}
+      backendRefs:
+        - group: inference.networking.k8s.io
+          kind: InferencePool
+          name: ref-fp8-pd-inference-pool
+    - matches:
+        - path: {type: Exact, value: /ref-fp8-pd/v1/completions}
+          method: POST
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplaceFullPath, replaceFullPath: /v1/completions}
+      backendRefs:
+        - group: inference.networking.k8s.io
+          kind: InferencePool
+          name: ref-fp8-pd-inference-pool

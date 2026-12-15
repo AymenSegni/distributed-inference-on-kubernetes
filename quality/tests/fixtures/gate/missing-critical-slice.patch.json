@@ -1,0 +1,22 @@
+{
+ "description": "missing critical slice",
+ "expected_decision": "HOLD",
+ "expected_check": "quality/slice:contract-review",
+ "pairs_spec": [
+  [
+   "helpdesk",
+   120,
+   1,
+   1,
+   6
+  ],
+  [
+   "support-ops",
+   60,
+   1,
+   1,
+   3
+  ]
+ ],
+ "operations": []
+}

@@ -1,0 +1,22 @@
+# Provenance: composed for DI-OPERATE-01 (M7, Part 13). Form: new artifact.
+# Validation status: static-validated (unit tests in tests/, run by scripts/test-finops.sh).
+[project]
+name = "dik8s-finops"
+version = "1.0.0"
+description = "Cost worksheet calculator for the support assistant (Part 13). Synthetic examples only; no prices."
+requires-python = "==3.12.*"
+dependencies = [
+  "jsonschema==4.25.1",
+  "PyYAML==6.0.2",
+]
+
+[dependency-groups]
+dev = ["pytest==8.4.2"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q -p no:cacheprovider"

@@ -1,0 +1,69 @@
+# Part 15: the evaluator run (60-evaluator-job.yaml)
+#
+# Form: composed for DI-OPERATE-01 (M9, F02, F24). Runs lm-evaluation-harness
+# 0.4.13 (local-chat-completions) against the evaluation gateway only, with a
+# token for tenant quality-eval read from a Secret you create for the run.
+# Synthetic or approved, governed datasets only (governance/data-inventory.yaml,
+# rows evaluation-golden-set, evaluation-outputs, judge-requests).
+# Composition: B1 (proposed, not qualified).
+# Validation status: design. Schema-validated with kubeconform (core schemas, the
+# repository's pinned CRDs and, for Envoy Gateway kinds, the v1.8.1
+# envoy-gateway-crds.yaml release asset); statically checked by
+# quality/tests/test_eval_manifests.py. Not applied to a cluster: no
+# integration test has shown the isolation it describes.
+#
+# Blocker: the evaluator image is not built by this repository. Build one from
+# pinned requirements, push it, and replace the image reference with its digest;
+# until then this Job cannot run. EVAL_GATEWAY_SERVICE is the Service Envoy Gateway
+# generates for quality-eval-gateway (kubectl get svc -n envoy-gateway-system -l
+# gateway.envoyproxy.io/owning-gateway-name=quality-eval-gateway). The Job deletes itself 1 hour after it ends;
+# its outputs go to /results (an emptyDir), so copy what the gate needs before then.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: quality-evaluator
+  namespace: quality-eval
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 21600
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: quality-evaluator
+    spec:
+      serviceAccountName: quality-evaluator
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: evaluator
+          image: REGISTRY/quality-evaluator@sha256:UNBUILT_IMAGE_DIGEST
+          args:
+            - --model=local-chat-completions
+            - --model_args=model=ref-fp8,base_url=http://EVAL_GATEWAY_SERVICE.envoy-gateway-system.svc/ref-fp8/v1/chat/completions,num_concurrent=8,max_retries=3,timeout=600
+            - --include_path=/tasks
+            - --tasks=support_golden_exact
+            - --apply_chat_template
+            - --log_samples
+            - --output_path=/results/ref-fp8
+          env:
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef: {name: quality-eval-token, key: token}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: "1", memory: 2Gi}
+            limits: {cpu: "2", memory: 4Gi}
+          volumeMounts:
+            - {name: results, mountPath: /results}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: results, emptyDir: {sizeLimit: 2Gi}}
+        - {name: tmp, emptyDir: {sizeLimit: 1Gi}}
